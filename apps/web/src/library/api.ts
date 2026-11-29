@@ -1,6 +1,7 @@
 import { BUNDLED_TUNES, formBars, type Tune } from "@reharm/theory-core";
 import { DEMO } from "../demo";
 import { reportApiUnreachable } from "./apiStatus";
+import { importedSetlists, importedTune, importedTunes, importLocally, removeImported } from "./demoImports";
 
 export interface TuneSummary {
   id: string;
@@ -74,20 +75,54 @@ const summary = (t: Tune): TuneSummary => ({
   setlists: [DEMO_SETLIST],
   updatedAt: 0,
 });
-function bundled(id: string): Tune {
-  const t = BUNDLED_TUNES.find((x) => x.id === id);
+async function bundled(id: string): Promise<Tune> {
+  const t = BUNDLED_TUNES.find((x) => x.id === id) ?? (await importedTune(id));
   if (!t) throw new LibraryError(`“${id}” isn't in the demo library.`, 404);
   return t;
 }
 
-export const fetchTunes = () => (DEMO ? Promise.resolve(BUNDLED_TUNES.map(summary)) : call<TuneSummary[]>("/tunes"));
-export const fetchSetlists = () =>
-  DEMO ? Promise.resolve<Setlist[]>([{ id: 1, name: DEMO_SETLIST, tuneIds: BUNDLED_TUNES.map((t) => t.id) }]) : call<Setlist[]>("/setlists");
+// TODO(demo-ireal-import): the demo's on-device iReal imports (see demoImports.ts); keep or remove before v1.0.0.
+const demoTunes = async (): Promise<TuneSummary[]> => {
+  const lists = Object.entries(await importedSetlists());
+  return [
+    ...BUNDLED_TUNES.map(summary),
+    ...(await importedTunes()).map(({ tune, style, warnings }) => ({
+      ...summary(tune),
+      style,
+      source: "ireal",
+      warnings,
+      setlists: lists.filter(([, ids]) => ids.includes(tune.id)).map(([name]) => name),
+    })),
+  ];
+};
+const demoSetlists = async (): Promise<Setlist[]> => [
+  { id: 1, name: DEMO_SETLIST, tuneIds: BUNDLED_TUNES.map((t) => t.id) },
+  ...Object.entries(await importedSetlists()).map(([name, tuneIds], i) => ({ id: i + 2, name, tuneIds })),
+];
+const asLibraryError = (e: unknown) => new LibraryError(e instanceof Error ? e.message : String(e), 422);
+
+export const fetchTunes = () => (DEMO ? Promise.resolve().then(demoTunes) : call<TuneSummary[]>("/tunes"));
+export const fetchSetlists = () => (DEMO ? Promise.resolve().then(demoSetlists) : call<Setlist[]>("/setlists"));
 export const fetchTune = (id: string) => (DEMO ? Promise.resolve().then(() => bundled(id)) : call<Tune>(`/tunes/${encodeURIComponent(id)}`));
-export const deleteTune = (id: string) => call<{ ok: true }>(`/tunes/${encodeURIComponent(id)}`, { method: "DELETE" });
-export const importIReal = (url: string) =>
-  call<ImportResult>("/import/ireal", {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify({ url }),
-  });
+export const deleteTune = (id: string) =>
+  DEMO
+    ? Promise.resolve().then(async () => {
+        if (!(await removeImported(id))) throw new LibraryError("Only tunes you imported can be deleted from the demo library.", 403);
+        return { ok: true as const };
+      })
+    : call<{ ok: true }>(`/tunes/${encodeURIComponent(id)}`, { method: "DELETE" });
+export const importIReal = (url: string): Promise<ImportResult> =>
+  DEMO
+    ? Promise.resolve().then(async () => {
+        if (!url.trim()) throw new LibraryError("Paste an iReal Pro link first.", 400);
+        try {
+          return await importLocally(url, new Set(BUNDLED_TUNES.map((t) => t.id)));
+        } catch (e) {
+          throw asLibraryError(e);
+        }
+      })
+    : call<ImportResult>("/import/ireal", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ url }),
+      });
