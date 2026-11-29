@@ -118,8 +118,8 @@ export function LibraryDrawer({ currentId, onLoad, onClose, onDeleted }: Props) 
               </button>
             </header>
 
-            {/* import (not in the read-only demo) */}
-            {!DEMO && (
+            {/* import. TODO(demo-ireal-import): in the demo it parses on the device and keeps tunes in this browser only. */}
+            {(
             <section aria-labelledby="import-h" className="space-y-2">
               <h3 id="import-h" className="font-marker text-lg font-bold uppercase">
                 Import from iReal Pro
@@ -145,7 +145,10 @@ export function LibraryDrawer({ currentId, onLoad, onClose, onDeleted }: Props) 
                 >
                   {importing ? "Reading the chart…" : "Import"}
                 </button>
-                <span className="text-xs text-ink-faint">In iReal Pro: Share → Copy link (or export a playlist as HTML and copy a link from it).</span>
+                <span className="text-xs text-ink-faint">
+                  In iReal Pro: Share → Copy link (or export a playlist as HTML and copy a link from it).
+                  {DEMO && " The demo reads it on this device and keeps the tunes in this browser only."}
+                </span>
               </div>
               {importError && (
                 <p className="font-marker" style={{ color: pen.red }}>
@@ -172,7 +175,7 @@ export function LibraryDrawer({ currentId, onLoad, onClose, onDeleted }: Props) 
             </section>
             )}
 
-            {!DEMO && <SketchRule seed={seedOf("lib-rule")} />}
+            <SketchRule seed={seedOf("lib-rule")} />
 
             {/* browse */}
             <section aria-label="Saved tunes" className="space-y-3">
@@ -244,7 +247,7 @@ export function LibraryDrawer({ currentId, onLoad, onClose, onDeleted }: Props) 
                           )}
                         </span>
                       </button>
-                      {DEMO ? null : confirmDelete === t.id ? (
+                      {DEMO && t.source !== "ireal" ? null : confirmDelete === t.id ? (
                         <span className="flex shrink-0 items-center gap-2 font-marker text-sm">
                           Delete?
                           <button type="button" onClick={() => remove(t.id)} className="cursor-pointer underline" style={{ color: pen.red }}>
@@ -274,7 +277,7 @@ export function LibraryDrawer({ currentId, onLoad, onClose, onDeleted }: Props) 
 
             <p className="text-xs text-ink-faint">
               {DEMO
-                ? "Co-op Blues is an original composition, with its head written out, so every move is checked against the melody. The standards are public domain in the US and ship as chord changes only (progressions aren't copyrightable; melodies are), so their moves aren't melody-checked. Clone the repo to import your own iReal Pro charts."
+                ? "Co-op Blues is an original composition, with its head written out, so every move is checked against the melody. The standards are public domain in the US and ship as chord changes only (progressions aren't copyrightable; melodies are), so their moves aren't melody-checked. Charts you import stay in this browser and carry chords only."
                 : "Charts are stored in a local SQLite file (apps/api/data) for personal practice. iReal charts carry chords only, so imported tunes have no melody and the melody check is skipped."}
             </p>
           </div>
