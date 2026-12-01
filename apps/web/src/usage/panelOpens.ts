@@ -44,6 +44,7 @@ export const PANEL_LABEL: Record<string, string> = {
   "coach.allConcepts": "Coach · All concepts",
   "coach.pathSheet": "Coach · Your path (phone)",
   "passport.path": "Passport · Path",
+  "passport.vocabulary": "Passport · Your vocabulary",
   "drawer.setlist": "Setlist drawer",
   "drawer.progress": "Progress drawer",
   "drawer.xray": "Engine X-ray",

@@ -10,7 +10,7 @@ export interface PractiseRequest {
 }
 
 /** Passport pages run round the circle of fifths, the order you'd take a concept through the keys. */
-const FIFTHS = [0, 7, 2, 9, 4, 11, 6, 1, 8, 3, 10, 5].map((c) => KEYS.find((k) => chroma(k) === c)!);
+export const FIFTHS =[0, 7, 2, 9, 4, 11, 6, 1, 8, 3, 10, 5].map((c) => KEYS.find((k) => chroma(k) === c)!);
 const ms = (t: string | number) => new Date(t).getTime();
 
 /**

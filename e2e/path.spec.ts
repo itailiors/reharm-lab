@@ -112,6 +112,10 @@ test("the passport's tabs move with the arrow keys (roving tabindex, Enter picks
   await page.keyboard.press("Home");
   await expect(today).toBeFocused();
   await page.keyboard.press("End");
+  const vocabulary = dialog.getByRole("tab", { name: "Your vocabulary" });
+  await expect(vocabulary).toBeFocused();
+  await page.keyboard.press("ArrowLeft");
+  await expect(path).toBeFocused();
   await page.keyboard.press("Enter");
   await expect(path).toHaveAttribute("aria-selected", "true");
   await expect(path).toHaveAttribute("tabindex", "0");

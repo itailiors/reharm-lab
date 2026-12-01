@@ -63,6 +63,9 @@ describe("read-only demo mode", () => {
     expect((await call(app, `/api/tunes/${referenceTune.id}`, json("DELETE"))).status).toBe(403);
     expect((await call(app, "/api/practice/sessions", json("POST", { mode: "coach" }))).status).toBe(403);
     expect((await call(app, "/api/practice/progress")).status).toBe(404);
+    const stamp = { moveId: "modal.backdoorTwoFive@10.1", ruleId: "modal.backdoorTwoFive", keyTonic: "F", level: 3, bar: 10, beat: 1 };
+    expect((await call(app, "/api/catches", json("POST", { catches: [stamp] }))).status).toBe(403);
+    expect((await call(app, "/api/catches/summary")).status).toBe(404);
   });
 
   it("serves Deep Dives from the pre-generated file and never calls Anthropic", async () => {
@@ -363,5 +366,45 @@ describe("the Voicings tab", () => {
     const { coachAttempts } = await import("../src/db/schema");
     const rows = getDb().select().from(coachAttempts).all();
     expect(rows.filter((r) => r.ruleId === id).map((r) => r.byEar)).toEqual([false, true]);
+  });
+});
+
+describe("Harmony Catcher stamps (/api/catches)", () => {
+  const stamp = { tuneId: referenceTune.id, moveId: "modal.backdoorTwoFive@10.1", ruleId: "modal.backdoorTwoFive", keyTonic: "F", level: 3, bar: 10, beat: 1 };
+
+  it("files a batch, tallies per rule × key, and never touches the SM-2 schedule", async () => {
+    const { app } = await createApp({ demo: false, dbFile: path.join(tmp(), "catches.sqlite") });
+    const empty = await call(app, "/api/catches/summary");
+    expect(empty.body).toMatchObject({ total: 0, cells: [] });
+    expect(empty.body.neverCaught).toContain("modal.backdoorTwoFive");
+
+    const batch = [stamp, { ...stamp, keyTonic: "E#" }, { ...stamp, tuneId: `${referenceTune.id}-gone`, keyTonic: "Db" }];
+    const res = await call(app, "/api/catches", json("POST", { catches: batch }));
+    expect(res).toEqual({ status: 201, body: { saved: 3 } });
+
+    const summary = (await call(app, "/api/catches/summary")).body;
+    expect(summary.total).toBe(3);
+    expect(summary.cells.map((c: any) => [c.ruleId, c.keyTonic, c.count])).toEqual([
+      ["modal.backdoorTwoFive", "Db", 1],
+      ["modal.backdoorTwoFive", "F", 2], // E♯ is F: keys are normalised like practice history
+    ]);
+    expect(summary.neverCaught).not.toContain("modal.backdoorTwoFive");
+
+    // fingerprint only: no concept review, no coach attempt
+    expect((await call(app, "/api/practice/progress")).body.concepts).toEqual([]);
+    const { getDb } = await import("../src/db/client");
+    const { catches } = await import("../src/db/schema");
+    expect(getDb().select().from(catches).all().map((r) => r.tuneId)).toEqual([referenceTune.id, referenceTune.id, null]); // an unknown tune is kept as null
+  });
+
+  it("takes a sendBeacon body (text/plain) and rejects bad batches", async () => {
+    const { app } = await createApp({ demo: false, dbFile: path.join(tmp(), "catches-beacon.sqlite") });
+    const beacon = await call(app, "/api/catches", { method: "POST", headers: { "content-type": "text/plain;charset=UTF-8" }, body: JSON.stringify({ catches: [stamp] }) });
+    expect(beacon.status).toBe(201);
+    expect((await call(app, "/api/catches", json("POST", { catches: [] }))).status).toBe(400);
+    expect((await call(app, "/api/catches", json("POST", { catches: [{ ...stamp, keyTonic: "H" }] }))).status).toBe(400);
+    expect((await call(app, "/api/catches", json("POST", { catches: [{ ...stamp, level: 7 }] }))).status).toBe(400);
+    expect((await call(app, "/api/catches", { method: "POST", body: "not json" })).status).toBe(400);
+    expect((await call(app, "/api/catches/summary")).body.total).toBe(1);
   });
 });

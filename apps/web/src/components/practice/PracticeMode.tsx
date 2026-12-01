@@ -38,6 +38,8 @@ import { ChordHUD } from "./ChordHUD";
 import { ImprovHeatmap } from "./ImprovHeatmap";
 import { ImprovMode } from "./ImprovMode";
 import { useHarmonyCatcher } from "../../practice/useHarmonyCatcher";
+import { recordCatch } from "../../library/catches";
+import { chartId } from "../../library/practice";
 
 interface Props {
   tune: Tune;
@@ -92,6 +94,8 @@ export function PracticeMode(p: Props) {
     active: p.view === "reharm" ? p.pathway.map((m) => m.id) : [],
     playing,
     tempo: p.tempo,
+    // the fingerprint (passport's "Your vocabulary"): filed under the chart, in the key it was played
+    onCatch: (c) => recordCatch({ tuneId: chartId(tune.id), moveId: c.moveId, ruleId: c.ruleId, keyTonic: c.keyTonic, level: c.level, bar: c.bar, beat: c.beat }),
   });
 
   // ── sync: one improv map per chord list; the Tone.Draw-timed position picks the entry ──

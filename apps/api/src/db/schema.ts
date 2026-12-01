@@ -152,6 +152,28 @@ export const conceptReviews = sqliteTable(
   (t) => [primaryKey({ columns: [t.ruleId, t.keyTonic] }), index("concept_reviews_due_idx").on(t.dueAt)],
 );
 
+/**
+ * Harmony Catcher stamps: one row per engine move the player comped unasked in Practice.
+ * A fingerprint tally per (ruleId, keyTonic), never SM-2 (scheduling stays with Coach runs).
+ */
+export const catches = sqliteTable(
+  "catches",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    tuneId: text("tune_id").references(() => tunes.id, { onDelete: "set null" }),
+    /** Engine move id, e.g. "modal.backdoorTwoFive@10.1" (positional: pair it with tuneId). */
+    moveId: text("move_id").notNull(),
+    ruleId: text("rule_id").notNull(),
+    /** The key the tune was in when caught, normalised spelling: C, Db, D … B. */
+    keyTonic: text("key_tonic").notNull(),
+    level: integer("level").notNull(),
+    bar: integer("bar").notNull(),
+    beat: real("beat").notNull(),
+    createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull().$defaultFn(() => new Date()),
+  },
+  (t) => [index("catches_concept_idx").on(t.ruleId, t.keyTonic)],
+);
+
 // relations, for Drizzle's typed relational queries
 export const tunesRelations = relations(tunes, ({ many }) => ({
   sessions: many(practiceSessions),

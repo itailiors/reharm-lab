@@ -2,6 +2,7 @@ import { chroma, formBars, generateMoves, IRealParseError, KEYS, parseIRealUrl, 
 import { Hono } from "hono";
 import { demoExplain, loadDemoExplanations, DEMO_EXPLANATIONS_FILE } from "./demo";
 import { explainMove, ExplainError, MODEL } from "./explain";
+import { catchRoutes } from "./catches/routes";
 import { practiceRoutes } from "./practice/routes";
 
 export interface AppOptions {
@@ -150,6 +151,7 @@ export async function createApp(opts: AppOptions) {
   });
 
   app.route("/practice", practiceRoutes({ enabled: !opts.demo }));
+  app.route("/catches", catchRoutes({ enabled: !opts.demo }));
 
   return { app, dbFile: db?.currentDbFile() ?? undefined };
 }
