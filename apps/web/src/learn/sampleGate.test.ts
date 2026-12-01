@@ -14,6 +14,7 @@ const ALLOWED = new Set([
   "components/learn/PathView.tsx", // "The sample notebook isn't counted."
   "components/progress/PracticeDashboard.tsx", // the sample banner; the local-storage notice for your own
   "components/coach/CoachPage.tsx", // the clean-in line's sample label
+  "components/progress/VocabularyPanel.tsx", // "Sample: a made-up player's catches" (the Catcher's demo fingerprint)
 ]);
 
 function files(dir: string): string[] {

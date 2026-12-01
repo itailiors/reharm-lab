@@ -5,6 +5,7 @@ import { SketchBox } from "../../design/rough";
 import { paper, pen, seedOf, wash } from "../../design/tokens";
 import { DEMO } from "../../demo";
 import { KeyMatrix } from "./KeyMatrix";
+import { VocabularyPanel } from "./VocabularyPanel";
 import { forgetLocalPractice, type DueItem, type ImprovRun, type Progress, type Review } from "../../library/practice";
 import { progressSnapshot, refreshProgress, subscribeProgress } from "../../learn/progressStore";
 
@@ -65,9 +66,9 @@ function LocalNotice({ storedIn }: { storedIn?: Progress["storedIn"] }) {
  */
 export function PracticeDashboard({ onPractise, onOpenConcept, onClose }: Props) {
   // the drawer always opens on "Today's practice"; "Path" is one click away (spec §C)
-  const [tab, setTab] = useState<"today" | "path">("today");
-  const pickTab = (t: "today" | "path") => {
-    if (t === "path" && tab !== "path") countOpen("passport.path");
+  const [tab, setTab] = useState<"today" | "path" | "vocabulary">("today");
+  const pickTab = (t: "today" | "path" | "vocabulary") => {
+    if (t !== "today" && tab !== t) countOpen(`passport.${t}`);
     setTab(t);
   };
   // the page's one shared passport read (progressStore): already fresh after every saved run
@@ -124,6 +125,7 @@ export function PracticeDashboard({ onPractise, onOpenConcept, onClose }: Props)
                 [
                   ["today", "Today's practice"],
                   ["path", "Path"],
+                  ["vocabulary", "Your vocabulary"],
                 ] as const
               ).map(([id, label]) => (
                 <button
@@ -142,7 +144,11 @@ export function PracticeDashboard({ onPractise, onOpenConcept, onClose }: Props)
               ))}
             </div>
 
-            {tab === "path" ? (
+            {tab === "vocabulary" ? (
+              <div id="passport-panel-vocabulary" role="tabpanel" aria-labelledby="passport-tab-vocabulary">
+                <VocabularyPanel onOpenConcept={onOpenConcept} />
+              </div>
+            ) : tab === "path" ? (
               <div id="passport-panel-path" role="tabpanel" aria-labelledby="passport-tab-path">
                 <Suspense fallback={<p className="font-marker text-ink-soft">Opening your path…</p>}>
                   <PathView onOpen={onOpenConcept} />
