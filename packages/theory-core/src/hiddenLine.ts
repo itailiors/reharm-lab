@@ -12,11 +12,15 @@ import { nearestMotion } from "./voiceLeading";
  * next chord (ties go down, as `nearestMotion` does). Over a reharm it is threaded the same way, but
  * on a chord the reharm leaves alone it rejoins the written line whenever that note is a step or
  * less away, so the "now" line and the L0 ghost part only where the reharm actually changes them.
+ *
+ * The third voice, the tenor, is a chromatic inner line: it may land on any chord tone or listed
+ * tension but the root (the bass has that), so over the busy L3/L4 changes it creeps by holds and
+ * half steps where the guide tones would jump; it rejoins the written tenor only a half step away.
  */
 
-/** Which guide tone the line starts on. */
-export type LineVoice = "3rd" | "7th";
-export const LINE_VOICES: readonly LineVoice[] = ["3rd", "7th"];
+/** Which voice the line follows: a guide-tone line from the 3rd or the 7th, or the chromatic tenor. */
+export type LineVoice = "3rd" | "7th" | "tenor";
+export const LINE_VOICES: readonly LineVoice[] = ["3rd", "7th", "tenor"];
 
 export interface LineStop {
   chordId: string;
@@ -37,6 +41,8 @@ export interface LineStop {
 }
 
 export interface HiddenLine {
+  /** The voice it follows. */
+  voice: LineVoice;
   /** The line over the changes as shown (one stop per chord). */
   stops: LineStop[];
   /** The written line (L0) over the original changes. */
@@ -58,9 +64,21 @@ const REJOIN = 2;
 
 const THIRDS = ["3", "b3", "4"];
 const SEVENTHS = ["7", "b7", "bb7", "6"];
+/** The tenor starts on the 5th (an inner voice under the guide tones), else the 3rd. */
+const TENOR_START = ["5", "b5", "#5", ...THIRDS];
 
-/** The notes the line may land on over a chord: its guide tones, or (a bare triad) its chord tones. */
-export function lineTargets(c: ChordEvent): ChordTone[] {
+/**
+ * The notes the line may land on over a chord. Guide-tone voices: its guide tones, or (a bare
+ * triad) its chord tones. The tenor: every chord tone and listed tension (extensions and
+ * alterations) except the root: the bass plays that, and a tenor that took it would shadow a
+ * chromatic bass line in octaves (A♭9 → Gm7 → G♭13 would pull it down root by root).
+ */
+export function lineTargets(c: ChordEvent, voice: LineVoice = "3rd"): ChordTone[] {
+  if (voice === "tenor") {
+    const all = chordTones(c);
+    const inner = all.filter((t) => chroma(t.note) !== chroma(c.root));
+    return inner.length > 0 ? inner : all;
+  }
   const g = guideTones(c);
   return g.length > 0 ? g : chordTones(c);
 }
@@ -81,28 +99,34 @@ function inRange(midi: number): number {
 
 /**
  * Thread the line through `chords` (sorted). `rejoin` maps a chord id to the written line's note
- * over that chord: it is taken whenever it is within a whole step.
+ * over that chord: a guide-tone line takes it whenever it is within a whole step; the tenor only
+ * when it is as near as its nearest move (so the tenor always moves by nearest motion, and holds
+ * or half steps win over going back).
  */
 export function threadLine(chords: ChordEvent[], voice: LineVoice = "3rd", rejoin?: ReadonlyMap<string, LineStop>): LineStop[] {
   const out: LineStop[] = [];
+  const pool = voice === "3rd" ? THIRDS : voice === "7th" ? SEVENTHS : TENOR_START;
   for (const c of chords) {
-    const targets = lineTargets(c);
+    const targets = lineTargets(c, voice);
     const prev = out[out.length - 1];
     let tone: ChordTone;
     let semitones = 0;
     let midi: number;
     const written = rejoin?.get(c.id);
     if (!prev) {
-      const pool = voice === "3rd" ? THIRDS : SEVENTHS;
-      tone = (written && targets.find((t) => t.note === written.note)) ?? targets.find((t) => pool.includes(t.degree)) ?? targets[0];
+      tone =
+        (written && targets.find((t) => t.note === written.note)) ??
+        pool.map((d) => targets.find((t) => t.degree === d)).find((t): t is ChordTone => !!t) ??
+        targets[0];
       midi = written && written.note === tone.note ? written.midi : START_LOW + mod(chroma(tone.note) - START_LOW, 12);
     } else {
       const back = written ? targets.find((t) => chroma(t.note) === chroma(written.note)) : undefined;
-      if (back && Math.abs(nearest(prev.note, back.note)) <= REJOIN) {
+      const m = nearestMotion(prev.note, targets);
+      const reach = voice === "tenor" ? Math.abs(m.semitones) : REJOIN;
+      if (back && Math.abs(nearest(prev.note, back.note)) <= reach) {
         tone = back;
         semitones = nearest(prev.note, back.note);
       } else {
-        const m = nearestMotion(prev.note, targets);
         tone = { note: m.to, degree: m.toDegree };
         semitones = m.semitones;
       }
@@ -147,7 +171,7 @@ export function hiddenLine(original: ChordEvent[], shown: ChordEvent[], voice: L
     ghost.push(base.slice(Math.max(0, i - 1), Math.min(base.length, j + 2)));
     i = j;
   }
-  return { stops, base, ghost: ghost.map((run) => run.map((s) => ({ ...s, changed: true }))) };
+  return { voice, stops, base, ghost: ghost.map((run) => run.map((s) => ({ ...s, changed: true }))) };
 }
 
 /** The stops where the line takes a new note (the first, and every one that isn't held): what you play. */
@@ -169,15 +193,40 @@ const DEGREE_WORDS: Record<string, string> = {
   "5": "5th",
   b5: "♭5th",
   "#5": "♯5th",
+  // tensions: only the tenor lands on these
+  "9": "9th",
+  b9: "♭9th",
+  "#9": "♯9th",
+  "11": "11th",
+  "#11": "♯11th",
+  "13": "13th",
+  b13: "♭13th",
 };
 const roleWord = (d: string) => DEGREE_WORDS[d] ?? prettyNote(d);
+
+/** How the plain sentence opens, per voice. */
+const SENTENCE_OPENER: Record<LineVoice, string> = {
+  "3rd": "One note glides through the changes",
+  "7th": "One note glides through the changes",
+  tenor: "The tenor creeps through the changes",
+};
+
+/** A move in words: "step down a half step to E on Cmaj7" (the tenor slides its half steps). */
+function moveWords(s: LineStop, voice: LineVoice): string {
+  const dir = s.semitones > 0 ? "up" : "down";
+  const size = Math.abs(s.semitones);
+  const verb = size === 1 && voice === "tenor" ? "slide" : size <= 2 ? "step" : "move";
+  return `${verb} ${dir} ${INTERVAL_WORDS[size]} to ${prettyNote(s.note)} on ${s.symbol}`;
+}
 
 /**
  * The plain idea, in one sentence (DESIGN.md §6.5): what the line does where the reharm first
  * changes it (or from the top, on the written changes). No percentages, no jargon beyond "step".
+ * The tenor's runs of half steps the same way are told as one move ("creep down in half steps").
  */
 export function lineSentence(line: HiddenLine, maxMoves = 3): string {
   const { stops } = line;
+  const { voice } = line;
   if (stops.length === 0) return "";
   const first = stops.findIndex((s) => s.changed);
   const from = first <= 0 ? 0 : first - 1;
@@ -194,20 +243,40 @@ export function lineSentence(line: HiddenLine, maxMoves = 3): string {
       i = j + 1;
       continue;
     }
-    const dir = s.semitones > 0 ? "up" : "down";
-    const size = Math.abs(s.semitones);
-    parts.push(`${size <= 2 ? "step" : "move"} ${dir} ${INTERVAL_WORDS[size]} to ${prettyNote(s.note)} on ${s.symbol}`);
+    if (voice === "tenor" && Math.abs(s.semitones) === 1) {
+      let j = i;
+      while (j + 1 < stops.length && stops[j + 1].semitones === s.semitones) j++;
+      if (j > i) {
+        const run = stops.slice(i, j + 1);
+        const notes = run.map((x) => prettyNote(x.note));
+        const over = run.map((x) => x.symbol);
+        const list = (xs: string[]) => `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`;
+        parts.push(`creep ${s.semitones > 0 ? "up" : "down"} in half steps through ${list(notes)} (over ${list(over)})`);
+        i = j + 1;
+        continue;
+      }
+    }
+    parts.push(moveWords(s, voice));
     i++;
   }
-  return `One note glides through the changes: ${parts.join(", then ")}.`;
+  return `${SENTENCE_OPENER[voice]}: ${parts.join(", then ")}.`;
 }
 
-/** The expert layer: each new note's role in its chord ("B♭ ♭7th of C7 → A 3rd of F6 …"). */
-export function lineRoles(stops: LineStop[], from = 0, count = 5): string[] {
+/**
+ * The expert layer: each new note's role in its chord ("B♭ ♭7th of C7 → A 3rd of F6 …"). For the
+ * tenor each arrival also says how it got there ("½ down", "held", "1 up"), since the motion is
+ * the point of that line.
+ */
+export function lineRoles(stops: LineStop[], from = 0, count = 5, voice: LineVoice = "3rd"): string[] {
+  const how = (s: LineStop, i: number) => {
+    if (voice !== "tenor" || i === 0) return "";
+    const size = Math.abs(s.semitones);
+    return `, ${size === 1 ? "½ step" : INTERVAL_WORDS[size].replace(/^an? /, "")} ${s.semitones > 0 ? "up" : "down"}`;
+  };
   return lineSteps(stops)
     .filter((i) => i >= from)
     .slice(0, count)
-    .map((i) => `${prettyNote(stops[i].note)} (${roleWord(stops[i].degree)} of ${stops[i].symbol})`);
+    .map((i) => `${prettyNote(stops[i].note)} (${roleWord(stops[i].degree)} of ${stops[i].symbol}${how(stops[i], i)})`);
 }
 
 // ── "Now you play it": the check, one new note at a time (pitch class, any octave) ──
@@ -225,7 +294,8 @@ export const startLineCheck = (): LineCheck => ({ step: 0, marks: {}, done: fals
 /**
  * One note played (MIDI number). The right pitch class ticks the stop and moves on; a wrong one is
  * circled (the first slip at a stop is kept) and the step waits for the right note. Pure: the same
- * notes give the same marks.
+ * notes give the same marks. Works the same for every voice: it asks for the line's new notes
+ * (`lineSteps`), so a tenor's held notes are not played again and each half step is its own step.
  */
 export function checkLineNote(stops: LineStop[], state: LineCheck, midi: number): LineCheck {
   const steps = lineSteps(stops);
@@ -245,19 +315,27 @@ export const lineClean = (state: LineCheck) => state.done && Object.values(state
 
 /**
  * The red-pen readout (DESIGN.md §7): the musical outcome and the next step, never a percentage.
+ * On the tenor a slip also says which way the line moves from the note before ("it slides a half
+ * step down from G"), since the motion is what that line teaches.
  */
-export function lineCheckReadout(stops: LineStop[], state: LineCheck): string {
+export function lineCheckReadout(stops: LineStop[], state: LineCheck, voice: LineVoice = "3rd"): string {
   const steps = lineSteps(stops);
   if (steps.length === 0) return "";
   const slipAt = steps.find((i) => state.marks[i]?.slip);
   if (state.done) {
-    if (slipAt === undefined) return "Clean: every guide tone landed on the change.";
+    if (slipAt === undefined) return voice === "tenor" ? "Clean: every note of the tenor line landed on the change." : "Clean: every guide tone landed on the change.";
     const s = stops[slipAt];
     return `Bar ${s.at.bar} slipped: you played ${prettyNote(state.marks[slipAt]!.slip!)} over ${s.symbol}. The line has ${prettyNote(s.note)} there.`;
   }
   const at = steps[state.step];
   const s = stops[at];
   const slip = state.marks[at]?.slip;
-  if (slip) return `Not ${prettyNote(slip)}: over ${s.symbol} (bar ${s.at.bar}) the line is on the chord's ${roleWord(s.degree)}.`;
+  if (slip) {
+    const role = `Not ${prettyNote(slip)}: over ${s.symbol} (bar ${s.at.bar}) the line is on the chord's ${roleWord(s.degree)}`;
+    if (voice !== "tenor" || at === 0) return `${role}.`;
+    const size = Math.abs(s.semitones);
+    const by = size === 1 ? "slides a half step" : `moves ${INTERVAL_WORDS[size]}`;
+    return `${role}: it ${by} ${s.semitones > 0 ? "up" : "down"} from ${prettyNote(stops[at - 1].note)}.`;
+  }
   return state.step === 0 ? `Voice dropped: play the line on your keys, starting over ${s.symbol}.` : `Next: the note over ${s.symbol} (bar ${s.at.bar}).`;
 }

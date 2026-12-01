@@ -26,6 +26,7 @@ import { GlossaryChip } from "../learn/GlossaryChip";
 import { PenKeyboard } from "../practice/PenKeyboard";
 import type { HiddenLineProps } from "./HiddenLineSlot";
 import { gutterY, sheetGeometry } from "./lineGeometry";
+import { pill, VOICE_LABEL } from "./linePills";
 import { lineScore, shellMidis } from "./lineScore";
 
 /*
@@ -35,7 +36,6 @@ import { lineScore, shellMidis } from "./lineScore";
  * Only mounted behind `?line=1` (HiddenLineSlot). Writes nothing anywhere (demo-safe by design).
  */
 
-const VOICE_LABEL: Record<LineVoice, string> = { "3rd": "3rd → 7th", "7th": "7th → 3rd" };
 const IS_BLACK = [false, true, false, true, false, false, true, false, true, false, true, false];
 
 /** On-screen keys go out on the note bus like any keyboard, and sound through the app's piano. */
@@ -45,12 +45,7 @@ function pressKey(m: number) {
   setTimeout(() => noteBus.emit({ type: "off", note: m, velocity: 0, source: "virtual" }), 150);
 }
 
-const pill = (on: boolean) =>
-  `cursor-pointer rounded-full border-2 px-3 py-0.5 font-marker disabled:cursor-not-allowed disabled:opacity-50 ${
-    on ? "border-ink bg-ink text-paper-light" : "border-dashed border-ink-soft hover:bg-paper-shade"
-  }`;
-
-export default function HiddenLine({ tune, original, chords, moves, level, perSystem, lastBar, playhead, playing, narrow }: HiddenLineProps) {
+export default function HiddenLine({ tune, original, chords, moves, level, perSystem, lastBar, playhead, playing, narrow, touchFirst }: HiddenLineProps) {
   const [voice, setVoice] = useState<LineVoice>("3rd");
   const [mode, setMode] = useState<"idle" | "hear" | "play">("idle");
   const [hearStep, setHearStep] = useState<number | null>(null);
@@ -230,10 +225,10 @@ export default function HiddenLine({ tune, original, chords, moves, level, perSy
   };
 
   const clean = lineClean(check);
-  const readout = lineCheckReadout(stops, check);
+  const readout = lineCheckReadout(stops, check, voice);
   const sentence = lineSentence(line);
   const firstChanged = stops.findIndex((s) => s.changed);
-  const roles = lineRoles(stops, Math.max(0, firstChanged - 1));
+  const roles = lineRoles(stops, Math.max(0, firstChanged - 1), 5, voice);
   const hasSub = moves.some((m) => m.category === "dominant-sub");
   const namesOn = !(playMode && hideNames);
 
@@ -333,21 +328,21 @@ export default function HiddenLine({ tune, original, chords, moves, level, perSy
       </div>
       <div role="group" aria-label="Which voice the line follows" className="mt-2 flex flex-wrap gap-2">
         {LINE_VOICES.map((v) => (
-          <button key={v} type="button" aria-pressed={voice === v} onClick={() => setVoice(v)} className={pill(voice === v)}>
+          <button key={v} type="button" aria-pressed={voice === v} onClick={() => setVoice(v)} className={pill(voice === v, touchFirst)}>
             {voice === v ? "● " : "○ "}
             {VOICE_LABEL[v]}
           </button>
         ))}
       </div>
       <div className="mt-2 flex flex-wrap gap-2">
-        <button type="button" onClick={() => void hear()} disabled={playing || playMode} className={pill(mode === "hear")}>
+        <button type="button" onClick={() => void hear()} disabled={playing || playMode} className={pill(mode === "hear", touchFirst)}>
           {mode === "hear" ? "■ Stop" : "▶ Hear the line"}
         </button>
-        <button type="button" aria-pressed={playMode} onClick={togglePlay} className={pill(playMode)}>
+        <button type="button" aria-pressed={playMode} onClick={togglePlay} className={pill(playMode, touchFirst)}>
           🎹 {playMode ? "Done playing" : "Now you play it"}
         </button>
         {playMode && (
-          <button type="button" aria-pressed={hideNames} onClick={() => setHideNames((h) => !h)} className={pill(hideNames)}>
+          <button type="button" aria-pressed={hideNames} onClick={() => setHideNames((h) => !h)} className={pill(hideNames, touchFirst)}>
             {hideNames ? "Show note names" : "Hide note names"}
           </button>
         )}
@@ -365,8 +360,17 @@ export default function HiddenLine({ tune, original, chords, moves, level, perSy
         <div className="animate-ink-in mt-1">
           <SketchRule seed={seedOf("hidden-line:why")} strokeWidth={1.1} />
           <p className="mt-1 text-sm">
-            The line walks the <GlossaryChip term="guide tones" />: each note is the chord's 3rd or 7th, and it moves to the nearest one on the next change.
-            {hasSub && (
+            {voice === "tenor" ? (
+              <>
+                The tenor is an inner voice under the <GlossaryChip term="guide tones" />: it may sit on any note of the chord or a tension it lists (never the root,
+                which the bass has), and it moves to the nearest one on each change, so it holds or slides a half step wherever it can.
+              </>
+            ) : (
+              <>
+                The line walks the <GlossaryChip term="guide tones" />: each note is the chord's 3rd or 7th, and it moves to the nearest one on the next change.
+              </>
+            )}
+            {hasSub && voice !== "tenor" && (
               <>
                 {" "}Over a <GlossaryChip term="tritone sub" /> the same two notes swap jobs: the old 7th becomes the new 3rd, so the line can hold still.
               </>
