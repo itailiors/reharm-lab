@@ -1,45 +1,50 @@
-# Handoff (2026-11-23, session 25)
+# Handoff (2026-12-01, lab unit u206: The Hidden Line, first slice)
+
+Previous handoff (Harmony Catcher, session 25): `git show def4dcc:docs/HANDOFF.md`.
 
 ## Goal
-Harmony Catcher (Phase 7). While Itai comps over a chart in Practice, the engine stamps any of its own moves he plays without being asked. Spec and slices 7a–7f: `docs/plans/harmony-catcher.md`, linked from PLAN.md. Itai's decisions:
-- chart-first (Practice), with free play later;
-- guide tones required, root optional;
-- catches feed the fingerprint only, never SM-2;
-- voicing rules included in v1, one-note-on-top left out.
+Build The Hidden Line (docs/DESIGN.md, Option A "Pencil-Margin Thread") behind `?line=1` in Study, additive only.
+Itai approved the design 2026-11-30 (lab DECISIONS.md): line over the lead sheet, behind `?line=1`, 2-marked-line mount.
 
-## Done this session (branch `feat/harmony-catcher`, not pushed)
-- PR #14 merged, `feat/launch-polish` deleted. Local main has a no-op merge commit (561b2a3) whose tree matches origin/main.
-- a339376, 7a–7c in theory-core (`src/harmonyCatcher.ts`):
-  - `matchChord`: guide tones required, per-quality tension table, slash basses required;
-  - `catchMoves` / `catchMovesTraced`;
-  - voicing moves caught by their own grips.
-- 28b30a3, 7d: live stamps in Practice. `apps/web/src/practice/catcherSession.ts` (pure, 6 tests), the `useHarmonyCatcher` hook, and a "🕵️ Catcher" toggle in the Practice header (`reharm.catcher`, off by default).
-- Verified in the demo build with fake MIDI: B♭m7 to E♭9 in bar 10 was stamped "Caught: Backdoor ii–V · bar 10, in F". The band's own L2 tritone sub was not stamped.
-- Checks: typecheck clean; tests 1211 core, 54 api, 231 web.
+## Done (branch `lab/hidden-line`, local only, not pushed)
+- 05e8870 theory-core `src/hiddenLine.ts` (+63 tests in `test/hiddenLine.test.ts`):
+  - `threadLine` / `hiddenLine`: guide-tone line (start on 3rd or 7th, nearest motion, ties go down) over the shown changes;
+    on chords the reharm leaves alone it rejoins the written line when that note is a step or less away.
+  - L0 ghost runs = where the shown line leaves the written one (with a shared stop each side). Empty at L0.
+  - `lineSentence` (plain idea), `lineRoles` (expert layer), `checkLineNote` / `lineCheckReadout` (play-it reducer, pitch class).
+- 41356ae web `apps/web/src/components/line/` (+23 tests):
+  - `lineFlag.ts` latches `?line=1` at module load (writeDeepLink strips unknown params later).
+  - `HiddenLineSlot.tsx` returns null when off; lazy-loads `HiddenLine.tsx` inside PanelBoundary when on.
+  - `HiddenLine.tsx`: portal SVG overlay into `#lead-sheet-bars` (sets position: relative only when on), Rough.js thread,
+    tie arcs on holds, nib ticks on half steps, dashed L0 ghost, red-pen ellipse + VerdictMark on slips, sage wash on
+    right notes, dial-snap on changed nodes, beat-blot under the band playhead or the audition step, CLEAN stamp.
+    Strip: voice pills (3rd→7th, 7th→3rd), Hear the line (player.playScore: shell + line forward), Now you play it
+    (noteBus, step by step, shell sounds under each right note), Hide note names, Why this line (GlossaryChips), PenKeyboard.
+  - `lineGeometry.ts` copies LeadSheet.tsx layout; `lineGeometry.test.ts` reads LeadSheet.tsx and fails on drift.
+  - `lineScore.ts`: audition events (pure).
+  - App.tsx: exactly 2 lines, both marked `[hidden-line]` (import + mount after the fold button). LeadSheet.tsx untouched.
+- Checks: root typecheck clean; tests 1274 core + 54 api + 282 web = 1610 (baseline 1211 + 54 + 259 = 1524).
 
-## In progress
-- Nothing uncommitted. The branch needs a push / PR when Itai is ready.
+## Not checked
+- NOT checked in a browser (free RAM 0.33-0.73 GB, no dev server this run). Collisions with ledger-line melody notes,
+  wash labels and crowded 4-chord bars are unverified; note-name halos and the stamp's look too.
 
 ## Next 3 steps
-1. 7e: a `catches` table plus `db:generate` and committing `drizzle/`.
-   - `POST /api/catches` batched via sendBeacon; `GET /api/catches/summary`.
-   - Demo: 403 on writes, and a seeded `demoCatches.json` labelled as a sample.
-   - The hook's `onCatch` is the place to post from.
-2. 7f: a "Your vocabulary" panel in the passport (rule × key counts, never-caught links to the Coach), plus a PROOFS entry: "the written changes are never caught".
-3. Deferred from 7d:
-   - a Rough.js stamp in place of the plain toast;
-   - clicking the stamp should open the move card in Study (needs App routing).
+1. Browser check: `npm run dev:demo`, open Study with `?line=1`; dial L0-L4, both voices, phone width (2 bars/line, fold),
+   Ink / Northgate / Panam themes, Hear the line, Now you play it with on-screen keys (Study only: nothing is saved).
+2. Design gaps: Tenor voice pill (chromatic tenor line at L3/L4); 4-bar ribbon fallback when a bar holds >= 4 chords;
+   ghost carried across a line break (now skipped there).
+3. Pass 2 in time: drop the voice from the band itself (engine/player change, so REWORK territory: ask Itai first).
 
 ## Decisions + why
-- A move is caught only when the original chord can't explain the strike. Every tone of D♭9(13) is an altered tension of G7, so a sub needs its own root lowest. Otherwise rootless comping gets mis-stamped.
-- A chord must land by the and-of-1 and hold: every strike under it fits. Otherwise one E♭9 late in a bar of C7 counted as 4 beats of A7(♭9).
-- Ranking: more chords first, then roots in the bass, then level. F–A♭–C–E♭–G over F is Fm9, not B♭9sus.
-- The chart's own slash bass is ignored (the bassist's line). A move chord's slash bass is required.
-- Voicing moves are judged by their `voicingHint(s)` grip, not `classifyVoicing`: no Voicings-tab style is "triad on top". Rootless ii–V counts only the A→B alternation the move teaches.
-- The tension table is stricter than `classifyNote`, which would pass E♭ over Cmaj7. Every Voicings-tab form must match its own chord (exhaustive test): a ø7 needs its ♭5 only when rootless, and a 7sus4 allows the 3rd on top.
+- Mount after the fold button (DESIGN §8 phone sketch puts the strip under "Show all 12 bars"), still inside the lead sheet box.
+- JSX comment glued to the element (`{/* [hidden-line] */}<HiddenLineSlot …/>`) so no whitespace text node is added.
+- "Hear the line" is a player.playScore audition, not a band change: keeps the feature additive (band/engine untouched).
+- Play-it is step by step (each new note, holds not replayed), so it works without the band and with any keyboard range.
+- Rejoin rule (<= 2 semitones) keeps now-vs-before contrast to the bars the reharm really changes.
+- Nothing is written anywhere (no storage, no /api), so demo mode needs no special case; a test scans the folder.
 
 ## Gotchas
-- Pass `moves` (precomputed `generateMoves(tune).accepted`) to `catchMoves` in loops; regenerating per call timed out a test. One call costs about 3 ms.
-- Fake MIDI in the static demo build works for live checks. Wait on the HUD's "NOW" chord to hit a bar's downbeat; timers run normally even with the pane hidden.
-- `.env` reads are permission-denied for Claude; Itai runs paid generation himself.
-- Still waiting on Itai: the Warm club A/B (`exp/warm-band-tone`) and the ⚙ counters from ~2026-11-27.
+- `lineGeometry.ts` must change with LeadSheet.tsx layout; the drift test names the exact formulas.
+- `HiddenLineSlot` must keep `if (!LINE_ON) return null;` first (a test checks the text) so flag-off mounts nothing.
+- Vitest here is node-only (no DOM); the flag-on test stubs `window` and re-imports the module.
