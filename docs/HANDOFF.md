@@ -1,50 +1,58 @@
-# Handoff (2026-12-01, lab task hl2-ribbon-qwerty-check: The Hidden Line, third slice)
+# Handoff (2026-12-01, lab task hl3-ux-pass: The Hidden Line, UX pass)
 
-Earlier handoffs: `git show c6cc9ab:docs/HANDOFF.md` (tenor + ghost), `git show 1cea208:docs/HANDOFF.md` (first slice).
-Design: docs/DESIGN.md (Option A, ribbon fallback in §5, play-it input §7-8).
-
-## Goal
-Build The Hidden Line behind `?line=1` in Study, additive only. Itai approved the design 2026-11-30 (lab DECISIONS.md):
-line over the lead sheet, behind `?line=1`, 2-marked-line mount. This slice: the 4-bar ribbon fallback, QWERTY
-letters on the play-it keys, and a browser check (skipped, see below).
+Earlier handoffs: `git show 6a609e8:docs/HANDOFF.md` (ribbon + QWERTY), `c6cc9ab` (tenor + ghost), `1cea208` (first slice).
+Design: docs/DESIGN.md. Decision relied on (lab DECISIONS.md 2026-12-01): Itai asked for better explanation, maybe a
+tutorial, the ability to hide it ("shown only when people want it"), and a more separate line; goal "to not clog up the
+app". CEO default, not Itai's: the chip lives in the line's own slot and the line starts hidden (no toolbar change).
 
 ## Done (branch `lab/hidden-line`, local only, not pushed)
-- 05e8870, 41356ae, 1cea208: first slice. 78e2a59, bedb784, c6cc9ab: tenor voice, ghost across breaks.
-- 416fe1b Phrase ribbon: `lineRibbon.ts` (pure) `ribbonSystems(chords, perSystem, lastBar)` picks the shown systems
-  with a bar of >= 4 chords (counted like LeadSheet's size-16 rule; a drift test reads LeadSheet.tsx for it);
-  `ribbonLayout` gives a crowded bar enough slots that no two onsets sit closer than one slot. `PhraseRibbon.tsx`
-  draws that system's line in a SketchBox strip under the sheet: chord symbols repeated above a contour band,
-  ties, nib ticks, dashed L0 ghost, blots, red pen, step ring. The gutter overlay skips that system and runs the
-  neighbours to its edges. Ribbon = the crowded system (4 bars on desktop, 2 on a phone).
-- 8f8e5e5 QWERTY letters: `playItKeys.ts` (pure) `playItRange` (moved out of HiddenLine) and `playItLetters`
-  (qwerty.ts `QWERTY_LABELS` + live `base`, so Z / X moves them; none when QWERTY is off or on touchFirst).
-  PenKeyboard's existing `keyLetters` prop prints them. qwerty.ts unchanged.
-- lineFlag guard: HiddenLine may import exactly `{ QWERTY_LABELS, useQwerty }` from qwerty.ts (display only);
-  writes-nothing and no-hex guards now cover the new files.
-- Checks: typecheck clean; tests 1320 core + 54 api + 309 web = 1683 (previous slice 1666; +17 web).
-- App.tsx still exactly 2 `[hidden-line]` lines; LeadSheet.tsx, player.ts, engine.ts, midi/ untouched.
+- a621fe3 UX pass, all inside `apps/web/src/components/line/` (App.tsx, LeadSheet.tsx, toolbar untouched):
+  - Hidden by default: with `?line=1` the slot is one chip, "○ Show the hidden line". Hidden = no overlay, ribbon,
+    pills, play-it strip or text, and the HiddenLine chunk is not fetched. "● Hide line" sits in the line's heading.
+    Remembered in localStorage `reharm.line.shown` (`linePrefs.ts`, every access in try/catch; hidden if it throws).
+  - Plain words (`lineCopy.ts`): one sentence for what the line is (per voice), one per dial level ("Colour: more
+    chords are swapped, ..."), one for the dashed ghost (only when drawn). Shown under the heading, hidden while playing.
+  - Tour (`lineTourState.ts` pure, `LineTour.tsx`): 4 steps in the slot, opened only by "How it works ▸" (shown only
+    when the line is on). Skip / Next / Done. `reharm.line.tourDone` on finish or skip. One-time hint "New here? Four
+    short steps." next to the link, at most once (`reharm.line.hintSeen`). Never opens by itself.
+  - Own lane (`lineStyle.ts`): line, dots and note names in sage ink (chords are ink, move labels ink-soft), stroke 2.6
+    (staff 1.4, ghost 1.3), roughness 0.9. A faint sage band per system: LANE y0+65..83 (chord baseline 62, staff 84;
+    GUTTER now 69..79 so every dot fits). The phrase ribbon gets the same band (35..73). No new colours, no loops.
+- Tests: lineCopy (one sentence, <= 120 chars, no jargon, per level/voice/ghost), lineTourState (order, skip on every
+  step, done persisted, never auto-opens, hint once), linePrefs (defaults, throwing store, lineStyle tokens),
+  lineGeometry (lane clear of chords/staff/bar number, dots inside it, ribbon lane, 400-unit crowded bar), lineFlag
+  (hidden slot = one button, no overlay/pills, also when storage throws; storage only in linePrefs.ts, 3 keys).
+- Check: `npm run typecheck` clean; `npm test` 1320 core + 54 api + 337 web = 1711 (was 1683; +28 web).
 
-## Not checked
-- Browser check SKIPPED: free RAM was 1.34 GB (< 1.5 GB lab floor), twice. No screenshots, nothing in the
-  browser verified: ribbon look and phone width, letters on the keys, L0/L4, 3rd->7th vs Tenor, collisions
-  (ledger-line melody notes vs the gutter line, wash labels, CLEAN stamp).
-- Unknown whether any bundled tune at L0-L4 actually reaches 4 chords a bar (so whether the ribbon ever shows
-  without an iReal import). Count `text[font-size="16"]` in `#lead-sheet-bars` per level to find one.
+## How to try it
+`npm run dev:demo -w @reharm/web`, open Study with `?line=1`. You see one chip under the lead sheet. Press it: the
+line, its lane, the plain sentences and "How it works ▸". Press "Hide line" and reload: it stays hidden.
+
+## Not checked (no visual check at all)
+- Free RAM was 0.32 GB (brief), 0.48 and 1.06 GB measured (lab floor 1.5 GB): no dev server, no browser, no screenshots, no e2e.
+- Unseen: the sage line and lane band in Ink / Northgate / Panam, the band's tint strength (9%), chip and tour at
+  400 px, the lane against ledger-line melody notes and sage (voicing/modal) move washes, the CLEAN stamp next to the
+  chip on a phone. e2e specs were not run (a grep finds none that mention the line).
+
+## For Itai: approve or ignore
+- Merge `lab/hidden-line` (whole feature, still only behind `?line=1`, starts hidden), or ignore the branch.
+- To judge: does the sage line read apart from the chords, and is the default-hidden chip enough "shown only when you want it"?
 
 ## Next 3 steps
-1. Browser check when RAM allows: `npm run dev:demo -w @reharm/web` (static demo, no /api), Study `?line=1`;
-   L0 and L4, 3rd->7th and Tenor, a crowded-bar ribbon, ~400 px, play-it with QWERTY on (press M). Screenshots to
-   `_lab/runs/2026-12-01-hidden-line-2/shots/`. Never the Coach page.
-2. Fix whatever the screenshots show (gutter collisions with ledger-line notes and wash labels are the risk).
-3. REWORK awaiting Itai: pass 2 "drop the voice from the band" (engine/player change). Do not build without his yes.
+1. Browser check when RAM >= 1.5 GB: Study `?line=1`, chip off/on, tour 1-4 and Skip, L0 vs L4, a crowded bar, 400 px,
+   all 3 themes. Screenshots to `_lab/runs/2026-12-01-hidden-line-3/shots/`. Never the Coach page.
+2. Tune what the shots show (band tint, sage vs a sage move wash, label halo).
+3. REWORK still awaiting Itai: pass 2 "drop the voice from the band" (engine/player change). Not built.
 
 ## Decisions + why
-- Ribbon covers the crowded system, not a fixed 4-bar window: on a phone a 4-bar ribbon at ~360 px would be more
-  cramped than the gutter it replaces; on desktop the system is the 4-bar phrase anyway.
-- Ribbon spacing by slots per bar (tightest onset gap), not by time alone: the whole point is room per chord.
-- `PhraseRibbon.tsx`, not `LineRibbon.tsx`: Windows' case-insensitive resolver would clash with `lineRibbon.ts`.
+- Prefs in localStorage even in the static demo: they are viewer preferences like the theme or Reveal panels, not
+  practice data; DESIGN.md §7's "demo writes nothing" is about the play-it check, which still writes nothing.
+- Sage ink for the line: the one existing token apart from the chord ink, move labels and red pen; it is also the
+  tenor colour in the Northgate Glow video palette. In play mode the line still dims to dashed ink-soft.
+- The explanation hides while you play (the readout is the focus there): show less when in doubt.
+- One commit for steps 1-4: they share HiddenLine.tsx, and each split state would not typecheck.
 
 ## Gotchas
-- `lineGeometry.ts` and `lineRibbon.ts` mirror LeadSheet.tsx; the drift tests name the exact strings.
-- `HiddenLineSlot` must keep `if (!LINE_ON) return null;` first (a test checks the text).
-- Vitest is node-only: keep logic in pure helpers. playItKeys.test mocks `audio/player` to import qwerty.ts.
+- `lineTourState.ts`, not `lineTour.ts`: Windows' case-insensitive resolver would clash with `LineTour.tsx`.
+- `HiddenLineSlot` must keep `if (!LINE_ON) return null;` first; the hidden-state test renders it with react-dom/server.
+- Vitest is node-only: keep logic in pure helpers. lineGeometry/lineRibbon mirror LeadSheet.tsx (drift tests).
