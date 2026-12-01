@@ -1,49 +1,45 @@
-# Handoff (2026-12-01, lab task hl-0b-fixes: The Hidden Line, queue item 0b)
+# Handoff (2026-11-23, session 25)
 
-Earlier handoffs: `git show f5e50ed:docs/HANDOFF.md` (UX pass), `6a609e8` (ribbon + QWERTY), `c6cc9ab`, `1cea208`.
-Design: docs/DESIGN.md §1 (mount, now 3 marked lines). Decision relied on (lab DECISIONS.md 2026-12-01): Itai said
-"looks good" to the UX pass; the chip stays in the line's own slot, no toolbar change. Merge answer on record:
-"no, wait until it has been checked in a browser".
+## Goal
+Harmony Catcher (Phase 7). While Itai comps over a chart in Practice, the engine stamps any of its own moves he plays without being asked. Spec and slices 7a–7f: `docs/plans/harmony-catcher.md`, linked from PLAN.md. Itai's decisions:
+- chart-first (Practice), with free play later;
+- guide tones required, root optional;
+- catches feed the fingerprint only, never SM-2;
+- voicing rules included in v1, one-note-on-top left out.
 
-## Done (branch `lab/hidden-line`, local only, not pushed, not merged)
-- 6f7ecc3 fix(hidden-line): chip under the transport row; keep ?line=1 in the address
-  - (a) The marked `<HiddenLineSlot ... />` line in App.tsx moved from after the bars/fold button to directly under
-    the TransportBar wrapper, still inside the lead sheet box. TransportBar and the toolbar are untouched.
-    Hidden: the chip is its own row (mt-3) between the transport and the bars.
-    Shown: heading, Hide chip, explanation, voice pills, Hear / Play-it controls sit there, closed by a SketchRule.
-    The overlay still portals into `#lead-sheet-bars`; the phrase ribbons now portal into a box inserted right
-    after `#lead-sheet-bars` (`data-hidden-line-below`), so they stay under the sheet. Removed on hide.
-  - (b) `withLineFlag(search, on = LINE_ON)` in `lineFlag.ts`, re-exported from `HiddenLineSlot.tsx`. Off: input
-    unchanged. On: exactly one `line=1` (first `line` param rewritten in place, extras dropped, else appended),
-    other params kept as written (no URLSearchParams re-encoding). `?line=0` with the flag on becomes `line=1`.
-  - App.tsx now has 3 `[hidden-line]` lines: the import (now also names `withLineFlag`), the rewrite line
-    `const next = withLineFlag(writeDeepLink(linkState)); // [hidden-line]`, and the moved slot line.
-    Share link (`shareLink`) and `deepLink.ts` unchanged.
-- Tests: lineFlag.test.ts +7 (withLineFlag off/empty/other params/already present/idempotent/`?line=0`, re-export;
-  3 marked lines; slot after TransportBar and before LeadSheet; overlay + ribbon portals relative to the bars).
-- Check: `npm run typecheck` clean; `npm test` 1320 core + 54 api + 344 web (was 337). `git grep -c` = 3.
+## Done this session (branch `feat/harmony-catcher`, not pushed)
+- PR #14 merged, `feat/launch-polish` deleted. Local main has a no-op merge commit (561b2a3) whose tree matches origin/main.
+- a339376, 7a–7c in theory-core (`src/harmonyCatcher.ts`):
+  - `matchChord`: guide tones required, per-quality tension table, slash basses required;
+  - `catchMoves` / `catchMovesTraced`;
+  - voicing moves caught by their own grips.
+- 28b30a3, 7d: live stamps in Practice. `apps/web/src/practice/catcherSession.ts` (pure, 6 tests), the `useHarmonyCatcher` hook, and a "🕵️ Catcher" toggle in the Practice header (`reharm.catcher`, off by default).
+- Verified in the demo build with fake MIDI: B♭m7 to E♭9 in bar 10 was stamped "Caught: Backdoor ii–V · bar 10, in F". The band's own L2 tritone sub was not stamped.
+- Checks: typecheck clean; tests 1211 core, 54 api, 231 web.
 
-## NOT checked: no browser check this run
-- Free RAM was 0.5 GB (brief), 0.36 GB measured, under the lab's 1.5 GB floor: no dev server, no browser, no shots.
-- So Itai's merge condition ("wait until it has been checked in a browser") is STILL OPEN. Do not merge yet.
-- Unseen: the chip row under the transport at 400 px (2 bars a system), the shown panel pushing the bars down, the
-  play-it keyboard now above the sheet, ribbons below the sheet and above the fold button, all 3 themes.
+## In progress
+- Nothing uncommitted. The branch needs a push / PR when Itai is ready.
 
 ## Next 3 steps
-1. Browser check when free RAM >= 1.5 GB: Study `?line=1`, chip off/on, reload keeps `?line=1`, tour, a crowded bar
-   (ribbon under the sheet), fold button, 400 px, Ink / Northgate / Panam. Never the Coach page.
-2. If the shown panel above the bars feels heavy, consider portalling the play-it keyboard below the bars too
-   (inside components/line only).
-3. Then Itai decides the merge of `lab/hidden-line` (the lab never merges or pushes).
+1. 7e: a `catches` table plus `db:generate` and committing `drizzle/`.
+   - `POST /api/catches` batched via sendBeacon; `GET /api/catches/summary`.
+   - Demo: 403 on writes, and a seeded `demoCatches.json` labelled as a sample.
+   - The hook's `onCatch` is the place to post from.
+2. 7f: a "Your vocabulary" panel in the passport (rule × key counts, never-caught links to the Coach), plus a PROOFS entry: "the written changes are never caught".
+3. Deferred from 7d:
+   - a Rough.js stamp in place of the plain toast;
+   - clicking the stamp should open the move card in Study (needs App routing).
 
 ## Decisions + why
-- Ribbons portalled below the bars, not kept in the slot: they are labelled "the line runs here instead" for a
-  system of the sheet and were designed as a strip under it. A child of #lead-sheet-bars would stretch the overlay
-  (absolute inset-0), so the box is a sibling.
-- Controls stay in the slot: the Hide chip stays where the user pressed Show.
-- The import line changed too: the brief's route for naming `withLineFlag` without a 4th line.
+- A move is caught only when the original chord can't explain the strike. Every tone of D♭9(13) is an altered tension of G7, so a sub needs its own root lowest. Otherwise rootless comping gets mis-stamped.
+- A chord must land by the and-of-1 and hold: every strike under it fits. Otherwise one E♭9 late in a bar of C7 counted as 4 beats of A7(♭9).
+- Ranking: more chords first, then roots in the bass, then level. F–A♭–C–E♭–G over F is Fm9, not B♭9sus.
+- The chart's own slash bass is ignored (the bassist's line). A move chord's slash bass is required.
+- Voicing moves are judged by their `voicingHint(s)` grip, not `classifyVoicing`: no Voicings-tab style is "triad on top". Rootless ii–V counts only the A→B alternation the move teaches.
+- The tension table is stricter than `classifyNote`, which would pass E♭ over Cmaj7. Every Voicings-tab form must match its own chord (exhaustive test): a ø7 needs its ♭5 only when rootless, and a 7sus4 allows the 3rd on top.
 
 ## Gotchas
-- `HiddenLineSlot` must keep `if (!LINE_ON) return null;` first (tests render it with react-dom/server).
-- The inserted ribbon box is a foreign node in a React-owned div; React appends the fold button after it. Harmless.
-- `lineTourState.ts`, not `lineTour.ts` (Windows case clash with `LineTour.tsx`). Vitest is node-only.
+- Pass `moves` (precomputed `generateMoves(tune).accepted`) to `catchMoves` in loops; regenerating per call timed out a test. One call costs about 3 ms.
+- Fake MIDI in the static demo build works for live checks. Wait on the HUD's "NOW" chord to hit a bar's downbeat; timers run normally even with the pane hidden.
+- `.env` reads are permission-denied for Claude; Itai runs paid generation himself.
+- Still waiting on Itai: the Warm club A/B (`exp/warm-band-tone`) and the ⚙ counters from ~2026-11-27.
