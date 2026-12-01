@@ -2,6 +2,7 @@ export * from "./types";
 export * from "./pitch";
 export * from "./chords";
 export * from "./harmonyCatcher";
+export * from "./catchSummary";
 export * from "./time";
 export * from "./melody";
 export * from "./voiceLeading";

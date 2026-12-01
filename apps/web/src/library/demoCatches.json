@@ -1,0 +1,15 @@
+{
+  "note": "A made-up player's Harmony Catcher stamps for the static demo. Always shown labelled as a sample (CLAUDE.md rule 11).",
+  "catches": [
+    { "ruleId": "dominant.tritoneSub", "keyTonic": "F", "count": 7, "daysAgo": 0.4 },
+    { "ruleId": "dominant.tritoneSub", "keyTonic": "Bb", "count": 3, "daysAgo": 2.1 },
+    { "ruleId": "dominant.tritoneSub", "keyTonic": "C", "count": 1, "daysAgo": 9 },
+    { "ruleId": "functional.secondaryTwoFive", "keyTonic": "F", "count": 5, "daysAgo": 0.4 },
+    { "ruleId": "functional.secondaryTwoFive", "keyTonic": "Eb", "count": 2, "daysAgo": 6 },
+    { "ruleId": "modal.backdoorTwoFive", "keyTonic": "F", "count": 4, "daysAgo": 1.2 },
+    { "ruleId": "modal.backdoorTwoFive", "keyTonic": "Bb", "count": 1, "daysAgo": 12 },
+    { "ruleId": "voicing.rootlessTwoFiveOne", "keyTonic": "F", "count": 3, "daysAgo": 3 },
+    { "ruleId": "voicing.rootlessTwoFiveOne", "keyTonic": "G", "count": 1, "daysAgo": 15 },
+    { "ruleId": "gospel.halfStepTurnaround", "keyTonic": "F", "count": 2, "daysAgo": 5 }
+  ]
+}

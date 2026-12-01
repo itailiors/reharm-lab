@@ -1,6 +1,9 @@
 import fc from "fast-check";
 import { walkingBass } from "../band";
+import { chordTones } from "../chords";
+import { hintToVoicing } from "../coach";
 import { generateMoves, generateMovesTraced } from "../engine";
+import { catchMoves } from "../harmonyCatcher";
 import { buildPathway, buildPathwayTraced, DENSITY, overlaps } from "../pathway";
 import { hasRuleLesson, lessonForMove, readable } from "../learn";
 import { canonicalMove } from "../learn/canonical";
@@ -8,7 +11,7 @@ import { RULES } from "../ruleset";
 import { BASE_INTERVAL_NAMES, chroma, INTERVALS, letterIndex, mod, prettyNote, transpose } from "../pitch";
 import { sortedHarmony, absBeat } from "../time";
 import { KEYS, transposeTune } from "../transpose";
-import type { Tune } from "../types";
+import type { ChordEvent, Tune } from "../types";
 import { chordPairArb, progressionArb, SPELLED } from "./arbitraries";
 
 /*
@@ -193,6 +196,32 @@ export const PROOFS: Proof[] = [
               for (const n of textNotes(text)) must(shown.has(n), `${m.id}: "${text}" names ${n}, which the engine never computed`);
           }
           for (const text of [lesson.headline, lesson.deeper ?? ""]) for (const n of textNotes(text)) must(shown.has(n), `${m.id}: "${text}" names ${n}`);
+        }
+      }),
+  },
+  {
+    id: "catcher-honest",
+    title: "Never catches the chart",
+    claim: "Comp the changes exactly as written, rootful or rootless, and the Harmony Catcher stamps nothing: a catch is always something the chart can't explain.",
+    property: () =>
+      fc.property(progressionArb, (tune) => {
+        const bpb = tune.meter[0];
+        const moves = generateMoves(tune).accepted;
+        const chords = sortedHarmony(tune);
+        const rootful = (c: ChordEvent) => {
+          const v = hintToVoicing({ lh: [c.bass ?? c.root], rh: chordTones(c).map((t) => t.note) });
+          return [v.bass, ...v.upper];
+        };
+        // drop the root and 5th, keep the 3rd, 7th and colours (the A/B rootless idea)
+        const rootless = (c: ChordEvent) => {
+          let prev = 51;
+          return chordTones(c)
+            .filter((t) => t.degree !== "1" && t.degree !== "5")
+            .map((t) => (prev = prev + 1 + mod(chroma(t.note) - (prev + 1), 12)));
+        };
+        for (const voice of [rootful, rootless]) {
+          const caught = catchMoves(tune, chords.map((c) => ({ beat: absBeat(c.at, bpb), notes: voice(c) })), { moves });
+          must(caught.length === 0, `the chart as written (${voice.name}) was stamped as ${caught.map((c) => c.moveId).join(", ")}`);
         }
       }),
   },
