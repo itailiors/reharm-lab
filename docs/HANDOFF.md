@@ -1,50 +1,48 @@
-# Handoff (2026-12-01, lab unit u206: The Hidden Line, first slice)
+# Handoff (2026-12-01, lab task hl2-tenor-ghost: The Hidden Line, second slice)
 
-Previous handoff (Harmony Catcher, session 25): `git show def4dcc:docs/HANDOFF.md`.
+First-slice handoff: `git show 1cea208:docs/HANDOFF.md`. Design: docs/DESIGN.md (Option A).
 
 ## Goal
-Build The Hidden Line (docs/DESIGN.md, Option A "Pencil-Margin Thread") behind `?line=1` in Study, additive only.
-Itai approved the design 2026-11-30 (lab DECISIONS.md): line over the lead sheet, behind `?line=1`, 2-marked-line mount.
+Build The Hidden Line behind `?line=1` in Study, additive only. Itai approved the design 2026-11-30 (lab DECISIONS.md):
+line over the lead sheet, behind `?line=1`, 2-marked-line mount. This slice: HANDOFF step 2's Tenor pill and ghost gaps.
 
 ## Done (branch `lab/hidden-line`, local only, not pushed)
-- 05e8870 theory-core `src/hiddenLine.ts` (+63 tests in `test/hiddenLine.test.ts`):
-  - `threadLine` / `hiddenLine`: guide-tone line (start on 3rd or 7th, nearest motion, ties go down) over the shown changes;
-    on chords the reharm leaves alone it rejoins the written line when that note is a step or less away.
-  - L0 ghost runs = where the shown line leaves the written one (with a shared stop each side). Empty at L0.
-  - `lineSentence` (plain idea), `lineRoles` (expert layer), `checkLineNote` / `lineCheckReadout` (play-it reducer, pitch class).
-- 41356ae web `apps/web/src/components/line/` (+23 tests):
-  - `lineFlag.ts` latches `?line=1` at module load (writeDeepLink strips unknown params later).
-  - `HiddenLineSlot.tsx` returns null when off; lazy-loads `HiddenLine.tsx` inside PanelBoundary when on.
-  - `HiddenLine.tsx`: portal SVG overlay into `#lead-sheet-bars` (sets position: relative only when on), Rough.js thread,
-    tie arcs on holds, nib ticks on half steps, dashed L0 ghost, red-pen ellipse + VerdictMark on slips, sage wash on
-    right notes, dial-snap on changed nodes, beat-blot under the band playhead or the audition step, CLEAN stamp.
-    Strip: voice pills (3rd→7th, 7th→3rd), Hear the line (player.playScore: shell + line forward), Now you play it
-    (noteBus, step by step, shell sounds under each right note), Hide note names, Why this line (GlossaryChips), PenKeyboard.
-  - `lineGeometry.ts` copies LeadSheet.tsx layout; `lineGeometry.test.ts` reads LeadSheet.tsx and fails on drift.
-  - `lineScore.ts`: audition events (pure).
-  - App.tsx: exactly 2 lines, both marked `[hidden-line]` (import + mount after the fold button). LeadSheet.tsx untouched.
-- Checks: root typecheck clean; tests 1274 core + 54 api + 282 web = 1610 (baseline 1211 + 54 + 259 = 1524).
+- 05e8870, 41356ae, 1cea208: first slice (guide-tone line, L0 ghost, overlay + play-it strip, handoff).
+- 78e2a59 Tenor voice:
+  - theory-core `LineVoice` = "3rd" | "7th" | "tenor". `lineTargets(c, "tenor")`: every chord tone and listed tension
+    but the root. Starts on the 5th, always nearest motion (hold > half step > rest, ties down); rejoins the written
+    tenor only when it is as near. `HiddenLine.voice` added.
+  - Words: tenor sentence opens "The tenor creeps through the changes", half-step runs told as one "creep";
+    `lineRoles(..., voice)` adds "½ step down" etc.; `lineCheckReadout(..., voice)` names the tenor on a clean pass and
+    the direction on a slip. `checkLineNote` unchanged (voice-agnostic over `lineSteps`), tested on a tenor line.
+  - Co-op Blues L3 tenor, hand-checked in the test: C B♭ B♭ A B♭ A A♭ A♭ A G G♭ F F F♭ D E♭ D E
+    (bars 8-11 G → G♭ → F ~ F → F♭ → D, the DESIGN §3 L3 example).
+  - web: `linePills.ts` (VOICE_LABEL + pill), (○ Tenor) pill; strip pills get `inline-flex min-h-11` on touchFirst.
+    "Why this line" has tenor wording; the tritone-sub sentence shows for guide voices only.
+- bedb784 Ghost across line breaks: `splitAtBreaks(geo, run, yOf)` in lineGeometry.ts (pure): one polyline per system,
+  ends at the right edge, resumes at the next system's left edge, crosses a skipped system edge to edge.
+  Used for the dashed ghost and for the solid line's cross-break strokes. `sysTop`/`sysLeft` added to SheetGeometry.
+- Checks: typecheck clean; tests 1320 core + 54 api + 292 web = 1666 (baseline 1274 + 54 + 282 = 1610).
+- App.tsx still exactly 2 `[hidden-line]` lines; LeadSheet.tsx, player.ts, engine.ts untouched.
 
 ## Not checked
-- NOT checked in a browser (free RAM 0.33-0.73 GB, no dev server this run). Collisions with ledger-line melody notes,
-  wash labels and crowded 4-chord bars are unverified; note-name halos and the stamp's look too.
+- NOT checked in a browser (this task excluded it). Tenor pill wrap at 400 px, ghost pieces at the break, and the
+  44 px pills on a touch-first device are unverified.
 
 ## Next 3 steps
-1. Browser check: `npm run dev:demo`, open Study with `?line=1`; dial L0-L4, both voices, phone width (2 bars/line, fold),
-   Ink / Northgate / Panam themes, Hear the line, Now you play it with on-screen keys (Study only: nothing is saved).
-2. Design gaps: Tenor voice pill (chromatic tenor line at L3/L4); 4-bar ribbon fallback when a bar holds >= 4 chords;
-   ghost carried across a line break (now skipped there).
-3. Pass 2 in time: drop the voice from the band itself (engine/player change, so REWORK territory: ask Itai first).
+1. Browser check: `npm run dev:demo`, Study with `?line=1`; dial L0-L4 x 3 voices, phone width (2 bars/line, fold),
+   ghost at bars 4/5 (desktop) and 2/3, 4/5 (phone); Ink / Northgate / Panam; Hear the line; Now you play it.
+2. Remaining design gap: 4-bar ribbon fallback when a bar holds >= 4 chords (DESIGN §5).
+3. Pass 2 in time: drop the voice from the band itself (engine/player change = REWORK: ask Itai first).
 
 ## Decisions + why
-- Mount after the fold button (DESIGN §8 phone sketch puts the strip under "Show all 12 bars"), still inside the lead sheet box.
-- JSX comment glued to the element (`{/* [hidden-line] */}<HiddenLineSlot …/>`) so no whitespace text node is added.
-- "Hear the line" is a player.playScore audition, not a band change: keeps the feature additive (band/engine untouched).
-- Play-it is step by step (each new note, holds not replayed), so it works without the band and with any keyboard range.
-- Rejoin rule (<= 2 semitones) keeps now-vs-before contrast to the bars the reharm really changes.
-- Nothing is written anywhere (no storage, no /api), so demo mode needs no special case; a test scans the folder.
+- Tenor excludes the root: with it, over a chromatic bass (A♭9 Gm7 G♭13) the tenor shadowed the roots in octaves.
+- Tenor rejoin = only as near as its nearest move, so the nearest-motion property holds strictly (tested).
+- At L0-L2 and much of L3 the tenor coincides with the 3rd line once they meet; spec says that is fine. It differs at
+  the start (5th) and wherever tensions/5ths are nearer (L3 bar 11-12: E♭ D E vs C B♭ B♭).
+- A skipped system is crossed at the earlier note's height (matches the old end-at-a.y / resume-at-b.y rule).
 
 ## Gotchas
 - `lineGeometry.ts` must change with LeadSheet.tsx layout; the drift test names the exact formulas.
-- `HiddenLineSlot` must keep `if (!LINE_ON) return null;` first (a test checks the text) so flag-off mounts nothing.
-- Vitest here is node-only (no DOM); the flag-on test stubs `window` and re-imports the module.
+- `HiddenLineSlot` must keep `if (!LINE_ON) return null;` first (a test checks the text).
+- Vitest is node-only (no DOM): keep drawing logic in pure helpers (splitAtBreaks, linePills) to test it.
