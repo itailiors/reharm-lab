@@ -1,0 +1,419 @@
+import {
+  checkLineNote,
+  hiddenLine,
+  LINE_VOICES,
+  lineCheckReadout,
+  lineClean,
+  lineRoles,
+  lineSentence,
+  lineSteps,
+  prettyNote,
+  simplifyNote,
+  spellChroma,
+  startLineCheck,
+  type LineCheck,
+  type LineStop,
+  type LineVoice,
+} from "@reharm/theory-core";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import { player } from "../../audio/player";
+import { SketchBox, SketchRule, useRough } from "../../design/rough";
+import { ink, paper, pen, seedOf, wash } from "../../design/tokens";
+import { VerdictMark } from "../../design/VerdictMark";
+import { noteBus, useNoteBus } from "../../midi/noteBus";
+import { GlossaryChip } from "../learn/GlossaryChip";
+import { PenKeyboard } from "../practice/PenKeyboard";
+import type { HiddenLineProps } from "./HiddenLineSlot";
+import { gutterY, sheetGeometry } from "./lineGeometry";
+import { lineScore, shellMidis } from "./lineScore";
+
+/*
+ * The Hidden Line, Option A "Pencil-Margin Thread" (docs/DESIGN.md §5): one inner voice inked in
+ * the gutter between the chord symbols and the staff, over the L0 line as a dashed ghost where the
+ * reharm leaves it; a control strip under the lead sheet to hear it and to play it yourself.
+ * Only mounted behind `?line=1` (HiddenLineSlot). Writes nothing anywhere (demo-safe by design).
+ */
+
+const VOICE_LABEL: Record<LineVoice, string> = { "3rd": "3rd → 7th", "7th": "7th → 3rd" };
+const IS_BLACK = [false, true, false, true, false, false, true, false, true, false, true, false];
+
+/** On-screen keys go out on the note bus like any keyboard, and sound through the app's piano. */
+function pressKey(m: number) {
+  noteBus.emit({ type: "on", note: m, velocity: 0.7, source: "virtual" });
+  void player.playNotes([m], 0.5);
+  setTimeout(() => noteBus.emit({ type: "off", note: m, velocity: 0, source: "virtual" }), 150);
+}
+
+const pill = (on: boolean) =>
+  `cursor-pointer rounded-full border-2 px-3 py-0.5 font-marker disabled:cursor-not-allowed disabled:opacity-50 ${
+    on ? "border-ink bg-ink text-paper-light" : "border-dashed border-ink-soft hover:bg-paper-shade"
+  }`;
+
+export default function HiddenLine({ tune, original, chords, moves, level, perSystem, lastBar, playhead, playing, narrow }: HiddenLineProps) {
+  const [voice, setVoice] = useState<LineVoice>("3rd");
+  const [mode, setMode] = useState<"idle" | "hear" | "play">("idle");
+  const [hearStep, setHearStep] = useState<number | null>(null);
+  const [check, setCheck] = useState<LineCheck>(startLineCheck);
+  const [lastHit, setLastHit] = useState<{ midi: number; right: boolean } | null>(null);
+  const [why, setWhy] = useState(false);
+  const [hideNames, setHideNames] = useState(false);
+
+  const line = useMemo(() => hiddenLine(original, chords, voice), [original, chords, voice]);
+  const { stops, ghost } = line;
+  const steps = useMemo(() => lineSteps(stops), [stops]);
+  const byId = useMemo(() => new Map(chords.map((c) => [c.id, c])), [chords]);
+  const lineKey = stops.map((s) => `${s.chordId}:${s.note}`).join(" ");
+  const ghostKey = ghost.map((r) => r.map((s) => s.chordId).join(",")).join("|");
+
+  // A new line (the dial, the voice, another tune) starts the check over.
+  const checkRef = useRef(check);
+  useEffect(() => {
+    const fresh = startLineCheck();
+    checkRef.current = fresh;
+    setCheck(fresh);
+    setLastHit(null);
+  }, [lineKey]);
+
+  // ── the overlay sits in #lead-sheet-bars, on the lead sheet's own coordinates ──
+  const [host, setHost] = useState<HTMLElement | null>(null);
+  useEffect(() => {
+    const el = document.getElementById("lead-sheet-bars");
+    if (!el) return;
+    const before = el.style.position;
+    el.style.position = "relative";
+    setHost(el);
+    return () => {
+      el.style.position = before;
+      setHost(null);
+    };
+  }, []);
+
+  const geo = useMemo(() => sheetGeometry(tune, perSystem, lastBar), [tune, perSystem, lastBar]);
+  const shown = (s: LineStop) => s.at.bar <= lastBar;
+  const midis = [...stops, ...ghost.flat()].map((s) => s.midi);
+  const lo = Math.min(...midis);
+  const hi = Math.max(...midis);
+  const pt = (s: LineStop) => ({
+    x: geo.beatX(s.at.bar, s.at.beat) + 2,
+    y: gutterY(geo.y0(s.at.bar), s.midi, lo, hi),
+    sys: geo.sys(s.at.bar),
+    bar: s.at.bar,
+  });
+
+  const playMode = mode === "play";
+  const stepAt = steps[check.step];
+  const slipKey = steps.filter((i) => check.marks[i]?.slip).join(",");
+
+  const roughRef = useRef<SVGGElement>(null);
+  useRough(
+    roughRef,
+    (rc, add) => {
+      /** One stretch of line from a to b: a tie arc on a held note, else a stroke (split at a line break). */
+      const seg = (a: ReturnType<typeof pt>, b: ReturnType<typeof pt>, opts: Record<string, unknown>, hold: boolean, key: string) => {
+        const o = { ...opts, seed: seedOf(key) };
+        if (a.sys !== b.sys) {
+          add(rc.line(a.x, a.y, geo.sysEnd(a.bar), a.y, o));
+          add(rc.line(geo.sysStart(b.bar), b.y, b.x, b.y, o));
+          return;
+        }
+        if (hold) add(rc.path(`M ${a.x} ${a.y} Q ${(a.x + b.x) / 2} ${Math.min(a.y, b.y) - 8} ${b.x} ${b.y}`, o));
+        else add(rc.line(a.x, a.y, b.x, b.y, o));
+      };
+
+      // the written line, dashed and faint, only where the reharm leaves it
+      const before = { stroke: ink.faint, strokeWidth: 1.3, strokeLineDash: [5, 4], roughness: 0.8 };
+      for (const run of ghost) {
+        for (let i = 1; i < run.length; i++) {
+          if (!shown(run[i])) continue;
+          const a = pt(run[i - 1]);
+          const b = pt(run[i]);
+          if (a.sys !== b.sys) continue; // a line break: the ghost resumes on the next line
+          const node = rc.line(a.x, a.y, b.x, b.y, { ...before, seed: seedOf(`ghost:${run[i].chordId}`) });
+          node.setAttribute("opacity", "0.65");
+          add(node);
+        }
+      }
+
+      // the line as it is now: solid ink, dimmed to a dashed trace while you play it
+      const now = playMode
+        ? { stroke: ink.soft, strokeWidth: 1.6, strokeLineDash: [6, 4], roughness: 1.1 }
+        : { stroke: ink.deep, strokeWidth: 2.2, roughness: 1.1 };
+      for (let i = 1; i < stops.length; i++) {
+        if (!shown(stops[i])) continue;
+        const a = pt(stops[i - 1]);
+        const b = pt(stops[i]);
+        seg(a, b, now, stops[i].semitones === 0, `line:${stops[i].chordId}:${stops[i].note}`);
+        // a chromatic step gets a small pen nib tick across its middle
+        if (Math.abs(stops[i].semitones) === 1 && a.sys === b.sys) {
+          const mx = (a.x + b.x) / 2;
+          const my = (a.y + b.y) / 2;
+          add(rc.line(mx - 2, my + 3, mx + 2, my - 3, { stroke: now.stroke, strokeWidth: 1.6, roughness: 0.6, seed: seedOf(`tick:${stops[i].chordId}`) }));
+        }
+      }
+
+      // red teacher's pen round a stop you missed
+      for (const i of steps) {
+        if (!check.marks[i]?.slip || !shown(stops[i])) continue;
+        const p = pt(stops[i]);
+        add(rc.ellipse(p.x, p.y, 26, 20, { stroke: pen.red, strokeWidth: 2.2, roughness: 1.7, seed: seedOf(`slip:${stops[i].chordId}`) }));
+      }
+    },
+    [lineKey, ghostKey, geo, playMode, slipKey, lo, hi],
+  );
+
+  // the stop under the band's playhead (or under the audition's step), blotted on the beat
+  const playheadIdx = useMemo(() => {
+    if (!playing || !playhead) return null;
+    let idx: number | null = null;
+    stops.forEach((s, i) => {
+      if (s.at.bar < playhead.bar || (s.at.bar === playhead.bar && s.at.beat <= playhead.beat)) idx = i;
+    });
+    return idx;
+  }, [playing, playhead, stops]);
+  const blotIdx = mode === "hear" ? hearStep : playheadIdx;
+
+  // ── pass 1: hear the line (an audition through the player facade; the band is left alone) ──
+  const modeRef = useRef(mode);
+  modeRef.current = mode;
+  const stopHearing = () => {
+    player.stopScore();
+    setHearStep(null);
+    setMode((m) => (m === "hear" ? "idle" : m));
+  };
+  const hear = async () => {
+    if (mode === "hear") return stopHearing();
+    const { events, steps: times } = lineScore(stops, chords, tune.tempo, tune.meter[0], true);
+    setMode("hear");
+    await player.playScore(events, times, (i) => {
+      if (i === null) {
+        setHearStep(null);
+        setMode((m) => (m === "hear" ? "idle" : m));
+      } else setHearStep(i);
+    });
+  };
+  useEffect(() => {
+    if (playing && modeRef.current === "hear") stopHearing();
+  }, [playing]);
+  useEffect(
+    () => () => {
+      if (modeRef.current === "hear") player.stopScore();
+    },
+    [],
+  );
+
+  // ── pass 2: the voice dropped, you play it (noteBus only: MIDI, on-screen keys, QWERTY) ──
+  const onNote = (midi: number) => {
+    const c = checkRef.current;
+    const next = checkLineNote(stops, c, midi);
+    const right = next.step > c.step;
+    if (right) {
+      // your note completes the chord: the shell sounds under it, the line's voice left out
+      const s = stops[steps[c.step]];
+      const chord = byId.get(s.chordId);
+      if (chord) void player.playNotes(shellMidis(s, chord), 1.2, 0, 0.4);
+    }
+    checkRef.current = next;
+    setCheck(next);
+    setLastHit({ midi, right });
+  };
+  useNoteBus((m) => {
+    if (m.type === "on") onNote(m.note);
+  }, playMode);
+  const togglePlay = () => {
+    if (mode === "hear") stopHearing();
+    const fresh = startLineCheck();
+    checkRef.current = fresh;
+    setCheck(fresh);
+    setLastHit(null);
+    setMode(playMode ? "idle" : "play");
+  };
+
+  const clean = lineClean(check);
+  const readout = lineCheckReadout(stops, check);
+  const sentence = lineSentence(line);
+  const firstChanged = stops.findIndex((s) => s.changed);
+  const roles = lineRoles(stops, Math.max(0, firstChanged - 1));
+  const hasSub = moves.some((m) => m.category === "dominant-sub");
+  const namesOn = !(playMode && hideNames);
+
+  // the keys for "Now you play it": the line's own register, a white key either side
+  const kLo = (() => {
+    let m = Math.min(...stops.map((s) => s.midi)) - 2;
+    while (IS_BLACK[m % 12]) m--;
+    return m;
+  })();
+  const kHi = (() => {
+    let m = Math.max(...stops.map((s) => s.midi)) + 2;
+    while (IS_BLACK[m % 12]) m++;
+    return m;
+  })();
+  const rightMidis = steps.filter((i) => check.marks[i]?.right).map((i) => stops[i].midi);
+
+  const overlay = (
+    <svg
+      viewBox={`0 0 ${geo.W} ${geo.H}`}
+      preserveAspectRatio="xMidYMid meet"
+      className="pointer-events-none absolute inset-0 h-full w-full select-none"
+      aria-hidden
+      data-hidden-line-overlay
+    >
+      {blotIdx !== null && stops[blotIdx] && shown(stops[blotIdx]) && (
+        <circle
+          key={`blot${blotIdx}`}
+          cx={pt(stops[blotIdx]).x}
+          cy={pt(stops[blotIdx]).y}
+          r={9}
+          fill={wash.blue}
+          className="beat-blot wash"
+          style={{ transformBox: "fill-box", transformOrigin: "center" }}
+        />
+      )}
+      {steps
+        .filter((i) => check.marks[i]?.right && shown(stops[i]))
+        .map((i) => (
+          <circle key={`ok${i}`} cx={pt(stops[i]).x} cy={pt(stops[i]).y} r={9} fill={wash.sage} opacity={0.7} className="wash" style={{ filter: "var(--wash-filter)" }} />
+        ))}
+      <g ref={roughRef} />
+      {stops.map((s, i) => {
+        if (!shown(s)) return null;
+        const p = pt(s);
+        const mark = check.marks[i];
+        const isStep = steps.includes(i);
+        const dim = playMode && !(mark?.right ?? false);
+        const plain = simplifyNote(s.note);
+        return (
+          <g key={`${s.chordId}@${level}@${voice}`} className={s.changed ? "dial-snap" : undefined} style={{ transformBox: "fill-box", transformOrigin: "center" }}>
+            {mark?.right ? (
+              <VerdictMark verdict="chord-tone" cx={p.x} cy={p.y} r={4.5} />
+            ) : mark?.slip ? (
+              <VerdictMark verdict="avoid" cx={p.x} cy={p.y} r={4.5} />
+            ) : (
+              <circle cx={p.x} cy={p.y} r={3.5} fill={dim ? ink.soft : ink.deep} />
+            )}
+            {playMode && i === stepAt && <circle cx={p.x} cy={p.y} r={7} fill="none" stroke={ink.deep} strokeWidth={1.2} strokeDasharray="2 2" />}
+            {namesOn && isStep && (
+              <text
+                x={p.x + 6}
+                y={p.y + 4}
+                className="font-marker"
+                fontSize={12}
+                fontWeight={700}
+                fill={dim ? ink.soft : ink.deep}
+                stroke={paper.light}
+                strokeWidth={3}
+                paintOrder="stroke"
+              >
+                {prettyNote(s.note)}
+                {plain !== s.note && (
+                  <tspan fill={ink.soft} fontSize={9} fontWeight={400}>
+                    {` =${prettyNote(plain)}`}
+                  </tspan>
+                )}
+              </text>
+            )}
+            {mark?.slip && (
+              <text x={p.x + 6} y={p.y + 15} className="font-marker" fontSize={11} fontWeight={700} fill={pen.red} stroke={paper.light} strokeWidth={3} paintOrder="stroke">
+                {`✕ ${prettyNote(mark.slip)}`}
+              </text>
+            )}
+          </g>
+        );
+      })}
+    </svg>
+  );
+
+  return (
+    <div className="mt-3" data-hidden-line>
+      {host && createPortal(overlay, host)}
+      <SketchRule seed={seedOf("hidden-line")} />
+      <div className="mt-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+        <h3 className="ink-wobble font-marker text-lg font-bold uppercase md:text-xl">The Hidden Line</h3>
+        {clean && <CleanStamp />}
+      </div>
+      <div role="group" aria-label="Which voice the line follows" className="mt-2 flex flex-wrap gap-2">
+        {LINE_VOICES.map((v) => (
+          <button key={v} type="button" aria-pressed={voice === v} onClick={() => setVoice(v)} className={pill(voice === v)}>
+            {voice === v ? "● " : "○ "}
+            {VOICE_LABEL[v]}
+          </button>
+        ))}
+      </div>
+      <div className="mt-2 flex flex-wrap gap-2">
+        <button type="button" onClick={() => void hear()} disabled={playing || playMode} className={pill(mode === "hear")}>
+          {mode === "hear" ? "■ Stop" : "▶ Hear the line"}
+        </button>
+        <button type="button" aria-pressed={playMode} onClick={togglePlay} className={pill(playMode)}>
+          🎹 {playMode ? "Done playing" : "Now you play it"}
+        </button>
+        {playMode && (
+          <button type="button" aria-pressed={hideNames} onClick={() => setHideNames((h) => !h)} className={pill(hideNames)}>
+            {hideNames ? "Show note names" : "Hide note names"}
+          </button>
+        )}
+      </div>
+      <p className="mt-2 font-hand">{sentence}</p>
+      {playMode && (
+        <p key={readout} aria-live="polite" className={`animate-ink-in mt-1 font-marker ${clean ? "text-sage-ink" : check.marks[stepAt]?.slip || (check.done && !clean) ? "text-pen" : ""}`}>
+          {readout}
+        </p>
+      )}
+      <button type="button" aria-expanded={why} onClick={() => setWhy((w) => !w)} className="mt-1 cursor-pointer font-marker text-ink-soft underline decoration-dotted">
+        Why this line {why ? "▾" : "▸"}
+      </button>
+      {why && (
+        <div className="animate-ink-in mt-1">
+          <SketchRule seed={seedOf("hidden-line:why")} strokeWidth={1.1} />
+          <p className="mt-1 text-sm">
+            The line walks the <GlossaryChip term="guide tones" />: each note is the chord's 3rd or 7th, and it moves to the nearest one on the next change.
+            {hasSub && (
+              <>
+                {" "}Over a <GlossaryChip term="tritone sub" /> the same two notes swap jobs: the old 7th becomes the new 3rd, so the line can hold still.
+              </>
+            )}
+          </p>
+          {roles.length > 0 && <p className="mt-1 font-marker text-sm text-ink-soft">{roles.join(" → ")}</p>}
+        </div>
+      )}
+      {playMode && (
+        <SketchBox seed={seedOf("hidden-line:keys")} className="mt-3" innerClassName="p-2">
+          <PenKeyboard
+            low={kLo}
+            high={kHi}
+            slim
+            short={narrow}
+            showSplit={false}
+            played={lastHit ? [lastHit.midi] : []}
+            ticks={rightMidis}
+            wrong={lastHit && !lastHit.right ? [{ midi: lastHit.midi, label: `✕ ${prettyNote(spellChroma(lastHit.midi))}` }] : []}
+            check={clean}
+            onKey={pressKey}
+          />
+        </SketchBox>
+      )}
+    </div>
+  );
+}
+
+/** A crooked red rubber stamp, like the Original Composition one (OriginalStamp.tsx). */
+function CleanStamp() {
+  const g = useRef<SVGGElement>(null);
+  const seed = seedOf("stamp:clean");
+  useRough(
+    g,
+    (rc, add) => {
+      add(rc.rectangle(3, 3, 114, 40, { seed, stroke: pen.red, strokeWidth: 2.4, roughness: 1.3, bowing: 0.6 }));
+      add(rc.rectangle(8, 8, 104, 30, { seed: seed + 1, stroke: pen.red, strokeWidth: 1.1, roughness: 1.1, bowing: 0.4 }));
+    },
+    [seed],
+  );
+  return (
+    <svg role="img" aria-label="Clean" viewBox="0 0 120 46" className="animate-ink-in pointer-events-none w-28 -rotate-12 select-none overflow-visible opacity-90">
+      <rect x={6} y={6} width={108} height={34} fill={wash.sage} opacity={0.5} className="wash" style={{ filter: "var(--wash-filter)" }} />
+      <g ref={g} />
+      <text x={60} y={31} textAnchor="middle" className="font-marker" fontSize={22} fontWeight={700} letterSpacing={3} fill={pen.red} style={{ filter: "var(--wobble-filter)" }}>
+        CLEAN
+      </text>
+    </svg>
+  );
+}
