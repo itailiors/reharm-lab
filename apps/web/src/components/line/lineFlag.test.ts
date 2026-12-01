@@ -1,5 +1,7 @@
 /// <reference types="node" />
 import { readFileSync } from "node:fs";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import { referenceTune, sortedHarmony } from "@reharm/theory-core";
 import { HiddenLineSlot } from "./HiddenLineSlot";
@@ -60,6 +62,38 @@ describe("flag off: Study renders exactly as before", () => {
     }
   });
 
+  it("with ?line=1 the line still starts hidden: the slot is one chip, nothing else (and when storage fails)", async () => {
+    const stores: Record<string, unknown> = {
+      empty: { getItem: () => null, setItem: () => {} },
+      off: { getItem: () => "0", setItem: () => {} },
+      throws: {
+        getItem: () => {
+          throw new Error("SecurityError");
+        },
+        setItem: () => {
+          throw new Error("SecurityError");
+        },
+      },
+    };
+    for (const [name, localStorage] of Object.entries(stores)) {
+      vi.resetModules();
+      vi.stubGlobal("window", { location: { search: "?line=1" }, localStorage });
+      try {
+        const on = await import("./HiddenLineSlot");
+        const html = renderToStaticMarkup(createElement(on.HiddenLineSlot, props));
+        expect(html, name).toContain('data-hidden-line-slot="hidden"');
+        expect(html, name).toContain("Show the hidden line");
+        expect(html, name).toContain('aria-expanded="false"');
+        // no overlay, no ribbon, no play-it strip, no pills, no heading
+        expect(html, name).not.toMatch(/data-hidden-line-overlay|data-hidden-line-ribbon|data-hidden-line-explain|Hear the line|Now you play it|The Hidden Line/);
+        expect(html.match(/<button/g), name).toHaveLength(1);
+      } finally {
+        vi.unstubAllGlobals();
+        vi.resetModules();
+      }
+    }
+  });
+
   it("App.tsx mentions the feature on exactly two lines, both marked [hidden-line]", () => {
     const lines = app.split("\n").filter((l) => /HiddenLine|hidden-line|components\/line\//.test(l));
     expect(lines).toHaveLength(2);
@@ -90,11 +124,32 @@ describe("flag off: Study renders exactly as before", () => {
 });
 
 describe("the feature writes nothing (demo mode spends nothing and writes nothing)", () => {
-  it("no storage, no fetch, no beacon in components/line", () => {
-    for (const f of ["./HiddenLine.tsx", "./HiddenLineSlot.tsx", "./lineFlag.ts", "./lineGeometry.ts", "./lineScore.ts", "./lineRibbon.ts", "./PhraseRibbon.tsx", "./playItKeys.ts"]) {
-      const code = read(f).replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/.*$/gm, "");
-      expect(code, f).not.toMatch(/localStorage|sessionStorage|indexedDB|fetch\(|sendBeacon|\/api\//);
-    }
+  const code = (f: string) => read(f).replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/.*$/gm, "");
+  const SOURCES = [
+    "./HiddenLine.tsx",
+    "./HiddenLineSlot.tsx",
+    "./LineChip.tsx",
+    "./LineTour.tsx",
+    "./lineCopy.ts",
+    "./lineFlag.ts",
+    "./lineGeometry.ts",
+    "./lineScore.ts",
+    "./lineRibbon.ts",
+    "./lineStyle.ts",
+    "./lineTourState.ts",
+    "./PhraseRibbon.tsx",
+    "./playItKeys.ts",
+  ];
+
+  it("no storage, no fetch, no beacon in components/line (outside linePrefs.ts)", () => {
+    for (const f of SOURCES) expect(code(f), f).not.toMatch(/localStorage|sessionStorage|indexedDB|fetch\(|sendBeacon|\/api\//);
+  });
+
+  it("linePrefs.ts keeps only three viewer preferences in localStorage, and sends nothing", () => {
+    const src = code("./linePrefs.ts");
+    expect(src).not.toMatch(/sessionStorage|indexedDB|fetch\(|sendBeacon|\/api\//);
+    expect(src.match(/localStorage/g)).toHaveLength(1);
+    expect([...src.matchAll(/"(reharm\.[^"]+)"/g)].map((m) => m[1])).toEqual(["reharm.line.shown", "reharm.line.tourDone", "reharm.line.hintSeen"]);
   });
 
   it("takes notes only from the note bus, and sound only through the player facade", () => {
@@ -110,6 +165,6 @@ describe("the feature writes nothing (demo mode spends nothing and writes nothin
   });
 
   it("uses theme tokens, never raw hex", () => {
-    for (const f of ["./HiddenLine.tsx", "./HiddenLineSlot.tsx", "./PhraseRibbon.tsx"]) expect(read(f), f).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
+    for (const f of ["./HiddenLine.tsx", "./HiddenLineSlot.tsx", "./PhraseRibbon.tsx", "./LineChip.tsx", "./LineTour.tsx", "./lineStyle.ts"]) expect(read(f), f).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
   });
 });

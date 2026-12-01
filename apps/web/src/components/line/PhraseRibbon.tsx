@@ -4,8 +4,9 @@ import { SketchBox, useRough } from "../../design/rough";
 import { ink, paper, pen, seedOf, wash } from "../../design/tokens";
 import { VerdictMark } from "../../design/VerdictMark";
 import { ChordText } from "../ChordName";
-import { NODE_DX } from "./lineGeometry";
-import { RIBBON, ribbonLayout, ribbonY, type RibbonSystem } from "./lineRibbon";
+import { NODE_DX, NODE_R } from "./lineGeometry";
+import { RIBBON, RIBBON_LANE, ribbonLayout, ribbonY, type RibbonSystem } from "./lineRibbon";
+import { GHOST_STROKE, LANE_FILL, LINE_INK, NOW_STROKE, PLAY_STROKE } from "./lineStyle";
 
 /*
  * The 4-bar phrase ribbon (docs/DESIGN.md §5, the Option B look as a fallback only): one crowded
@@ -74,7 +75,7 @@ export function PhraseRibbon({ rib, chords, stops, ghost, bpb, W, lo, hi, playMo
       // barlines, faint, so the stretched crowded bar still reads as one bar
       for (const b of lay.bars.slice(1)) add(rc.line(b.x, RIBBON.symbolY + 8, b.x, RIBBON.H - 6, { stroke: ink.faint, strokeWidth: 1, roughness: 0.6, seed: seedOf(`rib:bar:${b.bar}`) }));
 
-      const before = { stroke: ink.faint, strokeWidth: 1.3, strokeLineDash: [5, 4], roughness: 0.8 };
+      const before = { ...GHOST_STROKE, strokeLineDash: [...GHOST_STROKE.strokeLineDash] };
       ghost.forEach((run, r) => {
         const pts = edged(run);
         for (let i = 1; i < pts.length; i++) {
@@ -84,7 +85,7 @@ export function PhraseRibbon({ rib, chords, stops, ghost, bpb, W, lo, hi, playMo
         }
       });
 
-      const now = playMode ? { stroke: ink.soft, strokeWidth: 1.6, strokeLineDash: [6, 4], roughness: 1.1 } : { stroke: ink.deep, strokeWidth: 2.2, roughness: 1.1 };
+      const now: Record<string, unknown> & { stroke: string } = playMode ? { ...PLAY_STROKE, strokeLineDash: [...PLAY_STROKE.strokeLineDash] } : { ...NOW_STROKE };
       if (!idx.length) {
         const pts = edged(stops);
         if (pts.length === 2) add(rc.line(pts[0].x, pts[0].y, pts[1].x, pts[1].y, { ...now, seed: seedOf(`rib:line:${rib.sys}:through`) }));
@@ -126,6 +127,15 @@ export function PhraseRibbon({ rib, chords, stops, ghost, bpb, W, lo, hi, playMo
         {here.map((c) => (
           <ChordText key={c.id} x={lay.beatX(c.at.bar, c.at.beat) - 4} y={RIBBON.symbolY} symbol={symbol(c)} size={17} />
         ))}
+        <rect
+          x={left - 4}
+          y={RIBBON_LANE.top}
+          width={right - left + 8}
+          height={RIBBON_LANE.bottom - RIBBON_LANE.top}
+          rx={(RIBBON_LANE.bottom - RIBBON_LANE.top) / 2}
+          fill={LANE_FILL}
+          data-hidden-line-lane="ribbon"
+        />
         {lay.bars.map((b) => (
           <text key={`n${b.bar}`} x={b.x + 2} y={RIBBON.H - 2} className="fill-ink-faint font-hand" fontSize={10}>
             {b.bar}
@@ -161,11 +171,11 @@ export function PhraseRibbon({ rib, chords, stops, ghost, bpb, W, lo, hi, playMo
               ) : mark?.slip ? (
                 <VerdictMark verdict="avoid" cx={p.x} cy={p.y} r={4.5} />
               ) : (
-                <circle cx={p.x} cy={p.y} r={3.5} fill={dim ? ink.soft : ink.deep} />
+                <circle cx={p.x} cy={p.y} r={NODE_R} fill={dim ? ink.soft : LINE_INK} />
               )}
               {playMode && i === stepAt && <circle cx={p.x} cy={p.y} r={7} fill="none" stroke={ink.deep} strokeWidth={1.2} strokeDasharray="2 2" />}
               {namesOn && steps.includes(i) && (
-                <text x={p.x + 6} y={p.y + 4} className="font-marker" fontSize={12} fontWeight={700} fill={dim ? ink.soft : ink.deep} stroke={paper.light} strokeWidth={3} paintOrder="stroke">
+                <text x={p.x + 6} y={p.y + 4} className="font-marker" fontSize={12} fontWeight={700} fill={dim ? ink.soft : LINE_INK} stroke={paper.light} strokeWidth={3} paintOrder="stroke">
                   {prettyNote(s.note)}
                   {plain !== s.note && <tspan fill={ink.soft} fontSize={9} fontWeight={400}>{` =${prettyNote(plain)}`}</tspan>}
                 </text>

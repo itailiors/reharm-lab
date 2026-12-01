@@ -97,6 +97,9 @@ export function ribbonLayout(chords: readonly { at: TimePos }[], from: number, t
 /** The ribbon's contour band: higher notes sit higher, within the line's own range (like `gutterY`). */
 export const RIBBON = { H: 84, symbolY: 22, top: 42, bottom: 68 } as const;
 
+/** The ribbon's lane band behind the line: below the repeated chord symbols, above the bar numbers (font 10 at H - 2). */
+export const RIBBON_LANE = { top: 35, bottom: 73 } as const;
+
 export function ribbonY(midi: number, lo: number, hi: number): number {
   const t = hi > lo ? (midi - lo) / (hi - lo) : 0.5;
   return RIBBON.bottom - t * (RIBBON.bottom - RIBBON.top);

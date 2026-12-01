@@ -13,7 +13,23 @@ export const RIGHT_PAD = 14;
 export const TOP = 20;
 
 /** The gutter between the chord symbols (baseline y0 + 62) and the staff (top line y0 + 84). */
-export const GUTTER = { top: 69, bottom: 80 } as const;
+export const GUTTER = { top: 69, bottom: 79 } as const;
+
+/** Radius of a line node (the dots HiddenLine and PhraseRibbon draw). */
+export const NODE_R = 3.5;
+
+/**
+ * The line's own lane in each system: a faint band behind it, clear of the chord symbols' baseline
+ * (y0 + 62, plus room for descenders) and of the staff's top line (y0 + 84), wide enough that every
+ * node dot sits inside it. `lineGeometry.test.ts` pins the no-overlap rule.
+ */
+export const LANE = { top: 65, bottom: 83 } as const;
+
+/** The lane band of a system as a rectangle in the lead sheet's coordinates. */
+export function laneRect(geo: SheetGeometry, sys: number): { x: number; y: number; w: number; h: number } {
+  const x = geo.sysLeft(sys) - 4;
+  return { x, y: geo.sysTop(sys) + LANE.top, w: geo.sysEnd(0) - x, h: LANE.bottom - LANE.top };
+}
 
 /** Accidentals in the tune's key signature (LeadSheet.tsx `keySignature`, count only). */
 export function keyAccidentals(tune: Tune): number {

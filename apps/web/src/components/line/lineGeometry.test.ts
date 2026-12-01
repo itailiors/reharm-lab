@@ -2,7 +2,8 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { referenceTune, someday, type Tune } from "@reharm/theory-core";
-import { GUTTER, gutterY, keyAccidentals, LEFT, NODE_DX, PAGE_W, RIGHT_PAD, sheetGeometry, splitAtBreaks, SYS_H, TOP, type RunPoint } from "./lineGeometry";
+import { GUTTER, gutterY, keyAccidentals, LANE, laneRect, LEFT, NODE_DX, NODE_R, PAGE_W, RIGHT_PAD, sheetGeometry, splitAtBreaks, SYS_H, TOP, type RunPoint } from "./lineGeometry";
+import { RIBBON, RIBBON_LANE, ribbonLayout, ribbonY } from "./lineRibbon";
 
 /*
  * The overlay copies LeadSheet.tsx's layout instead of editing it (DESIGN.md §1). This guard
@@ -43,6 +44,70 @@ describe("the overlay's geometry matches LeadSheet.tsx", () => {
     expect(gutterY(0, 60, 50, 70)).toBeGreaterThanOrEqual(GUTTER.top);
     expect(gutterY(0, 70, 50, 70)).toBe(GUTTER.top);
     expect(gutterY(0, 50, 50, 70)).toBe(GUTTER.bottom);
+  });
+});
+
+describe("the line's own lane: separate from the chord symbols and the staff", () => {
+  const CHORD_BASELINE = 62;
+  const DESCENDER = 2; // room under a size-25 chord symbol's baseline
+  const STAFF_TOP = 84;
+
+  it("the lane sits between the chord symbols and the staff, with a gap to each", () => {
+    expect(sheet).toContain("y={g.y0 + 62}");
+    expect(sheet).toContain("staffTop: y0 + 84");
+    expect(LANE.top).toBeGreaterThan(CHORD_BASELINE + DESCENDER);
+    expect(LANE.bottom).toBeLessThan(STAFF_TOP);
+  });
+
+  it("every node dot fits inside the lane, at the line's highest and lowest note", () => {
+    for (const midi of [50, 55, 60, 65, 70]) {
+      const y = gutterY(0, midi, 50, 70);
+      expect(y - NODE_R, `midi ${midi}`).toBeGreaterThanOrEqual(LANE.top);
+      expect(y + NODE_R, `midi ${midi}`).toBeLessThanOrEqual(LANE.bottom);
+    }
+    // a one-note line sits mid-lane
+    const mid = gutterY(0, 60, 60, 60);
+    expect(mid - NODE_R).toBeGreaterThanOrEqual(LANE.top);
+    expect(mid + NODE_R).toBeLessThanOrEqual(LANE.bottom);
+  });
+
+  it("the lane band starts right of the bar number and ends at the system's right edge, on every system (desktop and phone)", () => {
+    // LeadSheet prints the system's first bar number at x = LEFT, font 12 (two digits fit in 20)
+    expect(sheet).toContain('<text x={LEFT} y={g.staffTop - 8} className="fill-ink-faint font-hand" fontSize={12}>');
+    for (const per of [4, 2] as const) {
+      const g = sheetGeometry(referenceTune, per, 12);
+      const systems = Math.ceil(12 / per);
+      for (let k = 0; k < systems; k++) {
+        const r = laneRect(g, k);
+        expect(r.x).toBeGreaterThan(LEFT + 20);
+        expect(r.x + r.w).toBe(g.sysEnd(1));
+        expect(r.y).toBe(g.sysTop(k) + LANE.top);
+        expect(r.h).toBe(LANE.bottom - LANE.top);
+        // the first node of the system is inside the band
+        expect(g.sysLeft(k) + NODE_DX).toBeGreaterThan(r.x);
+      }
+    }
+  });
+});
+
+describe("the phrase ribbon's lane (the crowded-bar case)", () => {
+  it("sits under the repeated chord symbols and over the bar numbers, and holds every node dot", () => {
+    const SYMBOL_DESCENDER = 6; // size-17 symbols at symbolY
+    const BAR_NUMBER_CAP = 8; // font-10 bar numbers at H - 2
+    expect(RIBBON_LANE.top).toBeGreaterThan(RIBBON.symbolY + SYMBOL_DESCENDER);
+    expect(RIBBON_LANE.bottom).toBeLessThan(RIBBON.H - 2 - BAR_NUMBER_CAP);
+    for (const midi of [50, 60, 70]) {
+      const y = ribbonY(midi, 50, 70);
+      expect(y - NODE_R).toBeGreaterThanOrEqual(RIBBON_LANE.top);
+      expect(y + NODE_R).toBeLessThanOrEqual(RIBBON_LANE.bottom);
+    }
+  });
+
+  it("the ribbon spaces a crowded bar's 4 chords at least a phone-readable gap apart (400 units wide)", () => {
+    const chords = [1, 2, 3, 4].map((beat) => ({ at: { bar: 3, beat } })).concat([{ at: { bar: 4, beat: 1 } }]);
+    const lay = ribbonLayout(chords, 3, 4, 4, 400);
+    const xs = [1, 2, 3, 4].map((b) => lay.beatX(3, b));
+    for (let i = 1; i < xs.length; i++) expect(xs[i] - xs[i - 1]).toBeGreaterThanOrEqual(50);
   });
 });
 

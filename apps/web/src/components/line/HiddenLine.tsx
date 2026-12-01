@@ -26,10 +26,16 @@ import { QWERTY_LABELS, useQwerty } from "../../midi/qwerty";
 import { GlossaryChip } from "../learn/GlossaryChip";
 import { PenKeyboard } from "../practice/PenKeyboard";
 import type { HiddenLineProps } from "./HiddenLineSlot";
-import { gutterY, NODE_DX, sheetGeometry, splitAtBreaks, type RunPoint } from "./lineGeometry";
+import { LineChip } from "./LineChip";
+import { lineExplain, TOUR_HINT, TOUR_LINK, TOUR_STEPS } from "./lineCopy";
+import { gutterY, laneRect, NODE_DX, NODE_R, sheetGeometry, splitAtBreaks, type RunPoint } from "./lineGeometry";
 import { pill, VOICE_LABEL } from "./linePills";
+import { readPrefs, writePref } from "./linePrefs";
 import { ribbonSystems } from "./lineRibbon";
 import { lineScore, shellMidis } from "./lineScore";
+import { GHOST_STROKE, LANE_FILL, LINE_INK, NOW_STROKE, PLAY_STROKE } from "./lineStyle";
+import { hintVisible, tourNext, tourOnLoad, tourOpen, tourSkip, type TourState } from "./lineTourState";
+import { LineTour } from "./LineTour";
 import { PhraseRibbon } from "./PhraseRibbon";
 import { playItLetters, playItRange } from "./playItKeys";
 
@@ -47,8 +53,34 @@ function pressKey(m: number) {
   setTimeout(() => noteBus.emit({ type: "off", note: m, velocity: 0, source: "virtual" }), 150);
 }
 
-export default function HiddenLine({ tune, original, chords, moves, level, perSystem, lastBar, playhead, playing, narrow, touchFirst }: HiddenLineProps) {
+export default function HiddenLine({
+  tune,
+  original,
+  chords,
+  moves,
+  level,
+  view,
+  perSystem,
+  lastBar,
+  playhead,
+  playing,
+  narrow,
+  touchFirst,
+  onHide,
+}: HiddenLineProps & { onHide: () => void }) {
   const [voice, setVoice] = useState<LineVoice>("3rd");
+
+  // the opt-in walkthrough: closed on load, always (it opens only from "How it works")
+  const [tour, setTour] = useState<TourState>(() => tourOnLoad(readPrefs().tourDone));
+  const endTour = (next: TourState) => {
+    setTour(next);
+    if (next.done && !tour.done) writePref("tourDone", true);
+  };
+  // the one-time "New here?" hint: decided once per mount, and marked seen as soon as it shows
+  const [hint] = useState(() => hintVisible(readPrefs()));
+  useEffect(() => {
+    if (hint) writePref("hintSeen", true);
+  }, [hint]);
   const [mode, setMode] = useState<"idle" | "hear" | "play">("idle");
   const [hearStep, setHearStep] = useState<number | null>(null);
   const [check, setCheck] = useState<LineCheck>(startLineCheck);
@@ -136,7 +168,7 @@ export default function HiddenLine({ tune, original, chords, moves, level, perSy
 
       // the written line, dashed and faint, only where the reharm leaves it; a run that crosses a
       // line break ends at the right edge and picks up again at the start of the next line
-      const before = { stroke: ink.faint, strokeWidth: 1.3, strokeLineDash: [5, 4], roughness: 0.8 };
+      const before = { ...GHOST_STROKE, strokeLineDash: [...GHOST_STROKE.strokeLineDash] };
       for (const run of ghost) {
         for (const part of splitAtBreaks(geo, runPoints(run.filter(onSheet)), yOf)) {
           if (!inGutter(part.sys)) continue;
@@ -151,9 +183,7 @@ export default function HiddenLine({ tune, original, chords, moves, level, perSy
       }
 
       // the line as it is now: solid ink, dimmed to a dashed trace while you play it
-      const now = playMode
-        ? { stroke: ink.soft, strokeWidth: 1.6, strokeLineDash: [6, 4], roughness: 1.1 }
-        : { stroke: ink.deep, strokeWidth: 2.2, roughness: 1.1 };
+      const now: Record<string, unknown> & { stroke: string } = playMode ? { ...PLAY_STROKE, strokeLineDash: [...PLAY_STROKE.strokeLineDash] } : { ...NOW_STROKE };
       for (let i = 1; i < stops.length; i++) {
         if (!onSheet(stops[i])) continue;
         const a = pt(stops[i - 1]);
@@ -248,6 +278,8 @@ export default function HiddenLine({ tune, original, chords, moves, level, perSy
   const clean = lineClean(check);
   const readout = lineCheckReadout(stops, check, voice);
   const sentence = lineSentence(line);
+  // "Original" view shows the written changes whatever the dial says, so the level sentence follows what is shown
+  const explain = lineExplain(voice, view === "original" ? 0 : level, ghost.some((run) => run.some(onSheet)));
   const firstChanged = stops.findIndex((s) => s.changed);
   const roles = lineRoles(stops, Math.max(0, firstChanged - 1), 5, voice);
   const hasSub = moves.some((m) => m.category === "dominant-sub");
@@ -268,6 +300,13 @@ export default function HiddenLine({ tune, original, chords, moves, level, perSy
       aria-hidden
       data-hidden-line-overlay
     >
+      {/* the line's own lane: a faint band per system, between the chord symbols and the staff */}
+      {Array.from({ length: Math.ceil(lastBar / perSystem) }, (_, k) => k)
+        .filter(inGutter)
+        .map((k) => {
+          const r = laneRect(geo, k);
+          return <rect key={`lane${k}`} x={r.x} y={r.y} width={r.w} height={r.h} rx={r.h / 2} fill={LANE_FILL} data-hidden-line-lane={k} />;
+        })}
       {blotIdx !== null && stops[blotIdx] && shown(stops[blotIdx]) && (
         <circle
           key={`blot${blotIdx}`}
@@ -299,7 +338,7 @@ export default function HiddenLine({ tune, original, chords, moves, level, perSy
             ) : mark?.slip ? (
               <VerdictMark verdict="avoid" cx={p.x} cy={p.y} r={4.5} />
             ) : (
-              <circle cx={p.x} cy={p.y} r={3.5} fill={dim ? ink.soft : ink.deep} />
+              <circle cx={p.x} cy={p.y} r={NODE_R} fill={dim ? ink.soft : LINE_INK} />
             )}
             {playMode && i === stepAt && <circle cx={p.x} cy={p.y} r={7} fill="none" stroke={ink.deep} strokeWidth={1.2} strokeDasharray="2 2" />}
             {namesOn && isStep && (
@@ -309,7 +348,7 @@ export default function HiddenLine({ tune, original, chords, moves, level, perSy
                 className="font-marker"
                 fontSize={12}
                 fontWeight={700}
-                fill={dim ? ink.soft : ink.deep}
+                fill={dim ? ink.soft : LINE_INK}
                 stroke={paper.light}
                 strokeWidth={3}
                 paintOrder="stroke"
@@ -359,8 +398,16 @@ export default function HiddenLine({ tune, original, chords, moves, level, perSy
       <SketchRule seed={seedOf("hidden-line")} className={ribbons.length ? "mt-2" : undefined} />
       <div className="mt-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
         <h3 className="ink-wobble font-marker text-lg font-bold uppercase md:text-xl">The Hidden Line</h3>
-        {clean && <CleanStamp />}
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+          {clean && <CleanStamp />}
+          <LineChip shown onToggle={onHide} touchFirst={touchFirst} />
+        </div>
       </div>
+      {!playMode && (
+        <p className="mt-1 font-hand text-sm text-ink-soft" data-hidden-line-explain>
+          {explain.join(" ")}
+        </p>
+      )}
       <div role="group" aria-label="Which voice the line follows" className="mt-2 flex flex-wrap gap-2">
         {LINE_VOICES.map((v) => (
           <button key={v} type="button" aria-pressed={voice === v} onClick={() => setVoice(v)} className={pill(voice === v, touchFirst)}>
@@ -388,9 +435,22 @@ export default function HiddenLine({ tune, original, chords, moves, level, perSy
           {readout}
         </p>
       )}
-      <button type="button" aria-expanded={why} onClick={() => setWhy((w) => !w)} className="mt-1 cursor-pointer font-marker text-ink-soft underline decoration-dotted">
-        Why this line {why ? "▾" : "▸"}
-      </button>
+      <div className="mt-1 flex flex-wrap items-baseline gap-x-4 gap-y-1">
+        <button
+          type="button"
+          aria-expanded={tour.open}
+          onClick={() => setTour(tourOpen(tour))}
+          className="cursor-pointer font-marker text-ink-soft underline decoration-dotted"
+          data-hidden-line-tour-link
+        >
+          {TOUR_LINK} {tour.open ? "▾" : "▸"}
+        </button>
+        {hint && !tour.done && !tour.open && <span className="font-hand text-sm text-ink-soft">{TOUR_HINT}</span>}
+        <button type="button" aria-expanded={why} onClick={() => setWhy((w) => !w)} className="cursor-pointer font-marker text-ink-soft underline decoration-dotted">
+          Why this line {why ? "▾" : "▸"}
+        </button>
+      </div>
+      <LineTour tour={tour} onNext={() => endTour(tourNext(tour, TOUR_STEPS.length))} onSkip={() => endTour(tourSkip(tour))} />
       {why && (
         <div className="animate-ink-in mt-1">
           <SketchRule seed={seedOf("hidden-line:why")} strokeWidth={1.1} />
