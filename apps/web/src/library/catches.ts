@@ -20,6 +20,8 @@ export interface CatchQueue {
   add(c: CatchWrite): void;
   /** Send what's queued. Kept for the next flush if the browser refuses the beacon. */
   flush(): void;
+  /** The same, through a sender that can be awaited (before reading the summary back). */
+  flushAwaited(send: (body: string) => Promise<boolean>): Promise<void>;
   pending(): number;
 }
 
@@ -37,6 +39,16 @@ export function createCatchQueue(send: (body: string) => boolean): CatchQueue {
         queue = queue.slice(batch.length);
       }
     },
+    async flushAwaited(sendNow) {
+      while (queue.length) {
+        const batch = queue.slice(0, BATCH);
+        queue = queue.slice(batch.length); // taken now, so a timer flush meanwhile can't send it twice
+        if (!(await sendNow(JSON.stringify({ catches: batch })))) {
+          queue = [...batch, ...queue];
+          return;
+        }
+      }
+    },
     pending: () => queue.length,
   };
 }
@@ -46,7 +58,8 @@ let live: CatchQueue | null = null;
 
 function queue(): CatchQueue {
   if (live) return live;
-  live = createCatchQueue((body) => navigator.sendBeacon("/api/catches", new Blob([body], { type: "application/json" })));
+  // a plain string goes as text/plain (CORS-safelisted, never refused); the route parses it as JSON
+  live = createCatchQueue((body) => navigator.sendBeacon("/api/catches", body));
   const q = live;
   window.addEventListener("pagehide", () => q.flush());
   setInterval(() => q.flush(), FLUSH_MS);
@@ -77,9 +90,10 @@ export async function demoCatchSummary(now = Date.now()): Promise<CatchSummary> 
 /** The passport's "Your vocabulary". Null when the API can't be reached. */
 export async function fetchCatchSummary(): Promise<CatchSummary | null> {
   if (DEMO) return demoCatchSummary();
-  live?.flush(); // stamps from this sitting first
   let res: Response;
   try {
+    // stamps from this sitting first, and awaited: a beacon could land after the read
+    if (live) await live.flushAwaited((body) => fetch("/api/catches", { method: "POST", body, keepalive: true }).then((r) => r.ok, () => false));
     res = await fetch("/api/catches/summary");
   } catch {
     reportApiUnreachable();

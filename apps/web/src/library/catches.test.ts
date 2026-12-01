@@ -32,6 +32,19 @@ describe("the catch queue (sendBeacon batches)", () => {
   });
 });
 
+describe("the awaited flush (before the passport reads the summary)", () => {
+  it("sends everything, and puts a refused batch back in order", async () => {
+    const q = createCatchQueue(() => true);
+    for (const bar of [1, 2, 3]) q.add(stamp(bar));
+    await q.flushAwaited(async () => false);
+    expect(q.pending()).toBe(3);
+    const sent: string[] = [];
+    await q.flushAwaited(async (b) => (sent.push(b), true));
+    expect(sent.map((b) => JSON.parse(b).catches.map((c: CatchWrite) => c.bar))).toEqual([[1, 2, 3]]);
+    expect(q.pending()).toBe(0);
+  });
+});
+
 describe("the demo's sample fingerprint", () => {
   it("is labelled a sample and tallies the fixture", async () => {
     const s = await demoCatchSummary(Date.UTC(2026, 11, 1));
