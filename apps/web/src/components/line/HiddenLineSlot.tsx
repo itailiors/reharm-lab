@@ -5,6 +5,9 @@ import { LineChip } from "./LineChip";
 import { LINE_ON } from "./lineFlag";
 import { readPrefs, writePref } from "./linePrefs";
 
+// re-exported so App's one marked import line can name it (App keeps `?line=1` in the address)
+export { withLineFlag } from "./lineFlag";
+
 export interface HiddenLineProps {
   tune: Tune;
   /** The tune's written changes (the L0 line is threaded over these). */
@@ -26,8 +29,9 @@ export interface HiddenLineProps {
 const HiddenLine = lazy(() => import("./HiddenLine"));
 
 /**
- * The Hidden Line's mount in Study (2 marked lines in App.tsx). Off without `?line=1`: renders
- * nothing, so Study is exactly as before.
+ * The Hidden Line's mount in Study (3 marked `[hidden-line]` lines in App.tsx: the import, this
+ * slot right under the TransportBar row, and `withLineFlag()` around the address rewrite). Off
+ * without `?line=1`: renders nothing, so Study is exactly as before.
  */
 export function HiddenLineSlot(props: HiddenLineProps) {
   if (!LINE_ON) return null;
@@ -49,7 +53,8 @@ function LineMount(props: HiddenLineProps) {
   if (closed) return null;
   if (!shown)
     return (
-      <div className="mt-2" data-hidden-line-slot="hidden">
+      // its own row under the transport (mt-3, like the transport's own gap), the bars follow
+      <div className="mt-3" data-hidden-line-slot="hidden">
         <LineChip shown={false} onToggle={() => setShown(true)} touchFirst={props.touchFirst} />
       </div>
     );

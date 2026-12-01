@@ -105,16 +105,26 @@ export default function HiddenLine({
   }, [lineKey]);
 
   // ── the overlay sits in #lead-sheet-bars, on the lead sheet's own coordinates ──
+  // The slot itself renders above the bars (right under the transport row), so this panel's
+  // controls are there; the phrase ribbons belong under the sheet, so they go to a box placed
+  // right after #lead-sheet-bars (a sibling, not a child: a child would stretch the overlay).
   const [host, setHost] = useState<HTMLElement | null>(null);
+  const [below, setBelow] = useState<HTMLElement | null>(null);
   useEffect(() => {
     const el = document.getElementById("lead-sheet-bars");
     if (!el) return;
     const before = el.style.position;
     el.style.position = "relative";
+    const under = document.createElement("div");
+    under.setAttribute("data-hidden-line-below", "");
+    el.after(under);
     setHost(el);
+    setBelow(under);
     return () => {
       el.style.position = before;
+      under.remove();
       setHost(null);
+      setBelow(null);
     };
   }, []);
 
@@ -375,27 +385,32 @@ export default function HiddenLine({
   return (
     <div className="mt-3" data-hidden-line>
       {host && createPortal(overlay, host)}
-      {ribbons.map((r) => (
-        <PhraseRibbon
-          key={r.sys}
-          rib={r}
-          chords={chords}
-          stops={stops}
-          ghost={ghost}
-          bpb={tune.meter[0]}
-          W={perSystem === 4 ? 1000 : 400}
-          lo={lo}
-          hi={hi}
-          playMode={playMode}
-          check={check}
-          steps={steps}
-          stepAt={stepAt}
-          blotIdx={blotIdx}
-          namesOn={namesOn}
-          nodeKey={`${level}@${voice}`}
-        />
-      ))}
-      <SketchRule seed={seedOf("hidden-line")} className={ribbons.length ? "mt-2" : undefined} />
+      {below &&
+        ribbons.length > 0 &&
+        createPortal(
+          ribbons.map((r) => (
+            <PhraseRibbon
+              key={r.sys}
+              rib={r}
+              chords={chords}
+              stops={stops}
+              ghost={ghost}
+              bpb={tune.meter[0]}
+              W={perSystem === 4 ? 1000 : 400}
+              lo={lo}
+              hi={hi}
+              playMode={playMode}
+              check={check}
+              steps={steps}
+              stepAt={stepAt}
+              blotIdx={blotIdx}
+              namesOn={namesOn}
+              nodeKey={`${level}@${voice}`}
+            />
+          )),
+          below,
+        )}
+      <SketchRule seed={seedOf("hidden-line")} />
       <div className="mt-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
         <h3 className="ink-wobble font-marker text-lg font-bold uppercase md:text-xl">The Hidden Line</h3>
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
@@ -491,6 +506,8 @@ export default function HiddenLine({
           />
         </SketchBox>
       )}
+      {/* the panel sits between the transport row and the bars: a closing rule keeps it its own lane */}
+      <SketchRule seed={seedOf("hidden-line:end")} className="mt-3" />
     </div>
   );
 }

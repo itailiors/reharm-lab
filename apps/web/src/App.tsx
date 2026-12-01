@@ -45,7 +45,7 @@ import type { CoachPlace } from "./components/coach/CoachPage";
 import { useMidi } from "./midi/useMidi";
 import { KeyPicker } from "./components/KeyPicker";
 import { LeadSheet } from "./components/LeadSheet";
-import { HiddenLineSlot } from "./components/line/HiddenLineSlot"; // [hidden-line]
+import { HiddenLineSlot, withLineFlag } from "./components/line/HiddenLineSlot"; // [hidden-line]
 import { LevelDial, PedalLink } from "./components/LevelDial";
 import { MoreMenu } from "./components/MoreMenu";
 import { FirstRunHint } from "./components/learn/FirstRunHint";
@@ -557,7 +557,7 @@ export function App() {
     if (pendingLink) return;
     const t = setTimeout(() => {
       const { pathname, search, hash } = window.location;
-      const next = writeDeepLink(linkState);
+      const next = withLineFlag(writeDeepLink(linkState)); // [hidden-line]
       if (next === search) return;
       try {
         window.history.replaceState(window.history.state, "", pathname + next + hash);
@@ -933,6 +933,7 @@ export function App() {
                     countIn={{ bars: playback.countInBars, onChange: playback.setCountIn }}
                   />
                 </div>
+                {/* [hidden-line] */}<HiddenLineSlot tune={tune} original={original} chords={shownChords} moves={pathway} level={level} view={view} perSystem={narrow ? 2 : 4} lastBar={sheetLastBar} playhead={playback.position} playing={playback.status === "playing"} narrow={narrow} touchFirst={touchFirst} />
                 {/* phones get two bars a line rather than a sideways-scrolling page */}
                 <div className="mt-2">
                   <div id="lead-sheet-bars">
@@ -963,7 +964,6 @@ export function App() {
                       {sheetLastBar === bars ? `Show bars 1–${FOLD_BARS} ▴` : `Show all ${bars} bars ▾`}
                     </button>
                   )}
-                  {/* [hidden-line] */}<HiddenLineSlot tune={tune} original={original} chords={shownChords} moves={pathway} level={level} view={view} perSystem={narrow ? 2 : 4} lastBar={sheetLastBar} playhead={playback.position} playing={playback.status === "playing"} narrow={narrow} touchFirst={touchFirst} />
                 </div>
                 {usedCategories.length > 0 && (
                   <div className="mt-3 flex flex-wrap gap-4 text-sm">

@@ -5,12 +5,13 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import { referenceTune, sortedHarmony } from "@reharm/theory-core";
 import { HiddenLineSlot } from "./HiddenLineSlot";
-import { LINE_ON, lineFlagOn } from "./lineFlag";
+import { LINE_ON, lineFlagOn, withLineFlag } from "./lineFlag";
 
 /*
  * The Hidden Line is additive behind `?line=1` (DESIGN.md §1, Itai's decision 2026-11-30). With
  * no flag, Study must render exactly as before: the slot renders nothing, App.tsx carries only the
- * two marked lines, LeadSheet.tsx is untouched, and the feature's code is never fetched.
+ * three marked lines (and the address rewrite is unchanged), LeadSheet.tsx is untouched, and the
+ * feature's code is never fetched.
  */
 const read = (rel: string) => readFileSync(new URL(rel, import.meta.url), "utf8");
 const app = read("../../App.tsx");
@@ -25,6 +26,48 @@ describe("the ?line=1 flag", () => {
 
   it("is off where there is no page (and so in these tests)", () => {
     expect(LINE_ON).toBe(false);
+  });
+});
+
+describe("withLineFlag: App's address rewrite keeps ?line=1", () => {
+  it("off: returns the address unchanged (also by default, since the flag is off here)", () => {
+    for (const s of ["", "?tune=coop-blues&level=2", "?line=0", "?line=1", "?move=tt@3.1,dim@5.1"]) {
+      expect(withLineFlag(s, false), s).toBe(s);
+      expect(withLineFlag(s), s).toBe(s);
+    }
+  });
+
+  it("on with an empty address: ?line=1", () => {
+    expect(withLineFlag("", true)).toBe("?line=1");
+    expect(withLineFlag("?", true)).toBe("?line=1");
+  });
+
+  it("on with other parameters: appends line=1 and keeps them as written (no re-encoding)", () => {
+    expect(withLineFlag("?tune=coop-blues&level=2", true)).toBe("?tune=coop-blues&level=2&line=1");
+    expect(withLineFlag("?move=tt@3.1&picks=a@1.1,b@2.1&key=Bb", true)).toBe("?move=tt@3.1&picks=a@1.1,b@2.1&key=Bb&line=1");
+    expect(withLineFlag("?lines=1", true)).toBe("?lines=1&line=1");
+  });
+
+  it("on with line already there: exactly one line=1, in place, and idempotent", () => {
+    expect(withLineFlag("?line=1", true)).toBe("?line=1");
+    expect(withLineFlag("?line=1&tune=x", true)).toBe("?line=1&tune=x");
+    expect(withLineFlag("?tune=x&line=1&line=1&level=3", true)).toBe("?tune=x&line=1&level=3");
+    expect(withLineFlag("?tune=x&line&level=3", true)).toBe("?tune=x&line=1&level=3");
+    for (const s of ["", "?tune=x", "?line=1&line=1", "?a=1&line=0"]) {
+      const once = withLineFlag(s, true);
+      expect(once.match(/(^|[?&])line=1(&|$)/g), s).toHaveLength(1);
+      expect(withLineFlag(once, true), s).toBe(once);
+      expect(lineFlagOn(once), s).toBe(true);
+    }
+  });
+
+  it("documented: ?line=0 with the flag on becomes line=1 (the flag is latched for the visit)", () => {
+    expect(withLineFlag("?line=0", true)).toBe("?line=1");
+    expect(withLineFlag("?tune=x&line=0", true)).toBe("?tune=x&line=1");
+  });
+
+  it("is what the slot module re-exports for App's marked import line", () => {
+    expect(slot).toMatch(/^export \{ withLineFlag \} from "\.\/lineFlag";$/m);
   });
 });
 
@@ -94,20 +137,42 @@ describe("flag off: Study renders exactly as before", () => {
     }
   });
 
-  it("App.tsx mentions the feature on exactly two lines, both marked [hidden-line]", () => {
-    const lines = app.split("\n").filter((l) => /HiddenLine|hidden-line|components\/line\//.test(l));
-    expect(lines).toHaveLength(2);
+  it("App.tsx mentions the feature on exactly three lines, all marked [hidden-line]", () => {
+    const lines = app.split("\n").filter((l) => /HiddenLine|hidden-line|components\/line\/|withLineFlag/.test(l));
+    expect(lines).toHaveLength(3);
     for (const l of lines) expect(l).toMatch(/\[hidden-line\]/);
-    expect(lines[0]).toMatch(/^import \{ HiddenLineSlot \} from "\.\/components\/line\/HiddenLineSlot"; \/\/ \[hidden-line\]$/);
+    expect(app.match(/\[hidden-line\]/g)).toHaveLength(3);
+    expect(lines[0]).toMatch(/^import \{ HiddenLineSlot, withLineFlag \} from "\.\/components\/line\/HiddenLineSlot"; \/\/ \[hidden-line\]$/);
+    // the address rewrite keeps ?line=1; the share-link builder is untouched
+    expect(lines[1].trim()).toBe("const next = withLineFlag(writeDeepLink(linkState)); // [hidden-line]");
+    expect(app).toContain("const url = origin + pathname + writeDeepLink({ ...linkState, play: true });");
     // a JSX comment right against the element: no whitespace text node is added next to it
-    expect(lines[1].trim()).toMatch(/^\{\/\* \[hidden-line\] \*\/\}<HiddenLineSlot [^>]*\/>$/);
+    expect(lines[2].trim()).toMatch(/^\{\/\* \[hidden-line\] \*\/\}<HiddenLineSlot [^>]*\/>$/);
   });
 
-  it("the slot sits inside the lead sheet's box, after #lead-sheet-bars", () => {
-    const bars = app.indexOf('<div id="lead-sheet-bars">');
+  it("the slot sits inside the lead sheet's box, right under the transport row and before the bars", () => {
+    const section = app.indexOf('<section aria-labelledby="lead-sheet-h">');
+    const transport = app.indexOf("<TransportBar");
     const mount = app.indexOf("<HiddenLineSlot ");
-    expect(bars).toBeGreaterThan(0);
-    expect(mount).toBeGreaterThan(bars);
+    const bars = app.indexOf('<div id="lead-sheet-bars">');
+    const sheet = app.indexOf("<LeadSheet");
+    expect(section).toBeGreaterThan(0);
+    expect(transport).toBeGreaterThan(section);
+    expect(mount).toBeGreaterThan(transport);
+    expect(mount).toBeLessThan(bars);
+    expect(mount).toBeLessThan(sheet);
+    // directly after the TransportBar wrapper closes: nothing else in between
+    expect(app.slice(transport, mount)).toMatch(/\/>\s*<\/div>\s*\{\/\* \[hidden-line\] \*\/\}$/);
+  });
+
+  it("shown, the line finds the bars itself: overlay inside #lead-sheet-bars, ribbons in a box right after it", () => {
+    const line = read("./HiddenLine.tsx");
+    expect(line).toMatch(/document\.getElementById\("lead-sheet-bars"\)/);
+    expect(line).toMatch(/el\.after\(under\)/);
+    expect(line).toMatch(/createPortal\(overlay, host\)/);
+    expect(line).toMatch(/createPortal\(\s*ribbons\.map/);
+    // and both are undone when the line is hidden again
+    expect(line).toMatch(/under\.remove\(\)/);
   });
 
   it("LeadSheet.tsx knows nothing of it", () => {
