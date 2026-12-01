@@ -39,6 +39,10 @@ export interface SheetGeometry {
   sysEnd: (bar: number) => number;
   /** Where the first bar of a system starts. */
   sysStart: (bar: number) => number;
+  /** Top of a system, by its index (0 = the first line of music). */
+  sysTop: (sys: number) => number;
+  /** Where a system's first bar starts, by its index. */
+  sysLeft: (sys: number) => number;
 }
 
 export function sheetGeometry(tune: Tune, perSystem: 2 | 4, lastBar: number, firstBar = 1): SheetGeometry {
@@ -69,7 +73,64 @@ export function sheetGeometry(tune: Tune, perSystem: 2 | 4, lastBar: number, fir
     sys: (bar) => geo(bar).sys,
     sysEnd: () => W - RIGHT_PAD,
     sysStart: (bar) => LEFT + geo(bar).pre,
+    sysTop: (sys) => TOP + sys * SYS_H,
+    sysLeft: (sys) => LEFT + prefixW(sys),
   };
+}
+
+/** How far right of its beat a line node sits (the dots HiddenLine draws). */
+export const NODE_DX = 2;
+
+/** One node of a drawn line: where it is in time, how high it sounds, and a stable key (for seeds). */
+export interface RunPoint {
+  bar: number;
+  beat: number;
+  midi: number;
+  key: string;
+}
+
+/** A stretch of line on one system (line of music), as a polyline. */
+export interface LineSegment {
+  sys: number;
+  points: { x: number; y: number; key: string }[];
+}
+
+/**
+ * A run of line nodes (in time order) as one polyline per system. Where two neighbours sit on
+ * different systems, the stroke runs on to the right edge of the first system at its last height and
+ * picks up at the left edge of the next one at the new note's height; a system it skips entirely
+ * (a long chord) is crossed edge to edge at the earlier height. `yOf(top, midi)` places a note in a
+ * system whose top is `top`. Pure, so the split is tested without a DOM.
+ */
+export function splitAtBreaks(geo: SheetGeometry, run: RunPoint[], yOf: (top: number, midi: number) => number): LineSegment[] {
+  const out: LineSegment[] = [];
+  let cur: LineSegment | null = null;
+  let prev: RunPoint | null = null;
+  for (const p of run) {
+    const sys = geo.sys(p.bar);
+    const here = { x: geo.beatX(p.bar, p.beat) + NODE_DX, y: yOf(geo.y0(p.bar), p.midi), key: p.key };
+    if (cur && prev && sys !== cur.sys) {
+      const last = cur.points[cur.points.length - 1];
+      cur.points.push({ x: geo.sysEnd(prev.bar), y: last.y, key: `${prev.key}>` });
+      out.push(cur);
+      for (let k = cur.sys + 1; k < sys; k++) {
+        const y = yOf(geo.sysTop(k), prev.midi);
+        out.push({
+          sys: k,
+          points: [
+            { x: geo.sysLeft(k), y, key: `${prev.key}>${k}` },
+            { x: geo.sysEnd(prev.bar), y, key: `${prev.key}>${k}>` },
+          ],
+        });
+      }
+      cur = { sys, points: [{ x: geo.sysStart(p.bar), y: here.y, key: `>${p.key}` }] };
+    }
+    if (!cur) cur = { sys, points: [] };
+    cur.points.push(here);
+    prev = p;
+  }
+  if (cur) out.push(cur);
+  return out.filter((s) => s.points.length >= 2);
 }
 
 /** A note's height in the gutter: higher notes sit higher, within the line's own range. */

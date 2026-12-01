@@ -25,7 +25,7 @@ import { noteBus, useNoteBus } from "../../midi/noteBus";
 import { GlossaryChip } from "../learn/GlossaryChip";
 import { PenKeyboard } from "../practice/PenKeyboard";
 import type { HiddenLineProps } from "./HiddenLineSlot";
-import { gutterY, sheetGeometry } from "./lineGeometry";
+import { gutterY, NODE_DX, sheetGeometry, splitAtBreaks, type RunPoint } from "./lineGeometry";
 import { pill, VOICE_LABEL } from "./linePills";
 import { lineScore, shellMidis } from "./lineScore";
 
@@ -90,11 +90,13 @@ export default function HiddenLine({ tune, original, chords, moves, level, perSy
   const lo = Math.min(...midis);
   const hi = Math.max(...midis);
   const pt = (s: LineStop) => ({
-    x: geo.beatX(s.at.bar, s.at.beat) + 2,
+    x: geo.beatX(s.at.bar, s.at.beat) + NODE_DX,
     y: gutterY(geo.y0(s.at.bar), s.midi, lo, hi),
     sys: geo.sys(s.at.bar),
     bar: s.at.bar,
   });
+  const yOf = (top: number, midi: number) => gutterY(top, midi, lo, hi);
+  const runPoints = (ss: LineStop[]): RunPoint[] => ss.map((s) => ({ bar: s.at.bar, beat: s.at.beat, midi: s.midi, key: s.chordId }));
 
   const playMode = mode === "play";
   const stepAt = steps[check.step];
@@ -104,29 +106,37 @@ export default function HiddenLine({ tune, original, chords, moves, level, perSy
   useRough(
     roughRef,
     (rc, add) => {
-      /** One stretch of line from a to b: a tie arc on a held note, else a stroke (split at a line break). */
-      const seg = (a: ReturnType<typeof pt>, b: ReturnType<typeof pt>, opts: Record<string, unknown>, hold: boolean, key: string) => {
-        const o = { ...opts, seed: seedOf(key) };
+      /** One stretch of line between two stops: a tie arc on a held note, else a stroke (split at a line break). */
+      const seg = (sa: LineStop, sb: LineStop, opts: Record<string, unknown>, hold: boolean, key: string) => {
+        const a = pt(sa);
+        const b = pt(sb);
         if (a.sys !== b.sys) {
-          add(rc.line(a.x, a.y, geo.sysEnd(a.bar), a.y, o));
-          add(rc.line(geo.sysStart(b.bar), b.y, b.x, b.y, o));
+          splitAtBreaks(geo, runPoints([sa, sb]), yOf).forEach((part, k) => {
+            for (let i = 1; i < part.points.length; i++) {
+              const p = part.points[i - 1];
+              const q = part.points[i];
+              add(rc.line(p.x, p.y, q.x, q.y, { ...opts, seed: seedOf(`${key}:${k}:${i}`) }));
+            }
+          });
           return;
         }
+        const o = { ...opts, seed: seedOf(key) };
         if (hold) add(rc.path(`M ${a.x} ${a.y} Q ${(a.x + b.x) / 2} ${Math.min(a.y, b.y) - 8} ${b.x} ${b.y}`, o));
         else add(rc.line(a.x, a.y, b.x, b.y, o));
       };
 
-      // the written line, dashed and faint, only where the reharm leaves it
+      // the written line, dashed and faint, only where the reharm leaves it; a run that crosses a
+      // line break ends at the right edge and picks up again at the start of the next line
       const before = { stroke: ink.faint, strokeWidth: 1.3, strokeLineDash: [5, 4], roughness: 0.8 };
       for (const run of ghost) {
-        for (let i = 1; i < run.length; i++) {
-          if (!shown(run[i])) continue;
-          const a = pt(run[i - 1]);
-          const b = pt(run[i]);
-          if (a.sys !== b.sys) continue; // a line break: the ghost resumes on the next line
-          const node = rc.line(a.x, a.y, b.x, b.y, { ...before, seed: seedOf(`ghost:${run[i].chordId}`) });
-          node.setAttribute("opacity", "0.65");
-          add(node);
+        for (const part of splitAtBreaks(geo, runPoints(run.filter(shown)), yOf)) {
+          for (let i = 1; i < part.points.length; i++) {
+            const p = part.points[i - 1];
+            const q = part.points[i];
+            const node = rc.line(p.x, p.y, q.x, q.y, { ...before, seed: seedOf(`ghost:${p.key}-${q.key}`) });
+            node.setAttribute("opacity", "0.65");
+            add(node);
+          }
         }
       }
 
@@ -138,7 +148,7 @@ export default function HiddenLine({ tune, original, chords, moves, level, perSy
         if (!shown(stops[i])) continue;
         const a = pt(stops[i - 1]);
         const b = pt(stops[i]);
-        seg(a, b, now, stops[i].semitones === 0, `line:${stops[i].chordId}:${stops[i].note}`);
+        seg(stops[i - 1], stops[i], now, stops[i].semitones === 0, `line:${stops[i].chordId}:${stops[i].note}`);
         // a chromatic step gets a small pen nib tick across its middle
         if (Math.abs(stops[i].semitones) === 1 && a.sys === b.sys) {
           const mx = (a.x + b.x) / 2;
