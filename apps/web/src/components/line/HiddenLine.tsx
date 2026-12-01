@@ -22,6 +22,7 @@ import { SketchBox, SketchRule, useRough } from "../../design/rough";
 import { ink, paper, pen, seedOf, wash } from "../../design/tokens";
 import { VerdictMark } from "../../design/VerdictMark";
 import { noteBus, useNoteBus } from "../../midi/noteBus";
+import { QWERTY_LABELS, useQwerty } from "../../midi/qwerty";
 import { GlossaryChip } from "../learn/GlossaryChip";
 import { PenKeyboard } from "../practice/PenKeyboard";
 import type { HiddenLineProps } from "./HiddenLineSlot";
@@ -30,6 +31,7 @@ import { pill, VOICE_LABEL } from "./linePills";
 import { ribbonSystems } from "./lineRibbon";
 import { lineScore, shellMidis } from "./lineScore";
 import { PhraseRibbon } from "./PhraseRibbon";
+import { playItLetters, playItRange } from "./playItKeys";
 
 /*
  * The Hidden Line, Option A "Pencil-Margin Thread" (docs/DESIGN.md §5): one inner voice inked in
@@ -37,8 +39,6 @@ import { PhraseRibbon } from "./PhraseRibbon";
  * reharm leaves it; a control strip under the lead sheet to hear it and to play it yourself.
  * Only mounted behind `?line=1` (HiddenLineSlot). Writes nothing anywhere (demo-safe by design).
  */
-
-const IS_BLACK = [false, true, false, true, false, false, true, false, true, false, true, false];
 
 /** On-screen keys go out on the note bus like any keyboard, and sound through the app's piano. */
 function pressKey(m: number) {
@@ -254,16 +254,10 @@ export default function HiddenLine({ tune, original, chords, moves, level, perSy
   const namesOn = !(playMode && hideNames);
 
   // the keys for "Now you play it": the line's own register, a white key either side
-  const kLo = (() => {
-    let m = Math.min(...stops.map((s) => s.midi)) - 2;
-    while (IS_BLACK[m % 12]) m--;
-    return m;
-  })();
-  const kHi = (() => {
-    let m = Math.max(...stops.map((s) => s.midi)) + 2;
-    while (IS_BLACK[m % 12]) m++;
-    return m;
-  })();
+  const { low: kLo, high: kHi } = playItRange(stops.map((s) => s.midi));
+  // with QWERTY on, the computer key on each piano key (follows Z / X); never on a touch-first device
+  const qw = useQwerty();
+  const letters = playItLetters(qw, touchFirst, kLo, kHi, QWERTY_LABELS);
   const rightMidis = steps.filter((i) => check.marks[i]?.right).map((i) => stops[i].midi);
 
   const overlay = (
@@ -432,6 +426,7 @@ export default function HiddenLine({ tune, original, chords, moves, level, perSy
             ticks={rightMidis}
             wrong={lastHit && !lastHit.right ? [{ midi: lastHit.midi, label: `✕ ${prettyNote(spellChroma(lastHit.midi))}` }] : []}
             check={clean}
+            keyLetters={letters}
             onKey={pressKey}
           />
         </SketchBox>

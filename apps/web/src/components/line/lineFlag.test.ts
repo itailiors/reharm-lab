@@ -91,7 +91,7 @@ describe("flag off: Study renders exactly as before", () => {
 
 describe("the feature writes nothing (demo mode spends nothing and writes nothing)", () => {
   it("no storage, no fetch, no beacon in components/line", () => {
-    for (const f of ["./HiddenLine.tsx", "./HiddenLineSlot.tsx", "./lineFlag.ts", "./lineGeometry.ts", "./lineScore.ts"]) {
+    for (const f of ["./HiddenLine.tsx", "./HiddenLineSlot.tsx", "./lineFlag.ts", "./lineGeometry.ts", "./lineScore.ts", "./lineRibbon.ts", "./PhraseRibbon.tsx", "./playItKeys.ts"]) {
       const code = read(f).replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/.*$/gm, "");
       expect(code, f).not.toMatch(/localStorage|sessionStorage|indexedDB|fetch\(|sendBeacon|\/api\//);
     }
@@ -100,12 +100,16 @@ describe("the feature writes nothing (demo mode spends nothing and writes nothin
   it("takes notes only from the note bus, and sound only through the player facade", () => {
     const src = read("./HiddenLine.tsx");
     const imports = src.match(/^import[^;]+;/gm) ?? [];
-    expect(imports.some((l) => /from "tone"|useMidi|qwerty/.test(l))).toBe(false);
+    expect(imports.some((l) => /from "tone"|useMidi/.test(l))).toBe(false);
+    // qwerty.ts only for what is printed on the keys (its letter map and whether it is on), never
+    // its input (the `qwerty` object, installQwertyKeys): the notes still come in on the note bus
+    const qw = imports.filter((l) => /qwerty/.test(l));
+    expect(qw).toEqual(['import { QWERTY_LABELS, useQwerty } from "../../midi/qwerty";']);
     expect(imports.some((l) => /midi\/noteBus/.test(l))).toBe(true);
     expect(imports.some((l) => /audio\/player/.test(l))).toBe(true);
   });
 
   it("uses theme tokens, never raw hex", () => {
-    for (const f of ["./HiddenLine.tsx", "./HiddenLineSlot.tsx"]) expect(read(f), f).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
+    for (const f of ["./HiddenLine.tsx", "./HiddenLineSlot.tsx", "./PhraseRibbon.tsx"]) expect(read(f), f).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
   });
 });
