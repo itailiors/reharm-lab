@@ -27,7 +27,9 @@ import { PenKeyboard } from "../practice/PenKeyboard";
 import type { HiddenLineProps } from "./HiddenLineSlot";
 import { gutterY, NODE_DX, sheetGeometry, splitAtBreaks, type RunPoint } from "./lineGeometry";
 import { pill, VOICE_LABEL } from "./linePills";
+import { ribbonSystems } from "./lineRibbon";
 import { lineScore, shellMidis } from "./lineScore";
+import { PhraseRibbon } from "./PhraseRibbon";
 
 /*
  * The Hidden Line, Option A "Pencil-Margin Thread" (docs/DESIGN.md §5): one inner voice inked in
@@ -85,7 +87,13 @@ export default function HiddenLine({ tune, original, chords, moves, level, perSy
   }, []);
 
   const geo = useMemo(() => sheetGeometry(tune, perSystem, lastBar), [tune, perSystem, lastBar]);
-  const shown = (s: LineStop) => s.at.bar <= lastBar;
+  // a system with a crowded bar (4+ chords, size-16 symbols) moves its line to a ribbon under the sheet
+  const ribbons = useMemo(() => ribbonSystems(chords, perSystem, lastBar), [chords, perSystem, lastBar]);
+  const crowdedSys = new Set(ribbons.map((r) => r.sys));
+  const inGutter = (sys: number) => !crowdedSys.has(sys);
+  const ribbonKey = ribbons.map((r) => r.sys).join(",");
+  const onSheet = (s: LineStop) => s.at.bar <= lastBar;
+  const shown = (s: LineStop) => onSheet(s) && inGutter(geo.sys(s.at.bar));
   const midis = [...stops, ...ghost.flat()].map((s) => s.midi);
   const lo = Math.min(...midis);
   const hi = Math.max(...midis);
@@ -112,6 +120,7 @@ export default function HiddenLine({ tune, original, chords, moves, level, perSy
         const b = pt(sb);
         if (a.sys !== b.sys) {
           splitAtBreaks(geo, runPoints([sa, sb]), yOf).forEach((part, k) => {
+            if (!inGutter(part.sys)) return; // that system's piece is drawn in its ribbon
             for (let i = 1; i < part.points.length; i++) {
               const p = part.points[i - 1];
               const q = part.points[i];
@@ -129,7 +138,8 @@ export default function HiddenLine({ tune, original, chords, moves, level, perSy
       // line break ends at the right edge and picks up again at the start of the next line
       const before = { stroke: ink.faint, strokeWidth: 1.3, strokeLineDash: [5, 4], roughness: 0.8 };
       for (const run of ghost) {
-        for (const part of splitAtBreaks(geo, runPoints(run.filter(shown)), yOf)) {
+        for (const part of splitAtBreaks(geo, runPoints(run.filter(onSheet)), yOf)) {
+          if (!inGutter(part.sys)) continue;
           for (let i = 1; i < part.points.length; i++) {
             const p = part.points[i - 1];
             const q = part.points[i];
@@ -145,9 +155,10 @@ export default function HiddenLine({ tune, original, chords, moves, level, perSy
         ? { stroke: ink.soft, strokeWidth: 1.6, strokeLineDash: [6, 4], roughness: 1.1 }
         : { stroke: ink.deep, strokeWidth: 2.2, roughness: 1.1 };
       for (let i = 1; i < stops.length; i++) {
-        if (!shown(stops[i])) continue;
+        if (!onSheet(stops[i])) continue;
         const a = pt(stops[i - 1]);
         const b = pt(stops[i]);
+        if (a.sys === b.sys && !inGutter(a.sys)) continue;
         seg(stops[i - 1], stops[i], now, stops[i].semitones === 0, `line:${stops[i].chordId}:${stops[i].note}`);
         // a chromatic step gets a small pen nib tick across its middle
         if (Math.abs(stops[i].semitones) === 1 && a.sys === b.sys) {
@@ -164,7 +175,7 @@ export default function HiddenLine({ tune, original, chords, moves, level, perSy
         add(rc.ellipse(p.x, p.y, 26, 20, { stroke: pen.red, strokeWidth: 2.2, roughness: 1.7, seed: seedOf(`slip:${stops[i].chordId}`) }));
       }
     },
-    [lineKey, ghostKey, geo, playMode, slipKey, lo, hi],
+    [lineKey, ghostKey, geo, playMode, slipKey, lo, hi, ribbonKey],
   );
 
   // the stop under the band's playhead (or under the audition's step), blotted on the beat
@@ -331,7 +342,27 @@ export default function HiddenLine({ tune, original, chords, moves, level, perSy
   return (
     <div className="mt-3" data-hidden-line>
       {host && createPortal(overlay, host)}
-      <SketchRule seed={seedOf("hidden-line")} />
+      {ribbons.map((r) => (
+        <PhraseRibbon
+          key={r.sys}
+          rib={r}
+          chords={chords}
+          stops={stops}
+          ghost={ghost}
+          bpb={tune.meter[0]}
+          W={perSystem === 4 ? 1000 : 400}
+          lo={lo}
+          hi={hi}
+          playMode={playMode}
+          check={check}
+          steps={steps}
+          stepAt={stepAt}
+          blotIdx={blotIdx}
+          namesOn={namesOn}
+          nodeKey={`${level}@${voice}`}
+        />
+      ))}
+      <SketchRule seed={seedOf("hidden-line")} className={ribbons.length ? "mt-2" : undefined} />
       <div className="mt-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
         <h3 className="ink-wobble font-marker text-lg font-bold uppercase md:text-xl">The Hidden Line</h3>
         {clean && <CleanStamp />}
