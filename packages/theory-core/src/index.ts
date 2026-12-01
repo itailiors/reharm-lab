@@ -6,6 +6,7 @@ export * from "./catchSummary";
 export * from "./time";
 export * from "./melody";
 export * from "./voiceLeading";
+export * from "./hiddenLine";
 export * from "./scales";
 export * from "./rules";
 export * from "./rulesAdvanced";
