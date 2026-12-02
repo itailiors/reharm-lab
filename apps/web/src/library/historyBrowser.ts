@@ -7,8 +7,8 @@ import type { CoachRunResult, CoachRunWrite, ImprovRunInput, PracticeHistory, Pr
  * graded, scheduled and summarised by the same theory-core functions the server uses.
  *
  * Until the visitor saves a run, `progress()` returns the seeded sample notebook, marked
- * `sample` so the UI labels it. `due()` never does: the sample is someone else's practice, so
- * it never orders a drill or a review (rule 11).
+ * `sample` so the UI labels it. The sample is someone else's practice, so it never orders a drill
+ * or a review (rule 11): readers take its reviews through `ownDue` / `ownProgressOnly` (pathStates).
  */
 
 export interface BrowserHistoryDeps {
@@ -52,10 +52,6 @@ export function browserHistory({ store, sample, onTabOnly }: BrowserHistoryDeps)
       const local = await own(chart);
       if (local.empty) return { ...(await sample()), sample: true };
       return { ...local.summary, storedIn: local.persistent ? "browser" : "tab" };
-    },
-
-    async due() {
-      return (await own()).summary.due;
     },
   };
 }

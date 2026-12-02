@@ -11,7 +11,8 @@ import {
   type KeyPlan,
 } from "@reharm/theory-core";
 import { useEffect, useReducer, useRef, useState } from "react";
-import { fetchProgress, saveCoachRun, saveShapeRun, type CoachRunResult } from "../library/practice";
+import { currentProgress } from "../learn/progressStore";
+import { saveCoachRun, saveShapeRun, type CoachRunResult } from "../library/practice";
 import { ownProgressOnly } from "../learn/pathStates";
 
 /*
@@ -114,7 +115,7 @@ export function useDrillSession({ runs, keyTonic, flow, delayMs, onSetKey, onFil
       stop: () => dispatch({ type: "stop" }),
       changeKey: (key, byHand) => dispatch({ type: "changeKey", key, byHand }),
       startTwelveKey: async (ruleId, startKey) => {
-        const p = await fetchProgress();
+        const p = await currentProgress();
         // the demo's sample notebook is someone else's practice: it never orders your drill (rule 11's one gate)
         const reviews = ownProgressOnly(p).concepts.filter((r) => r.ruleId === ruleId);
         if (mounted.current) dispatch({ type: "plan", plan: { kind: "lap", keys: drillKeyOrder(reviews, startKey, new Date()) } });

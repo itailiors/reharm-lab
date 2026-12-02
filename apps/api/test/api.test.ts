@@ -205,7 +205,7 @@ describe("library mode: import + practice history", () => {
     expect(due.map((d) => d.keyTonic).sort()).toEqual(["Ab", "D"]);
     for (const d of due) expect(d.lastPlace).toEqual({ tuneId: referenceTune.id, moveId: "dominant.tritoneSub@4.1" });
     // and right now nothing is due yet (the earliest retry is 10 minutes out)
-    expect((await call(app, "/api/practice/due")).body).toEqual([]);
+    expect((await call(app, "/api/practice/progress")).body.due).toEqual([]);
   });
 
   it("self-checked coach runs (no MIDI, acoustic piano) are graded and scheduled like engine runs, and marked as such", async () => {

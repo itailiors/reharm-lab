@@ -60,4 +60,30 @@ describe("one shared practice-progress read", () => {
     expect(s).toEqual({ progress: null, loading: false });
     expect(store.progressSnapshot()).toBe(s);
   });
+
+  it("currentProgress: waits for the read already on its way instead of fetching again", async () => {
+    const store = await import("./progressStore");
+    store.subscribeProgress(() => {});
+    const p = store.currentProgress();
+    expect(reads).toHaveLength(1);
+    reads[0].resolve(passport(1));
+    expect(await p).toEqual(passport(1));
+  });
+
+  it("currentProgress: the shared copy when it's current (no read); a fresh read after an unheard save", async () => {
+    const store = await import("./progressStore");
+    const off = store.subscribeProgress(() => {});
+    reads[0].resolve(passport(1));
+    await flush();
+    expect(await store.currentProgress()).toEqual(passport(1));
+    expect(reads).toHaveLength(1);
+
+    off();
+    savedListeners.forEach((l) => l()); // nobody listening: marked stale, not re-read
+    expect(reads).toHaveLength(1);
+    const p = store.currentProgress();
+    expect(reads).toHaveLength(2);
+    reads[1].resolve(passport(2));
+    expect(await p).toEqual(passport(2));
+  });
 });

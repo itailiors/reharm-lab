@@ -56,3 +56,18 @@ export function subscribeProgress(fn: () => void): () => void {
 }
 
 export const progressSnapshot = (): ProgressSnapshot => snapshot;
+
+/**
+ * The passport now, for a one-off decision (the Coach's 12-key lap order): the shared copy when
+ * it's current, otherwise it waits for the read already on its way (or starts one). Never a
+ * second fetch of its own.
+ */
+export function currentProgress(): Promise<Progress | null> {
+  if (!stale && !inflight) return Promise.resolve(snapshot.progress);
+  return new Promise((resolve) => {
+    const off = subscribeProgress(() => {
+      off();
+      resolve(snapshot.progress);
+    });
+  });
+}
