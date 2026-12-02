@@ -12,9 +12,7 @@ import {
   voiceTheTune,
   type Tune,
   type DrillAttempt,
-  type DrillKeyWhy,
   type DrillRun,
-  type DrillView,
   parseShapeRuleId,
   shapeRuleId,
   KEYS,
@@ -38,7 +36,7 @@ import { getBandFeel } from "../../audio/bandFeel";
 import { player } from "../../audio/player";
 import { useDrillSession } from "../../practice/useDrillSession";
 import { SketchBox, SketchFilters } from "../../design/rough";
-import { keys, paper, seedOf, wash } from "../../design/tokens";
+import { paper, seedOf } from "../../design/tokens";
 import { useNarrow, useTouchFirst } from "../../device/media";
 import { useChordStrikes } from "../../midi/noteBus";
 import type { MidiStatus } from "../../midi/useMidi";
@@ -53,6 +51,9 @@ import { PenKeyboard } from "../practice/PenKeyboard";
 import { QwertyToggle } from "../QwertyToggle";
 import { notForUs } from "../Shortcuts";
 import { oneOf, readObject, writeJson } from "../../storage";
+import { DrillRibbon } from "./DrillRibbon";
+import { HeadSheet } from "./HeadSheet";
+import { GuideTag, HandTag, Pills } from "./VoicingsParts";
 
 /*
  * The Voicings tab: a shape library. Pick a chord (or a ii–V–I), pick a voicing family, and see
@@ -640,7 +641,7 @@ export function VoicingsPage({ midi, onMode, review = null, tune, onOpenReferenc
           {/* ── the chord(s) ── */}
           {head && path ? (
             <>
-              <LeadSheet head={head} path={path} step={step} sounding={sounding} narrow={narrow} onPick={(i) => (headPlaying ? (stopHead(), session.goToRun(i)) : session.goToRun(i))} />
+              <HeadSheet head={head} path={path} step={step} sounding={sounding} narrow={narrow} onPick={(i) => (headPlaying ? (stopHead(), session.goToRun(i)) : session.goToRun(i))} />
               <p className="font-hand text-sm text-ink-soft">
                 Bar {head.harmony[step]?.at.bar}: <GlossText text={formName(step, current)} terms={["rootless"]} />
                 {step > 0 && !concealed && ` · from ${pretty(chords[step - 1])}: ${motionLine(path, chords, step)}`}
@@ -777,170 +778,10 @@ export function VoicingsPage({ midi, onMode, review = null, tune, onOpenReferenc
   );
 }
 
-/** The 12-key drill's progress, from the session: `at` is 12 once it's finished; `done` is true for a key clean first time. */
-type Drill = NonNullable<DrillView["lap"]>;
-
-const WHY_TAG: Record<DrillKeyWhy, string> = { due: "due", weak: "missed before", new: "new", solid: "" };
-
-/** The drill's 12 keys in order: ticked when done (✓✓ clean first time), the current one ringed, the rest tagged with why they're where they are. */
-function DrillRibbon({ drill, chord, style, onAgain, onStop }: { drill: Drill; chord: string; style: string; onAgain: () => void; onStop: () => void }) {
-  const finished = drill.at >= 12;
-  const clean = Object.values(drill.done).filter(Boolean).length;
-  return (
-    <section aria-label="12-key drill" className="space-y-2 rounded-lg border-2 border-dashed border-ink-soft p-2 font-hand">
-      <p className="flex flex-wrap items-baseline gap-x-3">
-        <span className="font-marker">
-          {finished ? `All 12 keys done: ${clean} clean first time.` : `12-key drill · ${style} · key ${drill.at + 1} of 12: ${chord}`}
-        </span>
-        <span className="text-sm text-ink-soft">{finished ? "Each key is filed in the passport." : "Due keys and keys you've missed come first."}</span>
-        <span className="ml-auto flex gap-3 font-marker text-sm">
-          {finished && (
-            <button type="button" onClick={onAgain} className="cursor-pointer underline">
-              Drill again
-            </button>
-          )}
-          <button type="button" onClick={onStop} className="cursor-pointer text-ink-soft underline">
-            {finished ? "Done" : "Stop drill"}
-          </button>
-        </span>
-      </p>
-      <ol className="flex flex-wrap gap-1.5">
-        {drill.keys.map(({ key, why }, i) => {
-          const result = drill.done[key];
-          const here = i === drill.at;
-          return (
-            <li
-              key={key}
-              aria-current={here || undefined}
-              aria-label={`${prettyNote(key)}: ${result === undefined ? (here ? "playing now" : WHY_TAG[why] || "solid") : result ? "clean" : "done, with a miss"}`}
-              className={`rounded-full border-2 px-2 py-0.5 text-sm ${here ? "border-pen font-marker" : result !== undefined ? "border-ink bg-paper-shade" : "border-dashed border-ink-faint"}`}
-            >
-              <span className="font-marker">{prettyNote(key)}</span>
-              {result !== undefined ? <span className="ml-1">{result ? "✓✓" : "✓"}</span> : WHY_TAG[why] && <span className="ml-1 text-xs text-ink-soft">{WHY_TAG[why]}</span>}
-            </li>
-          );
-        })}
-      </ol>
-    </section>
-  );
-}
-
 /** After a miss, if what was played is a known shape of this chord anyway, say which. */
-/**
- * The head as a lead sheet: lines of four numbered bars, read left to right like music, each line
- * on its own rule so the rows read as systems (not columns), a double bar at the end. Each chord
- * shows the melody note it's voiced under.
- */
-function LeadSheet({
-  head,
-  path,
-  step,
-  sounding,
-  narrow,
-  onPick,
-}: {
-  head: Tune;
-  path: VoicingForm[];
-  step: number;
-  sounding: number | null;
-  narrow: boolean;
-  onPick: (i: number) => void;
-}) {
-  const bars = Math.max(...head.harmony.map((c) => c.at.bar));
-  const lines = Array.from({ length: Math.ceil(bars / 4) }, (_, l) => [0, 1, 2, 3].map((j) => l * 4 + j + 1));
-  const topName = (i: number) => prettyNote(path[i].notes[path[i].notes.length - 1].name);
-  return (
-    <div className="space-y-3" role="group" aria-label={`${head.title}, voiced with the melody on top`}>
-      {lines.map((line) => (
-        <ol key={line[0]} start={line[0]} className="grid grid-cols-4 border-b-2 border-ink">
-          {line.map((bar, j) => {
-            if (bar > bars) return <li key={bar} aria-hidden="true" />;
-            const inBar = head.harmony.map((c, i) => ({ c, i })).filter(({ c }) => c.at.bar === bar);
-            return (
-              <li key={bar} className={`relative flex border-ink px-0.5 pt-5 ${j === 0 ? "border-l-2" : ""} ${bar === bars ? "border-r-4 border-double" : "border-r-2"}`}>
-                <span aria-hidden="true" className="absolute top-0.5 left-1 font-marker text-sm leading-none text-ink-soft">
-                  {bar}
-                </span>
-                {inBar.map(({ c, i }) => (
-                  <button
-                    key={c.id}
-                    type="button"
-                    onClick={() => onPick(i)}
-                    aria-current={i === step}
-                    aria-label={`Bar ${bar}: ${prettySymbol(symbol(c))}, ${topName(i)} on top${path[i].fellBack ? ", close" : ""}`}
-                    className={`min-w-0 flex-1 cursor-pointer rounded px-1 py-0.5 text-left ${i === step ? "bg-paper-shade font-bold shadow-[inset_0_-3px_0_var(--color-ink)]" : "hover:bg-paper-shade"} ${sounding === i ? "ring-2 ring-wash-mustard" : ""}`}
-                  >
-                    {/* a phone's two-chord bar is ~40px a chord: smaller symbol, and just "♪F" */}
-                    <span className={`block font-marker leading-tight ${narrow ? (inBar.length > 1 ? "text-[0.7rem]" : "text-sm") : "text-lg"}`}>{prettySymbol(symbol(c))}</span>
-                    <span className="block truncate font-hand text-xs text-ink-soft">
-                      {narrow ? `♪${topName(i)}` : `${topName(i)} on top`}
-                      {path[i].fellBack ? (narrow ? "*" : " · close") : ""}
-                    </span>
-                  </button>
-                ))}
-              </li>
-            );
-          })}
-        </ol>
-      ))}
-    </div>
-  );
-}
-
-/** Legend swatch matching the keys: a washed key with the hand's shape tag (LH square, RH dot). */
-function HandTag({ hand }: { hand: "L" | "R" }) {
-  return (
-    <svg viewBox="0 0 12 16" className="inline-block h-4 w-3 align-[-3px]" aria-hidden="true">
-      <rect x="0.5" y="0.5" width="11" height="15" rx="1" fill={hand === "L" ? wash.brick : wash.blue} stroke={keys.line} />
-      {hand === "L" ? <rect x="3.5" y="9.5" width="5" height="5" fill={keys.black} /> : <circle cx="6" cy="12" r="2.6" fill={keys.black} />}
-    </svg>
-  );
-}
-
-/** Legend swatch for the guide-tone mark on the keys: an ink double ring. */
-function GuideTag() {
-  return (
-    <svg viewBox="0 0 16 16" className="inline-block h-4 w-4 align-[-3px]" aria-hidden="true">
-      <circle cx="8" cy="8" r="7" fill="none" stroke="currentColor" strokeWidth="1.3" />
-      <circle cx="8" cy="8" r="4.3" fill="none" stroke="currentColor" strokeWidth="1.3" />
-    </svg>
-  );
-}
-
 function IdentifyHint({ played, chord, grade }: { played: number[]; chord: Chord; grade: ShapeGrade | null }) {
   if (!grade || grade.valid || grade.playedForm || played.length < 3) return null;
   const k = classifyVoicing(played, chord)[0];
   if (!k) return null;
   return <p className="font-hand text-sm text-ink-soft">What you played is the {styleName(k.style)} form “{k.form}” of this chord.</p>;
-}
-
-function Pills<T extends string>({
-  label,
-  value,
-  options,
-  onChange,
-}: {
-  label: string;
-  value: T;
-  /** `unavailable`: drawn dimmed but still clickable, so picking it can say why. */
-  options: { id: T; label: string; unavailable?: boolean }[];
-  onChange: (v: T) => void;
-}) {
-  return (
-    <div role="radiogroup" aria-label={label} className="flex flex-wrap gap-1">
-      {options.map((o) => (
-        <button
-          key={o.id}
-          type="button"
-          role="radio"
-          aria-checked={value === o.id}
-          aria-disabled={o.unavailable || undefined}
-          onClick={() => onChange(o.id)}
-          className={`cursor-pointer rounded-full border-2 px-3 py-0.5 font-marker text-sm aria-disabled:opacity-50 ${value === o.id ? "border-ink bg-ink text-paper-light" : "border-dashed border-ink-soft hover:bg-paper-shade"}`}
-        >
-          {o.label}
-        </button>
-      ))}
-    </div>
-  );
 }
