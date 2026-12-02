@@ -159,6 +159,32 @@ const RULE_ASKS: Record<string, Allowed> = {
   },
   // "Tap the bass line into C.": the move's roots, then the target's
   "modal.flatSixFlatSeven": (_l, { learn, move }) => pcs([...move!.chords.map((c) => c.root), (learn as FlatSixFlatSevenLearn).targetRoot]),
+  // "Which key of G7 does F/G leave out?": the V7's tones that the sus chord doesn't have (just the 3rd)
+  "gospel.susDominant": (_l, { move }) => {
+    const sus = move!.chords[0];
+    const sounding = chordChromas({ root: sus.root, quality: sus.quality, extensions: sus.extensions, alterations: sus.alterations });
+    return sorted([...chordChromas(shape(sus.root, "7"))].filter((pc) => !sounding.has(pc)));
+  },
+  // "Tap the 3rd, 5th and 7th of Dm7.": the ii's tones above its root
+  "modal.susTwoFive": (_l, { learn }) => {
+    const ii = (learn as { iiRoot: string }).iiRoot;
+    return sorted([...chordChromas(shape(ii, "m7"))].filter((pc) => pc !== chroma(ii)));
+  },
+  // "Tap the new bass note of C/E.": the chord's 3rd
+  "gospel.firstInversionTonic": (_l, { move }) => {
+    const c = move!.chords[0];
+    return pcs(guide(shape(c.root, c.quality, c.extensions, c.alterations)).slice(0, 1));
+  },
+  // "Tap the ♭7 that makes G9 a dominant.": the dominant's 7th
+  "gospel.walkUp": (_l, { move }) => {
+    const dom = move!.chords[2];
+    return pcs(guide(shape(dom.root, "7")).slice(1, 2));
+  },
+  // "Tap the four keys of C6.": the 6th chord's own tones
+  "harris.sixDiminished": (_l, { move }) => {
+    const c = move!.chords[0];
+    return sorted(chordChromas(shape(c.root, c.quality)));
+  },
 };
 
 /** Semitones above the root for each degree a held top note can take (independent of the rule's tables). */
@@ -217,6 +243,11 @@ const PROMPTS: Record<string, RegExp> = {
   "voicing.upperStructureBVI": /^Tap the major triad a major 3rd below \S+\.$/,
   "voicing.upperStructureII": /^Tap the major triad a whole step above \S+\.$/,
   "modal.flatSixFlatSeven": /^Tap the bass line into \S+\.$/,
+  "gospel.susDominant": /^Which key of \S+ does \S+ leave out\? Tap it\.$/,
+  "modal.susTwoFive": /^Tap the 3rd, 5th and 7th of \S+\.$/,
+  "gospel.firstInversionTonic": /^Tap the new bass note of \S+\.$/,
+  "gospel.walkUp": /^Tap the ♭7 that makes \S+ a dominant\.$/,
+  "harris.sixDiminished": /^Tap the four keys of \S+\.$/,
   "basics:sevenths": /^Make it \S+: lower the 3rd, \S+, one key\. Tap the new 3rd\.$/,
   "basics:numerals": /^V is the chord on step 5\. Tap its root\.$/,
   "basics:tritone": /^Tap the key a tritone above \S+\.$/,

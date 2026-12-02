@@ -6,8 +6,10 @@ import type {
   ColtraneLearn,
   CommonToneDiminishedLearn,
   ConstantStructureLearn,
+  FirstInversionTonicLearn,
   FlatSixFlatSevenLearn,
   GospelTurnaroundLearn,
+  GospelWalkUpLearn,
   MediantDominantLearn,
   MinorLineClicheLearn,
   OneNoteOnTopLearn,
@@ -15,6 +17,9 @@ import type {
   RootlessTwoFiveOneLearn,
   SecondaryDominantLearn,
   SecondaryTwoFiveLearn,
+  SixDiminishedLearn,
+  SusDominantLearn,
+  SusTwoFiveLearn,
   TritoneSubLearn,
   UpperStructureBVILearn,
   UpperStructureIILearn,
@@ -781,6 +786,157 @@ function flatSixFlatSeven(f: FlatSixFlatSevenLearn): Lesson {
   };
 }
 
+// ── the research pack (gospel and Barry Harris) ──
+
+function susDominant(f: SusDominantLearn): Lesson {
+  const [orig, sus, target] = [ps(f.original), ps(f.sus), ps(f.target)];
+  return {
+    conceptId: "gospel.susDominant",
+    headline: `Play ${sus} for ${orig}: its 4th stays where the 3rd was, so the pull into ${target} waits.`,
+    steps: [
+      {
+        text: `${sus}: the ${pn(f.triad[0])} triad over ${pn(f.root)} in the bass.`,
+        highlight: [hl(f.root, "bass"), ...f.triad.map((n) => hl(n, pn(n)))],
+        play: "after",
+      },
+      {
+        text: `Its 4th, ${pn(f.fourth)}, stands where the 3rd, ${pn(f.third)}, would be: a sus chord, nothing leaning in yet.`,
+        highlight: [hl(f.fourth, "4th"), hl(f.third, "3rd", "down")],
+        ask: { kind: "tapNotes", prompt: `Which key of ${orig} does ${sus} leave out? Tap it.`, answer: [f.third] },
+        term: "sus",
+      },
+      {
+        text: `Into ${target}, ${moves(f.hold)} and ${moves(f.fall)}.`,
+        highlight: [hl(f.hold.from, "4th→1"), hl(f.fall.from, "♭7"), hlTo(f.fall, "3rd")],
+        play: "ab",
+      },
+    ],
+    rule: "Over a V7 resolving down a fifth, play the major triad a whole step below its root over the V's bass.",
+    deeper: "The sus chord has no leading tone, so a melody on the 3rd or the ♭9 can't sit over it.",
+  };
+}
+
+function susTwoFive(f: SusTwoFiveLearn): Lesson {
+  const [ii, V, sus, target] = [ps(f.ii), ps(f.V), ps(f.sus), ps(f.target)];
+  return {
+    conceptId: "modal.susTwoFive",
+    headline: `Fold ${ii} → ${V} into one chord, ${sus}: the pull into ${target} holds for the whole ii–V.`,
+    steps: [
+      {
+        text: `Put ${ii} over ${pn(f.VRoot)} in the bass: ${sus}, the sus chord that holds the whole ii–V.`,
+        highlight: [hl(f.VRoot, "bass"), hl(f.iiRoot, "ii root")],
+        play: "after",
+        term: "sus",
+        prereqLink: "gospel.susDominant",
+      },
+      {
+        text: `Over the bass, the ii's 3rd, 5th and 7th carry the sound; the V's 3rd, ${pn(f.third)}, never plays.`,
+        highlight: f.iiGrip.map((n, k) => hl(n, ["3rd", "5th", "7th"][k])),
+        ask: { kind: "tapNotes", prompt: `Tap the 3rd, 5th and 7th of ${ii}.`, answer: [...f.iiGrip] },
+        prereqLink: "basics:twoFiveOne",
+      },
+      {
+        text: `Into ${target}, ${moves(f.hold)} and ${moves(f.fall)}: the same arrival as the full ii–V.`,
+        highlight: [hl(f.hold.from, "7th"), hl(f.fall.from, "3rd"), hlTo(f.fall, "3rd")],
+        play: "ab",
+      },
+    ],
+    rule: "Over a ii–V into a major chord, play the ii7 chord over the V's bass note for the whole span.",
+    deeper: "Those are the V's sus chord notes voiced without its root: only the bass holds the root.",
+  };
+}
+
+function firstInversionTonic(f: FirstInversionTonicLearn): Lesson {
+  const [chord, inv] = [ps(f.chord), ps(f.inversion)];
+  return {
+    conceptId: "gospel.firstInversionTonic",
+    headline: `Play ${inv}: the 3rd in the bass, so the bass steps into or out of the IV.`,
+    steps: [
+      {
+        text: `${inv}: the same chord as ${chord}, with its 3rd, ${pn(f.third)}, in the bass.`,
+        highlight: [hl(f.third, "bass"), hl(f.root, "root", "down")],
+        play: "ab",
+      },
+      {
+        text: `The notes above don't change. Only the bass moves, from ${pn(f.root)} to ${pn(f.third)}.`,
+        highlight: [hl(f.root, "old"), hl(f.third, "new", "up")],
+        ask: { kind: "tapNotes", prompt: `Tap the new bass note of ${inv}.`, answer: [f.third] },
+      },
+      {
+        text: `Beside the IV, the bass steps: ${moves(f.step)}. Without the inversion it would leap a fourth.`,
+        highlight: [hl(f.step.from, "bass"), hlTo(f.step, "IV")],
+        play: "ab",
+      },
+    ],
+    rule: "Beside the IV, play the tonic chord with its 3rd in the bass.",
+    deeper: "A melody on that 3rd doubles the bass and loses the parallel tenths.",
+  };
+}
+
+function gospelWalkUp(f: GospelWalkUpLearn): Lesson {
+  const [chord, ii, dom, target] = [ps(f.chord), ps(f.ii), ps(f.dominant), ps(f.target)];
+  return {
+    conceptId: "gospel.walkUp",
+    headline: `Walk the bass up to the IV: ${chord}, ${ii}, ${dom}, then ${target}.`,
+    steps: [
+      {
+        text: `The bass climbs the scale into the IV: ${[f.root, f.second, f.third, f.fourth].map(pn).join(", ")}.`,
+        highlight: [hl(f.root, "1"), hl(f.second, "2", "up"), hl(f.third, "3", "up"), hl(f.fourth, "4", "up")],
+        play: "after",
+      },
+      {
+        text: `${ii} harmonises the 2nd: ${pn(f.second)} in the bass, the ii of the key.`,
+        highlight: [hl(f.second, "bass")],
+        play: "after",
+      },
+      {
+        text: `On the 3rd the chord turns dominant: ${dom}, the tonic with a ♭7 over its 3rd in the bass.`,
+        highlight: [hl(f.third, "bass"), hl(f.seventh, "♭7", "up")],
+        ask: { kind: "tapNotes", prompt: `Tap the ♭7 that makes ${dom} a dominant.`, answer: [f.seventh] },
+        prereqLink: "functional.secondaryDominant",
+      },
+      {
+        text: `Into ${target}, that ♭7 falls: ${moves(f.fall)}, the IV's 3rd.`,
+        highlight: [hl(f.seventh, "♭7"), hlTo(f.fall, "3rd")],
+        play: "ab",
+      },
+    ],
+    rule: "When the tonic walks up to the IV, climb the bass 1, 2, 3 and make the chord on 3 a dominant 9.",
+  };
+}
+
+function sixDiminished(f: SixDiminishedLearn): Lesson {
+  const [chord, six, dim] = [ps(f.chord), ps(f.six), ps(f.dim)];
+  return {
+    conceptId: "harris.sixDiminished",
+    headline: `Over ${chord}, alternate ${six} and ${dim}: the 6th chord and the diminished chord share one eight-note scale.`,
+    steps: [
+      {
+        text: `Alternate ${six} and ${dim}, the diminished chord a half step below the root, one beat each.`,
+        highlight: [hl(f.root, "6th chord"), hl(f.dimRoot, "dim", "down")],
+        play: "after",
+        prereqLink: "basics:dim7",
+      },
+      {
+        text: `${six} takes ${listOf(f.sixTones.map(pn))}: 1, ${f.minor ? "♭3" : "3"}, 5 and 6 of the scale.`,
+        highlight: f.sixTones.map((n, k) => hl(n, ["1", f.minor ? "♭3" : "3", "5", "6"][k])),
+        ask: { kind: "tapNotes", prompt: `Tap the four keys of ${six}.`, answer: [...f.sixTones] },
+      },
+      {
+        text: `${dim} takes the other four: ${listOf(f.dimTones.map(pn))}, the scale's 2, 4, ♭6 and 7.`,
+        highlight: f.dimTones.map((n, k) => hl(n, ["2", "4", "♭6", "7"][k])),
+        play: "ab",
+      },
+      {
+        text: "Put each melody note on the matching chord's beat: that keeps the line inside the scale.",
+        highlight: [hl(f.root, "6th chord"), hl(f.dimRoot, "dim", "down")],
+      },
+    ],
+    rule: "On a long tonic, alternate its 6th chord with the diminished chord a half step below the root, one beat each.",
+    deeper: "The same pattern works on a minor tonic: use the minor 6th chord.",
+  };
+}
+
 /** Rule lessons by rule id, each reading its rule's `facts.learn`. */
 export const RULE_LESSONS = {
   "dominant.tritoneSub": tritoneSub,
@@ -800,4 +956,9 @@ export const RULE_LESSONS = {
   "voicing.upperStructureBVI": upperStructureBVI,
   "voicing.upperStructureII": upperStructureII,
   "modal.flatSixFlatSeven": flatSixFlatSeven,
+  "gospel.susDominant": susDominant,
+  "modal.susTwoFive": susTwoFive,
+  "gospel.firstInversionTonic": firstInversionTonic,
+  "gospel.walkUp": gospelWalkUp,
+  "harris.sixDiminished": sixDiminished,
 } as const satisfies Record<string, (f: never) => Lesson>;

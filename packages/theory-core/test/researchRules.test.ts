@@ -7,7 +7,7 @@ import { BUNDLED_TUNES } from "../src/index";
 import { prettySymbol } from "../src/pitch";
 import type { Proposal, Rule } from "../src/ruleKit";
 import { RULES } from "../src/ruleset";
-import { firstInversionTonic, gospelWalkUp, RESEARCH_RULES, sixDiminished, susDominant } from "../src/rulesResearch";
+import { firstInversionTonic, gospelWalkUp, RESEARCH_RULES, sixDiminished, susDominant, susTwoFive } from "../src/rulesResearch";
 import { KEYS, transposeTune } from "../src/transpose";
 import type { ChordEvent, HarmonicFunction, NoteEvent, Quality, Tune } from "../src/types";
 
@@ -115,9 +115,16 @@ describe("gospel.susDominant", () => {
       expect(only(susDominant, tuneOf([g, into])).accepted).toHaveLength(0);
   });
 
+  it("never folds a ii–V: that is modal.susTwoFive", () => {
+    const t = tuneOf([chord(1, 1, 4, "D", "m7", { func: "PD" }), chord(2, 1, 4, "G", "7", { func: "D" }), chord(3, 1, 4, "C", "maj7")]);
+    expect(only(susDominant, t).accepted.every((m) => m.replaces.length === 1)).toBe(true);
+  });
+});
+
+describe("modal.susTwoFive", () => {
   it("ii7 V7 → I folds into one iim7/V sus chord (L2, snippet-sourced)", () => {
     const t = tuneOf([chord(1, 1, 4, "D", "m7", { func: "PD" }), chord(2, 1, 4, "G", "7", { func: "D" }), chord(3, 1, 4, "C", "maj7")]);
-    const { accepted } = only(susDominant, t);
+    const { accepted } = only(susTwoFive, t);
     const fold = accepted.find((m) => m.replaces.length === 2)!;
     expect(names(fold.chords)).toEqual(["Dm7/G"]);
     expect(fold.chords[0].beats).toBe(8);
@@ -130,7 +137,7 @@ describe("gospel.susDominant", () => {
       [chord(1, 1, 4, "D", "m7", { func: "PD" }), chord(2, 1, 4, "G", "7", { func: "D" }), chord(3, 1, 4, "C", "maj7")],
       [note(1, 1, 4, "C5"), note(2, 1, 4, "B4")],
     );
-    expect(only(susDominant, t).rejected.some((r) => r.move.replaces.length === 2)).toBe(true);
+    expect(only(susTwoFive, t).rejected.some((r) => r.move.replaces.length === 2)).toBe(true);
   });
 });
 
@@ -233,17 +240,17 @@ describe("harris.sixDiminished", () => {
 describe("the pack as a whole (E2)", () => {
   const all = [...BUNDLED_TUNES, someday, coopBlues];
 
-  it("stays out of RULES (until each rule has its lesson, drill and cues)", () => {
-    const ids = new Set(RULES.map((r) => r.id));
-    for (const r of RESEARCH_RULES) expect(ids.has(r.id), r.id).toBe(false);
-    expect(RULES).toHaveLength(17);
+  it("is part of RULES, after the standard 17", () => {
+    expect(RESEARCH_RULES).toHaveLength(5);
+    expect(RULES).toHaveLength(22);
+    expect(RULES.slice(17).map((r) => r.id)).toEqual(RESEARCH_RULES.map((r) => r.id));
   });
 
   it("runs next to the standard rules on every bundled tune in 12 keys, each move carrying its provenance", () => {
     let seen = 0;
     for (const tune of all)
       for (const k of KEYS) {
-        const { accepted, rejected } = generateMoves(transposeTune(tune, k), [...RULES, ...RESEARCH_RULES]);
+        const { accepted, rejected } = generateMoves(transposeTune(tune, k), RULES);
         for (const m of [...accepted, ...rejected.map((r) => r.move)].filter((x) => RESEARCH_RULES.some((r) => r.id === x.ruleId))) {
           seen++;
           expect(m.provenance, m.id).toBeDefined();

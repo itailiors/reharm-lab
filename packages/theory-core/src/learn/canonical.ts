@@ -36,6 +36,7 @@ const ch = (degree: Degree, quality: Quality, roman: string, func: HarmonicFunct
 });
 
 const V_I: CanonicalProgression = { mode: "major", chords: [ch("5", "7", "V7", "D"), ch("1", "maj7", "Imaj7", "T")] };
+const I_IV: CanonicalProgression = { mode: "major", chords: [ch("1", "maj7", "Imaj7", "T"), ch("4", "maj7", "IVmaj7", "PD")] };
 const II_V_I: CanonicalProgression = { mode: "major", chords: [ch("2", "m7", "iim7", "PD"), ch("5", "7", "V7", "D"), ch("1", "maj7", "Imaj7", "T")] };
 
 /**
@@ -65,6 +66,13 @@ export const CANONICAL_PROGRESSIONS: Readonly<Record<string, CanonicalProgressio
   "chromatic.constantStructure": V_I,
   "chromatic.minorLineCliche": { mode: "minor", chords: [ch("1", "m7", "im7", "T"), ch("4", "m7", "ivm7", "PD")] },
   "melody.oneNoteOnTop": V_I,
+  // the research pack: the sus V and the folded ii–V on the same charts as the rules they colour
+  "gospel.susDominant": V_I,
+  "modal.susTwoFive": II_V_I,
+  // a tonic bar and the IV beside it: the inversion, the walk-up and the alternation each work on the tonic
+  "gospel.firstInversionTonic": I_IV,
+  "gospel.walkUp": I_IV,
+  "harris.sixDiminished": I_IV,
 };
 
 /** The rule's canonical progression as a changes-only chart in `tonic` (engine spelling, e.g. "Bb"); null for an unknown rule. */

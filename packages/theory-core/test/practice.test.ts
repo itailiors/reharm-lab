@@ -132,8 +132,8 @@ describe("comping coach diff", () => {
     expect(jumpy.smooth).toBe(false);
   });
 
-  it("conceptDrillSteps generates tune-independent cadences for all 17 rules across all 12 keys with pedagogy and stepCue", () => {
-    expect(RULES.length).toBe(17);
+  it("conceptDrillSteps generates tune-independent cadences for all 22 rules across all 12 keys with pedagogy and stepCue", () => {
+    expect(RULES.length).toBe(22);
     for (const r of RULES) {
       expect(r.pedagogy).toBeDefined();
       expect(r.pedagogy!.formula.length).toBeGreaterThan(0);
@@ -157,7 +157,7 @@ describe("comping coach diff", () => {
     const words = (s: string) => s.split(/\s+/).filter((w) => /[\p{L}\p{N}]/u.test(w)).length;
     const NOTE = /(?<![\p{L}\p{N}])[A-G][♭♯]*(?![\p{L}\p{N}])/gu;
 
-    /** Every drill a player can open: the 17 canonical concept drills and every bundled tune's moves, in 12 keys. */
+    /** Every drill a player can open: the 22 canonical concept drills and every bundled tune's moves, in 12 keys. */
     const drills = () =>
       KEYS.flatMap((k) => [
         ...RULES.map((r) => {
@@ -175,7 +175,7 @@ describe("comping coach diff", () => {
     it("no rule falls through to the generic cue", () => {
       const all = allDrills();
       const ruled = new Set(all.map((d) => d.move.ruleId));
-      expect(ruled.size).toBe(17);
+      expect(ruled.size).toBe(22);
       for (const { where, steps } of all) {
         for (const s of steps) expect(s.stepCue.whyHere, `${where} ${s.symbol}`).not.toMatch(/^Voice-lead guide tones/);
       }

@@ -93,6 +93,11 @@ const SLICE = [
   "voicing.upperStructureBVI",
   "voicing.upperStructureII",
   "modal.flatSixFlatSeven",
+  "gospel.susDominant",
+  "modal.susTwoFive",
+  "gospel.firstInversionTonic",
+  "gospel.walkUp",
+  "harris.sixDiminished",
 ];
 /** Rule lessons held to the basics' rule: no double accidental shown anywhere (5a's display helpers). */
 const NO_DOUBLES = new Set([
@@ -197,8 +202,8 @@ describe("lesson coverage", () => {
     expect(lessonForMove({ ruleId: "voicing.upperStructureBVI", facts: {} })).toBeNull();
   });
 
-  it("all 17 rules and all 10 basics have lessons: every rule on its canonical move, in 12 keys", () => {
-    expect(RULES.length).toBe(17);
+  it("all 22 rules and all 10 basics have lessons: every rule on its canonical move, in 12 keys", () => {
+    expect(RULES.length).toBe(22);
     expect([...SLICE].sort()).toEqual(RULES.map((r) => r.id).sort());
     for (const r of RULES) {
       expect(hasRuleLesson(r.id), r.id).toBe(true);
@@ -416,7 +421,7 @@ describe("no undeclared jargon in lesson steps (5f)", () => {
 
 describe("pedagogy and scale copy (5f)", () => {
   it("every rule's whyItWorks is one or two sentences, ≤ 25 words, in degrees, with no hype", () => {
-    expect(RULES).toHaveLength(17);
+    expect(RULES).toHaveLength(22);
     for (const r of RULES) {
       const w = r.pedagogy!.whyItWorks;
       expect(words(w), `${r.id}: ${w}`).toBeLessThanOrEqual(25);
