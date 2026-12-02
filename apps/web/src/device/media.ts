@@ -29,7 +29,3 @@ export const useNarrow = () => useMediaQuery(NARROW);
  */
 export const TOUCH_FIRST = "not (any-pointer: fine)";
 export const useTouchFirst = () => useMediaQuery(TOUCH_FIRST);
-export const isTouchFirst = () => snapshot(TOUCH_FIRST)();
-
-/** Web MIDI exists in this browser (it doesn't in Safari, so not on any iPhone or iPad). */
-export const hasWebMidi = () => typeof navigator !== "undefined" && "requestMIDIAccess" in navigator;

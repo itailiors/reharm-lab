@@ -55,7 +55,7 @@ packages/theory-core/             THE ENGINE: pure, deterministic TypeScript, no
   src/fixtures/standards.ts     ★ public-domain standards, CHORD CHANGES ONLY: sunnySide (C, AABA 32) and iGotRhythm (B♭, 32-bar jazz form),
                                   with rights {kind: "public-domain", note}. BUNDLED_TUNES = [coopBlues, sunnySide, iGotRhythm] (index.ts)
   src/fixtures/someday.ts         Someday My Prince Will Come, bars 1–8 (copyrighted melody): golden-test fixture only, no longer shipped in the app
-  src/control.ts                ★ DIAL_CONTROLLERS {modWheel: 1, expression: 11}, pedalToLevel (hysteresis, PEDAL_MARGIN 6), levelBand
+  src/control.ts                ★ DIAL_CONTROLLERS {modWheel: 1, expression: 11}, pedalToLevel (hysteresis, PEDAL_MARGIN 6)
   src/testing/arbitraries.ts      fast-check generators
   src/learn/                      the lesson layer (no pitches of its own; formats facts.learn), exported from the package root
     graph.ts                      27 concepts (17 rules + 10 basics), hard/soft prerequisite edges, conceptStates, nextUp, LESSON_STAGES

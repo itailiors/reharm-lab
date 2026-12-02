@@ -29,8 +29,3 @@ export function pedalToLevel(value: number, prev: number | null, levels = 5, mar
   if (raw < prev && v <= Math.max(lower - margin, 0)) return raw;
   return prev;
 }
-
-/** Where a level's band sits, as fractions of the controller's travel (for drawing the dial's track). */
-export function levelBand(level: number, levels = 5): { from: number; to: number } {
-  return { from: level / levels, to: (level + 1) / levels };
-}

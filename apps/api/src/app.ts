@@ -78,11 +78,6 @@ export async function createApp(opts: AppOptions) {
     return tune ? c.json(tune) : c.json({ error: "not found" }, 404);
   });
 
-  app.get("/tunes/:id/moves", (c) => {
-    const tune = getTune(c.req.param("id"));
-    return tune ? c.json(generateMoves(tune)) : c.json({ error: "not found" }, 404);
-  });
-
   app.get("/setlists", (c) => c.json(repo ? repo.listSetlists() : []));
 
   if (repo) {

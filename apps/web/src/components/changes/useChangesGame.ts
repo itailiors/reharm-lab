@@ -196,5 +196,4 @@ export function useChangesGame() {
   return { s, dispatch, start, playPrompt, listening, round: currentRound(s), step };
 }
 
-export type ChangesGame = ReturnType<typeof useChangesGame>;
 export type { GameState };

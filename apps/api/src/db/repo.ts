@@ -17,8 +17,6 @@ export interface TuneSummary {
   updatedAt: number;
 }
 
-export const totalBars = (t: Tune) => formBars(t);
-
 export function listTunes(): TuneSummary[] {
   const db = getDb();
   const rows = db
@@ -72,7 +70,7 @@ export function upsertTune(tune: Tune, opts: { style?: string | null; warnings?:
     meter: tune.meter.join("/"),
     feel: tune.feel,
     tempo: tune.tempo,
-    bars: totalBars(tune),
+    bars: formBars(tune),
     style: opts.style ?? null,
     source: tune.source.kind,
     data: tune,
