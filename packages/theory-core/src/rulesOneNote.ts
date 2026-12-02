@@ -14,8 +14,8 @@ import { chordChromas, chordTones, resolvesDownFifth, symbol } from "./chords";
 import type { OneNoteOnTopLearn } from "./learn/facts";
 import { chroma, midiOf, mod, pitchClass, transpose } from "./pitch";
 import { mk, ps, tidy, type NewChord, type Rule } from "./ruleKit";
-import { eventSpan, melodyIn, sortedHarmony } from "./time";
-import type { ChordEvent, NoteEvent, Quality } from "./types";
+import { eventSpan, heldMelodyNote, melodyIn, sortedHarmony } from "./time";
+import type { ChordEvent, Quality } from "./types";
 
 interface Shape {
   quality: Quality;
@@ -73,26 +73,6 @@ const DEGREE_WORD: Record<string, string> = {
   b7: "♭7th",
   "7": "major 7th",
 };
-
-const EPS = 1e-6;
-
-/** The one note sounding through [from, to), if the melody holds a single pitch class there and over the whole chord. */
-function heldMelodyNote(notes: NoteEvent[], bpb: number, chordStart: number, from: number, to: number): NoteEvent | null {
-  if (!notes.length) return null;
-  const c = chroma(pitchClass(notes[0].pitch));
-  if (notes.some((n) => chroma(pitchClass(n.pitch)) !== c)) return null;
-  // the walk's beats must be covered with no gap (a tie or repeated strikes of the same note are fine)
-  const spans = notes.map((n) => eventSpan(n, bpb)).sort((a, b) => a[0] - b[0]);
-  let covered = from;
-  for (const [s, e] of spans) {
-    if (s > covered + EPS) break;
-    covered = Math.max(covered, e);
-  }
-  if (covered < to - EPS) return null;
-  // the note heard over the walk (the last one that starts before it does), for its octave
-  const inWalk = notes.filter((n) => eventSpan(n, bpb)[0] < to - EPS && eventSpan(n, bpb)[1] > from + EPS);
-  return inWalk[inWalk.length - 1] ?? (chordStart <= from ? notes[0] : null);
-}
 
 /** On a chart with no melody: the chord's tone the target shares, placed around the top of the treble staff. */
 function commonTopNote(chord: ChordEvent, next: ChordEvent): string | null {

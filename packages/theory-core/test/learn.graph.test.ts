@@ -32,12 +32,12 @@ const empty = { concepts: [] as Row[], cleanKeys: {} as Record<string, string[]>
 const states = (progress = empty, flags: Record<string, LessonFlag> = {}) => conceptStates(progress, flags, NOW);
 
 describe("the concept graph", () => {
-  it("places all 17 rules and 10 basics nodes, each once", () => {
+  it("places all 22 rules and 10 basics nodes, each once", () => {
     expect(new Set(ids).size).toBe(ids.length);
     for (const r of RULES) expect(ids).toContain(r.id);
-    expect(RULES).toHaveLength(17);
+    expect(RULES).toHaveLength(22);
     expect(ids.filter(isBasicsId)).toHaveLength(10);
-    expect(ids).toHaveLength(27);
+    expect(ids).toHaveLength(32);
     for (const id of ids) expect(learnName(id)).not.toBe(id);
   });
 

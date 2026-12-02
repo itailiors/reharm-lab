@@ -6,8 +6,10 @@ import type {
   ColtraneLearn,
   CommonToneDiminishedLearn,
   ConstantStructureLearn,
+  FirstInversionTonicLearn,
   FlatSixFlatSevenLearn,
   GospelTurnaroundLearn,
+  GospelWalkUpLearn,
   MediantDominantLearn,
   MinorLineClicheLearn,
   OneNoteOnTopLearn,
@@ -15,6 +17,9 @@ import type {
   RootlessTwoFiveOneLearn,
   SecondaryDominantLearn,
   SecondaryTwoFiveLearn,
+  SixDiminishedLearn,
+  SusDominantLearn,
+  SusTwoFiveLearn,
   TritoneSubLearn,
   UpperStructureBVILearn,
   UpperStructureIILearn,
@@ -344,6 +349,58 @@ function buildStepCue(move: ReharmMove, c: ChordEvent, i: number, chords: ChordE
       return {
         role: `Planing ${i} of ${planed} (${sym})`,
         whyHere: `${sym} is ${target}'s shape ${above(planed - i + 1)} up: same shape, new root. Every voice moves together, down a half step${into}.`,
+      };
+    }
+    case "gospel.susDominant": {
+      const L = learn as SusDominantLearn | undefined;
+      if (!L) break;
+      return {
+        role: `Sus dominant (${sym})`,
+        whyHere: `The ${nn(L.triad[0])} triad over ${nn(L.root)} in the bass: the 4th, ${nn(L.fourth)}, stands where the 3rd would be.`,
+      };
+    }
+    case "modal.susTwoFive": {
+      const L = learn as SusTwoFiveLearn | undefined;
+      if (!L) break;
+      return {
+        role: `ii–V as one chord (${sym})`,
+        whyHere: `${L.iiGrip.map(nn).join(", ")} over ${nn(L.VRoot)} in the bass: the ii's notes carry the whole ii–V.`,
+      };
+    }
+    case "gospel.firstInversionTonic": {
+      const L = learn as FirstInversionTonicLearn | undefined;
+      if (!L) break;
+      return {
+        role: `Tonic over its 3rd (${sym})`,
+        whyHere: `${nn(L.third)}, the chord's 3rd, goes in the bass instead of ${nn(L.root)}: the notes above stay, and the bass steps beside the IV.`,
+      };
+    }
+    case "gospel.walkUp": {
+      const L = learn as GospelWalkUpLearn | undefined;
+      if (!L) break;
+      if (i === 0) {
+        return { role: `Tonic, then the walk (${sym})`, whyHere: `${sym} keeps the downbeat. Then the bass climbs 1, 2, 3 into the IV.` };
+      }
+      if (i === 1) {
+        return { role: `ii on the 2nd (${sym})`, whyHere: `${sym} harmonises the 2nd step: ${nn(c.root)} in the bass, the ii of the key.` };
+      }
+      return {
+        role: `Dominant on the 3rd (${sym})`,
+        whyHere: `${nn(L.seventh)} is the ♭7 over ${nn(L.third)} in the bass. It falls into the IV's 3rd: ${motionVerb(L.fall)}.`,
+      };
+    }
+    case "harris.sixDiminished": {
+      const L = learn as SixDiminishedLearn | undefined;
+      if (!L) break;
+      if (c.quality === "dim7") {
+        return {
+          role: `Diminished (${sym})`,
+          whyHere: `${L.dimTones.map(nn).join(", ")}: the scale's other four, 2, 4, ♭6 and 7. Melody notes on this beat come from these.`,
+        };
+      }
+      return {
+        role: `6th chord (${sym})`,
+        whyHere: `${L.sixTones.map(nn).join(", ")}: the scale's 1, ${L.minor ? "♭3" : "3"}, 5 and 6. Melody notes on this beat come from these.`,
       };
     }
   }

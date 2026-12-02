@@ -416,6 +416,9 @@ describe("advanced rule pack: coverage", () => {
       "chromatic.constantStructure": 4,
       "melody.oneNoteOnTop": 4,
       "dominant.mediantDominant": 3,
+      // the research pack's two L2 rules (the others match the `gospel` filter)
+      "modal.susTwoFive": 2,
+      "harris.sixDiminished": 2,
     });
   });
 

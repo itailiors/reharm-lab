@@ -5,6 +5,7 @@ export const overlaps = (a: ReharmMove, b: ReharmMove) =>
   a.spanBeats.start < b.spanBeats.end && b.spanBeats.start < a.spanBeats.end;
 
 const VARIETY_PENALTY = 1.5;
+const RESEARCH_BIAS = 4;
 /** Each dial level a move belongs to is worth this many voice-leading points. */
 const LEVEL_WEIGHT = 2;
 
@@ -117,7 +118,10 @@ export function buildPathwayTraced(moves: ReharmMove[], maxLevel: number, forced
   // level matters, but so do voice leading and variety: each repeat of a rule costs more
   const rankOf = (m: ReharmMove): Rank => {
     const repeats = chosen.filter((c) => c.ruleId === m.ruleId).length;
-    const r = { level: m.level, levelPoints: m.level * LEVEL_WEIGHT, score: m.checks.score, repeats, penalty: VARIETY_PENALTY * repeats, total: 0 };
+    // a move with recorded provenance is the research pack's: near-free voice leading would otherwise
+    // let its colour moves outrank the core rules, so they stay available (picks, the list) but rarely lead
+    const bias = m.provenance ? RESEARCH_BIAS : 0;
+    const r = { level: m.level, levelPoints: m.level * LEVEL_WEIGHT, score: m.checks.score, repeats, penalty: VARIETY_PENALTY * repeats + bias, total: 0 };
     r.total = r.levelPoints + r.score - r.penalty;
     lastRank.set(m.id, r);
     return r;

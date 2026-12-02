@@ -5,7 +5,7 @@ import type { ProgressSummary } from "../srs";
 /*
  * The learning order: a prerequisite graph that recommends but never locks.
  *
- * Nodes are the 17 reharm rules plus 10 `basics:*` foundations that aren't rules. A **hard** edge
+ * Nodes are the 22 reharm rules plus 10 `basics:*` foundations that aren't rules. A **hard** edge
  * means the move's explanation leans on the prerequisite ("Recommended first"); a **soft** edge
  * only helps ("Pairs well with"). `tier` is learning order, kept apart from the level dial
  * (adventurousness + density). Evidence borrows mastery from other families: V → I in the
@@ -92,6 +92,12 @@ export const CONCEPTS: readonly ConceptNode[] = [
   // the stops are named maj7, 7 and 6 chords; a walk chord like D♭7(♯11) is the tritone sub
   node("chromatic.minorLineCliche", 2, [], ["basics:guideTones", "basics:sevenths"]),
   node("melody.oneNoteOnTop", 4, ["basics:extensions"], ["chromatic.constantStructure", "dominant.tritoneSub"]),
+  // the research pack: gospel colour first (a sus V, the tonic's inversion, the walk-up), then the folded ii–V and Harris's alternation
+  node("gospel.susDominant", 1, ["basics:dominantResolution"], []),
+  node("gospel.firstInversionTonic", 1, [], []),
+  node("gospel.walkUp", 2, ["functional.secondaryDominant"], ["gospel.firstInversionTonic"]),
+  node("modal.susTwoFive", 2, ["gospel.susDominant", "basics:twoFiveOne"]),
+  node("harris.sixDiminished", 2, ["basics:dim7"], ["basics:sevenths"]),
 ];
 
 const BY_ID = new Map(CONCEPTS.map((c) => [c.id, c]));

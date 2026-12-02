@@ -51,6 +51,8 @@ describe("Someday My Prince Will Come, bars 1–8 (blueprint simulation)", () =>
     expect(l2).toEqual([
       [2, "functional.secondaryTwoFive"],
       [8, "dominant.tritoneSub"],
+      // the research pack's 6–dim alternation fills the empty phrase after bar 8 (it carries a rank bias, so it never beats a core rule)
+      [9, "harris.sixDiminished"],
     ]);
     const l3 = buildPathway(accepted, 3).map((m) => [m.span.from.bar, m.ruleId]);
     expect(l3).toEqual([
@@ -58,6 +60,7 @@ describe("Someday My Prince Will Come, bars 1–8 (blueprint simulation)", () =>
       [3, "chromatic.commonToneDiminished"],
       [6, "dominant.tritoneSub"],
       [8, "gospel.halfStepTurnaround"],
+      [9, "harris.sixDiminished"],
     ]);
   });
 

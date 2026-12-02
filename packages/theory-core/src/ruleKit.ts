@@ -1,7 +1,7 @@
 /** Shared types and helpers for reharm rules. */
 import { chordTones, symbol, type ChordTone } from "./chords";
 import { parseNote, prettyNote as pn, prettySymbol, simplifyNote, transpose } from "./pitch";
-import type { ChordEvent, MoveCategory, MoveText, Quality, RulePedagogy, Tune, VoiceMotion } from "./types";
+import type { ChordEvent, MoveCategory, MoveText, Provenance, Quality, RulePedagogy, Tune, VoiceMotion } from "./types";
 import { nearestMotion } from "./voiceLeading";
 
 export type NewChord = Omit<ChordEvent, "id" | "at">;
@@ -16,6 +16,22 @@ export interface RuleContext {
   afterNext?: ChordEvent;
 }
 
+/**
+ * A melody rule a move declares about one of its chords: notes (measured in semitones above
+ * `root`) it can't sit under. A hit becomes an `avoid` check, so the move is rejected with a
+ * reason through the engine's one filter (visible in the trace), never silently skipped.
+ * Give `avoid` (a deny list) or `only` (an allow list: every other note is out).
+ */
+export interface MelodyGate {
+  /** Index into the proposal's `chords`. */
+  chord: number;
+  root: string;
+  avoid?: readonly number[];
+  only?: readonly number[];
+  /** Completes "<note> …": why the note can't be there. */
+  reason: string;
+}
+
 export interface Proposal {
   /** How many consecutive chords (from ctx.index) the move replaces. Default 1. */
   replaceCount?: number;
@@ -27,6 +43,10 @@ export interface Proposal {
   voicingHint?: { lh: string[]; rh: string[] };
   voicingHints?: Array<{ lh: string[]; rh: string[] }>;
   voiceLeading?: VoiceMotion[];
+  /** Melody breakers beyond the generic avoid-note check (see `MelodyGate`). */
+  melodyGates?: MelodyGate[];
+  /** This proposal's source quality; overrides the rule's own `provenance` (a rule's variants can differ). */
+  provenance?: Provenance;
   facts: Record<string, unknown>;
   /**
    * The move's words, for a rule WITHOUT a lesson. A rule with one (`learn/lessons/rules.ts`, fed
@@ -40,6 +60,8 @@ export interface Rule {
   id: string;
   name: string;
   pedagogy?: RulePedagogy;
+  /** The weakest evidence among the rule's variants; each proposal may set its own. */
+  provenance?: Provenance;
   propose(ctx: RuleContext): Proposal | null;
 }
 

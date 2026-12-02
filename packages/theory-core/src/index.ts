@@ -10,6 +10,7 @@ export * from "./hiddenLine";
 export * from "./scales";
 export * from "./rules";
 export * from "./rulesAdvanced";
+export * from "./rulesResearch";
 export * from "./ruleset";
 export { dimTones, distribute, planeMotion, risingTone, splitBeats } from "./ruleKit";
 export * from "./engine";

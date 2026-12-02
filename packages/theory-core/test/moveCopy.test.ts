@@ -106,7 +106,7 @@ describe("one name per chord, every rule (5f)", () => {
       ...[...BUNDLED_TUNES, someday].flatMap((t) => KEYS.flatMap((k) => generateMoves(transposeTune(t, k)).accepted.map((m) => ({ where: `${t.id} in ${k}`, m })))),
       ...RULES.flatMap((r) => KEYS.map((k) => ({ where: `canonical in ${k}`, m: canonicalMove(r.id, k)! }))),
     ];
-    expect(new Set(moves.map(({ m }) => m.ruleId)).size).toBe(17);
+    expect(new Set(moves.map(({ m }) => m.ruleId)).size).toBe(22);
     const misses = new Set<string>();
     for (const { where, m } of moves) {
       const chart = new Set([...m.original, ...m.chords].map(nameOf));

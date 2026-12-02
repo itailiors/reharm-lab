@@ -349,3 +349,78 @@ export interface OneNoteOnTopLearn {
   /** Its degree in the target, or null when the target doesn't contain it. */
   landing: string | null;
 }
+
+// ── the research pack (gospel and Barry Harris) ──
+
+export interface SusDominantLearn {
+  original: string;
+  /** The sus chord as charted: "F/G". */
+  sus: string;
+  target: string;
+  root: string;
+  targetRoot: string;
+  /** The IV/V triad: the major triad on the root's ♭7, over the root in the bass. */
+  triad: [string, string, string];
+  /** The sus 4th, and the 3rd it stands in for. */
+  fourth: string;
+  third: string;
+  /** The 4th holds as the target's root; the ♭7 falls to the target's 3rd. */
+  hold: VoiceMotion;
+  fall: VoiceMotion;
+}
+
+export interface SusTwoFiveLearn {
+  ii: string;
+  V: string;
+  sus: string;
+  target: string;
+  iiRoot: string;
+  VRoot: string;
+  targetRoot: string;
+  /** The ii's 3rd, 5th and 7th: the notes the one chord carries. */
+  iiGrip: [string, string, string];
+  /** The V's 3rd, which never sounds. */
+  third: string;
+  /** The ii's 7th holds as the target's root; its 3rd falls to the target's 3rd. */
+  hold: VoiceMotion;
+  fall: VoiceMotion;
+}
+
+export interface FirstInversionTonicLearn {
+  chord: string;
+  inversion: string;
+  root: string;
+  third: string;
+  /** The IV comes right after the tonic ("next") or right before it ("prev"). */
+  neighbour: "next" | "prev";
+  /** The bass between the tonic's 3rd and the IV's root, in the direction it travels. */
+  step: VoiceMotion;
+  /** The melody sits on the new bass note. */
+  doublesBass: boolean;
+}
+
+export interface GospelWalkUpLearn {
+  chord: string;
+  ii: string;
+  dominant: string;
+  target: string;
+  root: string;
+  second: string;
+  third: string;
+  fourth: string;
+  /** The dominant's ♭7, and its fall to the IV's 3rd. */
+  seventh: string;
+  fall: VoiceMotion;
+}
+
+export interface SixDiminishedLearn {
+  chord: string;
+  six: string;
+  dim: string;
+  root: string;
+  dimRoot: string;
+  minor: boolean;
+  /** The 6th chord's four scale tones, then the diminished chord's four. */
+  sixTones: [string, string, string, string];
+  dimTones: [string, string, string, string];
+}

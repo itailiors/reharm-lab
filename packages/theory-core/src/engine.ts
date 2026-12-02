@@ -2,7 +2,7 @@ import { chordTones, guideTones, symbol } from "./chords";
 // barrel-free on purpose: `learn/index` reaches the ruleset through the concept graph (a cycle)
 import { lessonForMove } from "./learn/ruleLesson";
 import { classifyNote } from "./melody";
-import { pitchClass } from "./pitch";
+import { chroma, mod, pitchClass, prettyNote } from "./pitch";
 import type { Proposal, Rule } from "./ruleKit";
 import { RULES } from "./ruleset";
 import { absBeat, eventSpan, melodyIn, posFromAbs, sortedHarmony } from "./time";
@@ -92,13 +92,23 @@ function buildMove(tune: Tune, rule: Rule, priority: number, p: Proposal, chords
 
   const melody: MelodyCheck[] = [];
   let heardMelody = false;
-  for (const c of newChords) {
+  newChords.forEach((c, k) => {
     const [s, e] = eventSpan(c, bpb);
+    const gates = (p.melodyGates ?? []).filter((g) => g.chord === k);
     for (const n of melodyIn(tune, s, e)) {
       heardMelody = true;
-      melody.push({ chordId: c.id, chordSymbol: symbol(c), note: pitchClass(n.pitch), ...classifyNote(c, n.pitch) });
+      let check: MelodyCheck = { chordId: c.id, chordSymbol: symbol(c), note: pitchClass(n.pitch), ...classifyNote(c, n.pitch) };
+      // the rule's own breakers go through the same filter: a hit is an avoid note with a reason
+      for (const g of gates) {
+        const semis = mod(chroma(pitchClass(n.pitch)) - chroma(g.root), 12);
+        if (g.avoid?.includes(semis) || (g.only && !g.only.includes(semis))) {
+          check = { ...check, verdict: "avoid", reason: `${prettyNote(check.note)} ${g.reason}` };
+          break;
+        }
+      }
+      melody.push(check);
     }
-  }
+  });
 
   const after = chords[i + count];
   const last = newChords[newChords.length - 1];
@@ -108,6 +118,7 @@ function buildMove(tune: Tune, rule: Rule, priority: number, p: Proposal, chords
   return {
     id,
     ruleId: rule.id,
+    ...(p.provenance ?? rule.provenance ? { provenance: p.provenance ?? rule.provenance } : {}),
     priority,
     title: p.title,
     category: p.category,
