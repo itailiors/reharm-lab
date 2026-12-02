@@ -3,20 +3,15 @@ import {
   chordAtBeat,
   chroma,
   evaluateLineNote,
-  isOnBeat,
-  isPassingTone,
   GHOST_PERSONALITIES,
   guideTones,
   melodyIn,
   pitchClass,
-  prettyNote,
   prettySymbol,
   symbol,
   transformMotif,
   type ChordEvent,
-  type GhostNote,
   type GhostPersonality,
-  type LineNoteEval,
   type TradeSpan,
   type Tune,
 } from "@reharm/theory-core";
@@ -35,6 +30,24 @@ import { GlossaryChip } from "../learn/GlossaryChip";
 import { VolumeMixer } from "../VolumeMixer";
 import { PenKeyboard } from "./PenKeyboard";
 import { saveImprovRun } from "../../library/practice";
+import { drawHeatTape } from "./drawHeatTape";
+import {
+  callPhrase,
+  capHeld,
+  closeNote,
+  endNote,
+  explain,
+  explainGhost,
+  ghostTimings,
+  KEEP_PASSES,
+  phraseIndex,
+  startNote,
+  summarise,
+  tradeSpanBars,
+  type CallNote,
+  type HeatNote,
+  type StoredGhostNote,
+} from "./heatTape";
 
 /** Legend words that are glossary terms: chipped (spec §D, Practice). */
 const LEGEND_TERM: Partial<Record<(typeof VERDICTS)[number], string>> = { avoid: "avoid note", tension: "tensions" };
@@ -67,30 +80,12 @@ interface Props {
 /** Passes shorter than this aren't worth a history entry (a stray note or two). */
 const MIN_NOTES_TO_SAVE = 4;
 
-interface HeatNote {
-  id: number;
-  midi: number;
-  start: number;
-  end: number | null;
-  pass: number;
-  chordSymbol: string;
-  ev: LineNoteEval;
-  /** A short off-beat avoid note: a passing tone, not a mistake. Set when the note ends (`closeNote`). */
-  passing: boolean;
-  /** Started within a quarter beat of a chord change, on a guide tone of the new chord. */
-  landing: boolean;
-}
-
-/** End a held note at `end`; only now can it be judged a passing tone. Every way a note closes goes through here. */
-const closeNote = (n: HeatNote, end: number): HeatNote => ({ ...n, end, passing: isPassingTone(n.ev, n.start, end) });
-
 /** Tape width in viewBox units; a phone gets a narrower tape (4-bar pages) so the notes keep their height. */
 const TAPE_W = 1000;
 const PHONE_TAPE_W = 520;
 const H_DEFAULT = 250;
 const LOW = 48;
 const HIGH = 96;
-const KEEP_PASSES = 3;
 /** Loops up to this many bars show whole; longer ones show one PAGE at a time. */
 const WHOLE_MAX = 12;
 /** Bars per page (two 4-bar phrases), aligned to bar 1 like Practice Mode's lead sheet. */
@@ -105,42 +100,9 @@ const markX = (x1: number, x2: number) => x1 + Math.min(5, Math.max(0, x2 - x1) 
 
 /**
  * Improv heatmap: solo over the backing loop and every note lands on a "loop tape",
- * coloured by what it is over the chord that was sounding.
+ * coloured by what it is over the chord that was sounding. The note logic is `heatTape.ts`,
+ * the sketching `drawHeatTape.ts`; this component owns the state, the note bus and the playhead.
  */
-/** The heatmap's numbers for a set of notes: shown under the tape, and saved per pass. */
-function summarise(notes: HeatNote[]) {
-  const total = notes.length || 1;
-  const count = (v: LineNoteEval["verdict"]) => notes.filter((n) => n.ev.verdict === v).length;
-  const pct = (v: LineNoteEval["verdict"]) => Math.round((count(v) / total) * 100);
-  const strong = notes.filter((n) => isOnBeat(n.start));
-  const strongCT = strong.filter((n) => n.ev.verdict === "chord-tone").length;
-  return {
-    n: notes.length,
-    pct,
-    strong: strong.length ? Math.round((strongCT / strong.length) * 100) : null,
-    landings: notes.filter((n) => n.landing).length,
-    realAvoid: notes.filter((n) => n.ev.verdict === "avoid" && !n.passing && n.end !== null).length,
-  };
-}
-
-interface StoredGhostNote extends GhostNote {
-  id: number;
-  pass: number;
-  personality: GhostPersonality;
-  /** Optional link from the end of the user's call motif to the first note of the Ghost response. */
-  callFrom?: { beat: number; midi: number };
-}
-
-/** Why a note got its colour, in one line: "E = 3 over C7 · chord tone · guide-tone landing". */
-function explain(n: HeatNote) {
-  return `${prettyNote(n.ev.name)} = ${prettyNote(n.ev.role)} over ${prettySymbol(n.chordSymbol)} · ${VERDICT_MARK[n.ev.verdict].label}${n.passing ? " (passing)" : ""}${n.ev.scale ? ` · scale: ${n.ev.scale}` : ""}${n.landing ? " · guide-tone landing" : ""}`;
-}
-
-function explainGhost(n: StoredGhostNote) {
-  const meta = GHOST_PERSONALITIES.find((p) => p.id === n.personality);
-  return `👻 ${meta?.label ?? "Ghost Master"}${meta?.master ? ` (in the style of ${meta.master})` : ""}: ${prettyNote(n.ev.name)} = ${prettyNote(n.ev.role)} over ${prettySymbol(n.chordSymbol)} · ${n.tag}`;
-}
-
 export function ImprovHeatmap({
   tune,
   chords,
@@ -230,20 +192,10 @@ export function ImprovHeatmap({
   const open = useRef(new Map<number, number>()); // midi -> note id
 
   /** Effective trade span in bars, clamped so even a short 2-bar loop splits into 1 bar Call + 1 bar Response. */
-  const effTradeBars = tradeBars > 0 ? Math.max(1, Math.min(tradeBars, Math.floor(loopBars / 2) || 1)) : 0;
-  /**
-   * Continuous phrase index across chorus boundaries: `absoluteBeat = totalLoops * span + (beat - loopStart)`.
-   * On a 12-bar blues (3 × 4-bar phrases), Chorus 1 is User(0), Ghost(1), User(2), and Chorus 2
-   * automatically begins at phraseIdx 3 (Ghost), preventing the user from playing 8 bars in a row.
-   */
+  const effTradeBars = tradeSpanBars(tradeBars, loopBars);
+  /** Whether `beat` is in one of the Ghost's phrases (`phraseIndex` counts across choruses). */
   const isGhostBeat = useCallback(
-    (beat: number, chorusIdx = loopCount) => {
-      if (effTradeBars <= 0) return false;
-      const phraseBeats = effTradeBars * bpb;
-      const absoluteBeat = chorusIdx * span + Math.max(0, beat - loopStart);
-      const phraseIdx = Math.floor(absoluteBeat / phraseBeats);
-      return phraseIdx % 2 === 1;
-    },
+    (beat: number, chorusIdx = loopCount) => effTradeBars > 0 && phraseIndex(chorusIdx, span, beat, loopStart, effTradeBars * bpb) % 2 === 1,
     [effTradeBars, bpb, span, loopStart, loopCount],
   );
   const tradeCtxRef = useRef({ effTradeBars, ghostPersonality, ghostInstrument, tune, chords, bpb, loopStart, loopEnd, span, tempo });
@@ -332,10 +284,7 @@ export function ImprovHeatmap({
       const stopBeat = headBeatRef.current ?? (lastBeat.current >= 0 ? lastBeat.current : null);
       if (open.current.size > 0 || notesRef.current.some((n) => n.end === null)) {
         open.current.clear();
-        const capped = notesRef.current.map((n) => {
-          if (n.end !== null) return n;
-          return closeNote(n, stopBeat !== null && stopBeat > n.start ? stopBeat : Math.min(loopEnd, n.start + 0.25));
-        });
+        const capped = capHeld(notesRef.current, stopBeat, loopEnd);
         notesRef.current = capped;
         setNotes(capped);
       }
@@ -373,9 +322,7 @@ export function ImprovHeatmap({
           // Preserve the user's final call phrase of the outgoing chorus in case Chorus N+1 opens with a Ghost response
           if (tc.effTradeBars > 0) {
             const tailStart = Math.max(tc.loopStart, tc.loopEnd - phraseBeats);
-            const tailNotes = notesRef.current
-              .filter((n) => n.pass === pass.current && n.start < tc.loopEnd && (n.end ?? tc.loopEnd) > tailStart)
-              .map((n) => ({ midi: n.midi, start: n.start, end: n.end ?? tc.loopEnd }));
+            const tailNotes = callPhrase(notesRef.current, pass.current, tailStart, tc.loopEnd);
             prevChorusCall.current = { notes: tailNotes, callStartBeat: tailStart, callEndBeat: tc.loopEnd };
           }
 
@@ -401,8 +348,7 @@ export function ImprovHeatmap({
         // ── Trading 2s / 4s: continuous phraseIdx across chorus boundaries ──
         if (tc.effTradeBars > 0) {
           const localOffset = Math.max(0, b - tc.loopStart);
-          const absoluteBeat = totalLoops.current * tc.span + localOffset;
-          const continuousPhraseIdx = Math.floor(absoluteBeat / phraseBeats);
+          const continuousPhraseIdx = phraseIndex(totalLoops.current, tc.span, b, tc.loopStart, phraseBeats);
           if (continuousPhraseIdx % 2 === 1) {
             const pKey = `${totalLoops.current}:${continuousPhraseIdx}`;
             if (lastGhostPhraseKey.current !== pKey) {
@@ -422,7 +368,7 @@ export function ImprovHeatmap({
               // If the Ghost opens at the top of a new chorus (localPhraseIdx === 0), answer the previous chorus's final call phrase
               let callStartBeat = tc.loopStart + (localPhraseIdx - 1) * phraseBeats;
               let callEndBeat = respStartBeat;
-              let callNotes: { midi: number; start: number; end: number }[];
+              let callNotes: CallNote[];
               if (localPhraseIdx === 0 && prevChorusCall.current) {
                 callStartBeat = prevChorusCall.current.callStartBeat;
                 callEndBeat = prevChorusCall.current.callEndBeat;
@@ -430,9 +376,7 @@ export function ImprovHeatmap({
               } else {
                 callStartBeat = Math.max(tc.loopStart, respStartBeat - phraseBeats);
                 callEndBeat = respStartBeat;
-                callNotes = notesRef.current
-                  .filter((n) => n.pass === pass.current && n.start < callEndBeat && (n.end ?? callEndBeat) > callStartBeat)
-                  .map((n) => ({ midi: n.midi, start: n.start, end: n.end ?? callEndBeat }));
+                callNotes = callPhrase(notesRef.current, pass.current, callStartBeat, callEndBeat);
               }
 
               const resp = transformMotif({
@@ -466,14 +410,9 @@ export function ImprovHeatmap({
 
               // Schedule Ghost Master audio playback (Saxophone MonoSynth or Piano Sampler) in time with the trio
               clearGhostTimers();
-              const spb = 60 / Math.max(40, tc.tempo);
               const useSax = tc.ghostInstrument === "sax";
-              for (let idx = 0; idx < stamped.length; idx++) {
+              ghostTimings(stamped, b, tc.tempo).forEach(({ delayMs, durSec }, idx) => {
                 const gn = stamped[idx];
-                const nextGn = stamped[idx + 1];
-                const delaySec = Math.max(0, (gn.start - b) * spb);
-                const maxBeforeNextSec = nextGn ? Math.max(0.05, (nextGn.start - gn.start) * spb * 0.76) : Infinity;
-                const durSec = Math.min(maxBeforeNextSec, Math.max(0.06, (gn.end - gn.start) * spb * 0.82));
                 const timerId = setTimeout(() => {
                   if (useSax) {
                     player.resume();
@@ -481,9 +420,9 @@ export function ImprovHeatmap({
                   } else {
                     void player.playNotes(gn.voicing, durSec, 0, gn.vel);
                   }
-                }, Math.round(delaySec * 1000));
+                }, delayMs);
                 ghostTimers.current.push(timerId);
-              }
+              });
             }
           }
         }
@@ -534,26 +473,17 @@ export function ImprovHeatmap({
       const landing = !!change && guideTones(change.chord).some((g) => chroma(g.note) === m.note % 12);
       const id = nextId.current++;
       open.current.set(m.note, id);
+      const note: HeatNote = { id, midi: m.note, start: beat, end: null, pass: pass.current, chordSymbol: symbol(at.chord), ev, passing: false, landing };
       setNotes((ns) => {
-        // Close any previously unclosed note on the same MIDI pitch before starting the new one
-        const closedPrev = ns.map((n) =>
-          n.midi === m.note && n.end === null ? closeNote(n, Math.max(n.start + 0.08, beat)) : n,
-        );
-        const next = [
-          ...closedPrev,
-          { id, midi: m.note, start: beat, end: null, pass: pass.current, chordSymbol: symbol(at.chord), ev, passing: false, landing },
-        ].filter((n) => n.pass > pass.current - KEEP_PASSES);
+        const next = startNote(ns, note, beat);
         notesRef.current = next;
         return next;
       });
     } else {
       open.current.delete(m.note);
       setNotes((ns) => {
-        if (!ns.some((n) => n.midi === m.note && n.end === null)) return ns;
-        const next = ns.map((n) => {
-          if (n.midi !== m.note || n.end !== null) return n;
-          return closeNote(n, beat === null || beat < n.start ? Math.min(loopEnd, n.start + 0.25) : Math.max(n.start + 0.08, beat));
-        });
+        const next = endNote(ns, m.note, beat, loopEnd);
+        if (next === ns) return ns;
         notesRef.current = next;
         return next;
       });
@@ -571,104 +501,8 @@ export function ImprovHeatmap({
   const doneGhost = ghostNotes.filter((n) => n.pass > pass.current - KEEP_PASSES && inWin(n.start, n.end));
   useRough(
     g,
-    (rc, add, memo) => {
-      for (const n of done) {
-        const age = pass.current - n.pass;
-        const fillStyle = n.passing ? "hachure" : age === 0 ? "solid" : "hachure";
-        const key = `${n.id}:${n.end}:${fillStyle}:${winStart}:${winEnd}:${top}:${W}:${H}`;
-        const node = memo(key, () => {
-          const x1 = x(n.start);
-          const w = Math.max(7, x(n.end!) - x1);
-          const color = VERDICT_COLOR[n.ev.verdict];
-          return rc.rectangle(x1, y(n.midi) - 5, w, 10, {
-            seed: seedOf("n" + n.id),
-            fill: color,
-            fillStyle,
-            hachureGap: 2.5,
-            stroke: n.landing ? ink.deep : color,
-            strokeWidth: n.landing ? 1.8 : 1,
-            roughness: 1.1,
-          });
-        });
-        node.setAttribute("opacity", String(age === 0 ? 1 : age === 1 ? 0.45 : 0.2));
-        add(node);
-      }
-
-      // ── Ghost Master answer notes (Sage / Mustard wash + motif connector arc) ──
-      for (const gn of doneGhost) {
-        const age = pass.current - gn.pass;
-        const opacity = String(age === 0 ? 0.95 : age === 1 ? 0.45 : 0.2);
-
-        // If this is the first note of the Ghost Master's response, sketch a curved arrow from the user's call
-        if (gn.callFrom && gn.callFrom.beat >= winStart && gn.start <= winEnd) {
-          const arcKey = `arc:${gn.id}:${winStart}:${winEnd}:${top}:${W}:${H}`;
-          const arcNode = memo(arcKey, () => {
-            const x1 = x(gn.callFrom!.beat);
-            const y1 = y(gn.callFrom!.midi);
-            const x2 = x(gn.start);
-            const y2 = y(gn.midi);
-            const mx = (x1 + x2) / 2;
-            const my = Math.max(top + 4, Math.min(y1, y2) - 18);
-            return rc.curve(
-              [
-                [x1, y1],
-                [mx, my],
-                [x2, y2],
-              ],
-              {
-                seed: seedOf("arc" + gn.id),
-                stroke: wash.sage,
-                strokeWidth: 1.5,
-                roughness: 1.2,
-              },
-            );
-          });
-          arcNode.setAttribute("opacity", opacity);
-          add(arcNode);
-        }
-
-        // For Block-Chord Harmonizer, draw the lower harmonized voices in soft sage underneath the melody
-        if (gn.voicing.length > 1) {
-          for (const vMidi of gn.voicing.slice(0, -1)) {
-            if (vMidi < LOW || vMidi > HIGH) continue;
-            const vKey = `gv:${gn.id}:${vMidi}:${winStart}:${winEnd}:${top}:${W}:${H}`;
-            const vNode = memo(vKey, () => {
-              const x1 = x(gn.start);
-              const w = Math.max(7, x(gn.end) - x1);
-              return rc.rectangle(x1, y(vMidi) - 3.5, w, 7, {
-                seed: seedOf(`gv${gn.id}:${vMidi}`),
-                fill: wash.sage,
-                fillStyle: "hachure",
-                hachureGap: 3.5,
-                stroke: wash.sage,
-                strokeWidth: 0.9,
-                roughness: 0.9,
-              });
-            });
-            vNode.setAttribute("opacity", String(age === 0 ? 0.55 : 0.22));
-            add(vNode);
-          }
-        }
-
-        const gFill = gn.enclosure ? wash.mustard : wash.sage;
-        const gKey = `gn:${gn.id}:${gn.end}:${winStart}:${winEnd}:${top}:${W}:${H}`;
-        const gNode = memo(gKey, () => {
-          const x1 = x(gn.start);
-          const w = Math.max(8, x(gn.end) - x1);
-          return rc.rectangle(x1, y(gn.midi) - 5.5, w, 11, {
-            seed: seedOf("gn" + gn.id),
-            fill: gFill,
-            fillStyle: gn.enclosure ? "cross-hatch" : "solid",
-            hachureGap: 2.5,
-            stroke: ink.deep,
-            strokeWidth: gn.landing ? 2 : 1.4,
-            roughness: 1.2,
-          });
-        });
-        gNode.setAttribute("opacity", opacity);
-        add(gNode);
-      }
-    },
+    (rc, add, memo) =>
+      drawHeatTape(rc, add, memo, { done, doneGhost, pass: pass.current, frame: { x, y, low: LOW, high: HIGH, winStart, winEnd, top, W, H } }),
     [
       done.map((n) => `${n.id}:${n.end}:${n.passing}`).join(","),
       doneGhost.map((n) => `${n.id}:${n.end}`).join(","),
