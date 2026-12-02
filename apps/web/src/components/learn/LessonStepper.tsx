@@ -1,12 +1,12 @@
-import { chroma, learnName, mod, prettyNote, readable, type Lesson, type LessonStep } from "@reharm/theory-core";
-import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent as RKeyboardEvent, type ReactNode } from "react";
+import { chroma, learnName, type Lesson } from "@reharm/theory-core";
+import { useEffect, useId, useMemo, useReducer, useRef, useState, type KeyboardEvent as RKeyboardEvent, type ReactNode } from "react";
 import { SketchBox } from "../../design/rough";
 import { seedOf, wash } from "../../design/tokens";
 import { useNarrow, useTouchFirst } from "../../device/media";
 import { markLessonSeen, updateLessonFlag } from "../../learn/lessonFlags";
 import { QWERTY_LABELS, useQwerty } from "../../midi/qwerty";
 import { countLearning } from "../../usage/panelOpens";
-import { PenKeyboard, type PenMark } from "../practice/PenKeyboard";
+import { PenKeyboard } from "../practice/PenKeyboard";
 import { COACH_LEARN_SHORTCUTS, ShortcutsHelp } from "../Shortcuts";
 import { lessonChips } from "./chipText";
 import { CHIP_AVOID, OpenLessonContext } from "./GlossaryChip";
@@ -14,8 +14,10 @@ import { GlossText } from "./GlossText";
 import { KeyCentreMap } from "./KeyCentreMap";
 import { placeHighlights, playStep, stepAudioGen, stopStepAudio, type LessonAudioContext } from "./lessonAudio";
 import { askIsOpen, pressKey } from "./stepperInput";
-import { inRange, inSentence, keyEventOf, keyRange, lettersFor, stepperKey, type StepperAction, type StepperKeyEvent } from "./stepperKeys";
-import { notLine, useTapAnswer } from "./useTapAnswer";
+import { inSentence, keyEventOf, keyRange, lettersFor, stepperKey, type StepperAction, type StepperKeyEvent } from "./stepperKeys";
+import { canGo, initialStepper, stepperReducer, type Reveal } from "./stepperMachine";
+import { answerName, keyMarks, listOf, wrongLine } from "./stepperMarks";
+import { useTapAnswer } from "./useTapAnswer";
 
 /*
  * GRADER ISOLATION (CLAUDE.md §0, PLAN safety rule 3). This folder never imports a drill, the
@@ -167,61 +169,10 @@ function Depth(props: LessonStepperProps) {
   );
 }
 
-type Reveal = "answered" | "shown";
 const PULSE_MS = 1200;
 /** The widest one-range-per-lesson keyboard, in semitones: about an octave and a half on a phone, two and a half octaves wide. */
 const MAX_SPAN_NARROW = 20;
 const MAX_SPAN_WIDE = 31;
-const listOf = (xs: string[]) => (xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`);
-/** An answer key as the lesson text prints it: answers stay engine-spelled for matching, but B♭♭ reads A. */
-const answerName =(n: string) => prettyNote(readable(n));
-
-/**
- * A wrong key, with a reason when the step itself names that note: "Not F, the 7th: close, not this
- * one." A plausible miss (a real chord tone, just not the asked one) then reads as close, not as the
- * app being wrong (P6 beginner review). Otherwise plain "Not F". Pure.
- */
-function wrongLine(step: LessonStep, pc: number): string {
-  const placed = placeHighlights(step.highlight);
-  const i = placed.findIndex((m) => mod(m, 12) === pc);
-  // a two-line label is chord over role ("ii\n7th"): "the ii 7th"
-  const lines = i >= 0 ? step.highlight[i].label.split("\n") : [""];
-  const label = lines[lines.length - 1];
-  // only a chord role ("7th", "♭9", "root") says why; a note name or "new"/"home" would just repeat the key
-  const role = /^(?:[♭♯]?\d+(?:st|nd|rd|th)?|root)$/.test(label);
-  return role ? `${notLine(pc)}, the ${lines.length > 1 ? `${lines[0]} ` : ""}${label}: close, not this one.` : notLine(pc);
-}
-
-/** The marks a step puts on the keyboard. Pure. */
-function keyMarks(step: LessonStep, low: number, high: number, askOpen: boolean, hits: number[], wrong: number | null) {
-  const placed = placeHighlights(step.highlight);
-  const labelOf = new Map<number, string>(step.highlight.map((h, i) => [mod(placed[i], 12), h.label]));
-  const fit = (m: number) => inRange(mod(m, 12), low, high);
-  let lit: PenMark[];
-  if (!askOpen) {
-    lit = placed.flatMap((m, i) => {
-      const at = m >= low && m <= high ? m : fit(m);
-      return at === null ? [] : [{ midi: at, label: step.highlight[i].label }];
-    });
-  } else {
-    const answer = step.ask!.answer;
-    lit = hits.flatMap((pc) => {
-      const at = placed.find((m) => mod(m, 12) === pc) ?? inRange(pc, low, high);
-      if (at === null || at === undefined) return [];
-      const spelled = answer.find((n) => chroma(n) === pc);
-      return [{ midi: at, label: labelOf.get(pc) ?? (spelled ? answerName(spelled) : "") }];
-    });
-    // the chord the prompt starts from stays on the keys (P6 beginner nice 9); a found answer key keeps its own mark
-    const context = step.ask!.context ?? [];
-    const placedContext = placeHighlights(context);
-    for (const [i, m] of placedContext.entries()) {
-      const at = m >= low && m <= high ? m : fit(m);
-      if (at !== null && !lit.some((l) => l.midi % 12 === at % 12)) lit.push({ midi: at, label: context[i].label });
-    }
-  }
-  const ghost = askOpen && wrong !== null ? inRange(wrong, low, high) : null;
-  return { lit, ghost };
-}
 
 function Stepper({
   lesson,
@@ -240,11 +191,8 @@ function Stepper({
 }: LessonStepperProps) {
   const steps = lesson.steps;
   const last = steps.length - 1;
-  const [at, setAt] = useState(0);
-  const [furthest, setFurthest] = useState(0);
-  const [revealed, setRevealed] = useState<Record<number, Reveal>>({});
-  const [pulsed, setPulsed] = useState(false);
-  const [status, setStatus] = useState("");
+  // the step machine (stepperMachine.ts): what's open, revealed, pulsing and said
+  const [{ at, furthest, revealed, pulsed, status, lastWrong }, dispatch] = useReducer(stepperReducer, initialStepper);
   const [help, setHelp] = useState(false);
   const narrow = useNarrow();
   const touchFirst = useTouchFirst();
@@ -320,32 +268,23 @@ function Stepper({
   }, [at, revealed]);
 
   const reveal = (how: Reveal) => {
-    setRevealed((r) => (r[at] ? r : { ...r, [at]: how }));
-    setPulsed(false);
-    // a wrong key's "Not G" is over once the answer is out: the status says the answer instead
-    if (step.ask) setStatus(how === "answered" ? `✓ ${listOf(step.ask.answer.map(answerName))}` : `The answer: ${listOf(step.ask.answer.map(answerName))}`);
+    dispatch({ type: "reveal", how, step });
     // the Show me button goes away with the ask: keep focus on the step
     focusAfter.current = true;
   };
 
   const tap = useTapAnswer(step.ask?.answer, askOpen, () => reveal("answered"), at);
   // the ghost key fades after a moment; the red-pen line (with its reason) stays until the next key or step
-  const [lastWrong, setLastWrong] = useState<number | null>(null);
   useEffect(() => {
     if (tap.wrong === null) return;
-    setLastWrong(tap.wrong);
-    setStatus(wrongLine(step, tap.wrong));
+    dispatch({ type: "wrong", pc: tap.wrong, step });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tap.wrong]);
-  useEffect(() => setLastWrong(null), [tap.hits.length]);
+  useEffect(() => dispatch({ type: "hit" }), [tap.hits.length]);
 
   const go = (i: number) => {
-    if (i < 0 || i > last || i === at) return;
-    setLastWrong(null);
-    setAt(i);
-    setFurthest((f) => Math.max(f, i));
-    setPulsed(false);
-    setStatus("");
+    if (!canGo(at, i, last)) return;
+    dispatch({ type: "go", to: i, last });
     focusAfter.current = true;
   };
   const finish = () => {
@@ -362,7 +301,7 @@ function Stepper({
   const hear = () => playStep(step, audio);
   const focusShowMe = () => {
     showMe.current?.focus();
-    setPulsed(true);
+    dispatch({ type: "pulse" });
     if (pulseTimer.current) clearTimeout(pulseTimer.current);
     pulseTimer.current = setTimeout(() => showMe.current?.classList.remove("animate-pulse"), PULSE_MS);
     showMe.current?.classList.add("animate-pulse");
