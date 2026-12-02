@@ -8,7 +8,6 @@ import {
   stepChord,
   type ChordCursor,
   chroma,
-  transposeTune,
   densityLabel,
   formBars,
   generateMoves,
@@ -22,13 +21,9 @@ import {
   sortedHarmony,
   symbol,
   type ReharmMove,
-  type Tune,
 } from "@reharm/theory-core";
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { flushSync } from "react-dom";
 import { prefetchAudio } from "./audio/player";
-import { fetchTune, LibraryError } from "./library/api";
-import { checkApi, onceOnline } from "./library/apiStatus";
 import { OfflineBanner } from "./components/OfflineBanner";
 import { toast, Toaster } from "./components/Toaster";
 import { DEMO } from "./demo";
@@ -36,8 +31,7 @@ import { pen } from "./design/tokens";
 import { usePlayback } from "./audio/usePlayback";
 import { ImprovCard } from "./components/ImprovCard";
 import { TransportBar } from "./components/TransportBar";
-import { APP_MODES, ModeSwitch, type AppMode } from "./components/ModeSwitch";
-import { lazyWithPreload } from "./lazy";
+import { ModeSwitch } from "./components/ModeSwitch";
 import { whenSettled } from "./settled";
 import { PanelBoundary } from "./components/PanelBoundary";
 import type { PractiseRequest } from "./components/progress/PracticeDashboard";
@@ -66,7 +60,6 @@ import { Reveal, useRevealState } from "./components/Reveal";
 import { countOpen } from "./usage/panelOpens";
 import { SideRail } from "./components/SideRail";
 import { prefersReducedMotion, useNarrow, useTouchFirst } from "./device/media";
-import { readItem, writeItem } from "./storage";
 import { FOLD_BARS, foldable, forcedOpen, lastShownBar } from "./leadSheetFold";
 import { useWakeLock } from "./device/wakeLock";
 import { SketchBox, SketchFilters, SketchRule } from "./design/rough";
@@ -79,18 +72,18 @@ import { Kbd, ShortcutsHelp, STUDY_SHORTCUTS } from "./components/Shortcuts";
 import { useStudyKeys } from "./studyKeys";
 import { useQwerty } from "./midi/qwerty";
 
-// Split out of the main bundle: each is only needed after a click (or on a return visit
-// straight into Practice Mode), and all three are prefetched once the page is idle.
-const LibraryDrawer = lazyWithPreload(() => import("./components/library/LibraryDrawer").then((m) => m.LibraryDrawer));
-const CoachPage = lazyWithPreload(() => import("./components/coach/CoachPage").then((m) => m.CoachPage));
-const ChangesPage = lazyWithPreload(() => import("./components/changes/ChangesPage").then((m) => m.ChangesPage));
-const VoicingsPage = lazyWithPreload(() => import("./components/voicings/VoicingsPage").then((m) => m.VoicingsPage));
-// The X-ray (and, inside it, the Proof tab's fast-check worker) only loads when opened.
-const PracticeDashboard = lazyWithPreload(() => import("./components/progress/PracticeDashboard").then((m) => m.PracticeDashboard));
-const EngineXRay = lazyWithPreload(() => import("./components/xray/EngineXRay").then((m) => m.EngineXRay));
-const PracticeMode = lazyWithPreload(() => import("./components/practice/PracticeMode").then((m) => m.PracticeMode));
-// Study's heatmap sits in the folded "Solo over it" panel (shared with Practice Mode's chunk).
-const ImprovHeatmap = lazyWithPreload(() => import("./components/practice/ImprovHeatmap").then((m) => m.ImprovHeatmap));
+import {
+  ChangesPage,
+  CoachPage,
+  EngineXRay,
+  ImprovHeatmap,
+  LibraryDrawer,
+  PracticeDashboard,
+  PracticeMode,
+  VoicingsPage,
+} from "./screens";
+import { useAppMode } from "./useAppMode";
+import { useTuneOnStand } from "./useTuneOnStand";
 
 /** What a lazy screen shows for the moment its chunk is still arriving. */
 function Inking({ label }: { label: string }) {
@@ -103,93 +96,18 @@ function Inking({ label }: { label: string }) {
 
 const FEEL: Record<string, string> = { waltz: "jazz waltz", swing: "swing", bossa: "bossa", ballad: "ballad", straight8: "straight 8ths" };
 
-const LAST_TUNE = "reharm.tune";
-/** Remembered with the id, so "that tune is gone" can name it after it's been deleted. */
-const LAST_TITLE = "reharm.tune.title";
-const store = {
-  get: readItem,
-  set: (k: string, v: string) => writeItem(k, v),
-  remove: (k: string) => writeItem(k, null),
-};
-/** Per-tune transposition: `reharm.key:<tune id>` = the tonic you last played it in. */
-const KEY_PREFIX = "reharm.key:";
-
 export function App() {
-  // ── the tune on the stand (from the library; the reference tune until one loads) ──
-  // `baseTune` is the chart as written; `tune` is it in the key you've chosen. Everything
-  // downstream (engine, moves, playback, heatmap, Deep Dive) only ever sees `tune`.
-  const [baseTune, setTune] = useState<Tune>(referenceTune);
-  // ── a deep link (`?tune=…&key=Bb&level=3&play=1`) ──
-  // `initialLink` is what the page was opened with; `pendingLink` is that link until it has
-  // been applied to its tune (which may still be loading), then null. Until then the address
-  // bar is left alone, so a reload mid-load still has the link.
+  // ── a deep link (`?tune=…&key=Bb&level=3&play=1`), as the page was opened ──
   const [initialLink] = useState<DeepLink | null>(() => readDeepLink(window.location.search));
-  const [pendingLink, setPendingLink] = useState<DeepLink | null>(initialLink);
   // ── a Reharm Daily link (`?mode=changes`, `?move=tritone-sub`, `?from=reharm-daily`) ──
   // Read once: the address bar is rewritten to the reharm, so these act on arrival only.
   const [bridge] = useState(() => readBridgeLink(window.location.search));
   const [returnPill, setReturnPill] = useState(bridge.from !== undefined);
   const daily = useDailyStatus();
-  const [keyTonic, setKeyTonic] = useState<string | null>(() => store.get(KEY_PREFIX + referenceTune.id));
-  // Each tune remembers the key you last played it in.
-  useEffect(() => setKeyTonic(store.get(KEY_PREFIX + baseTune.id)), [baseTune.id]);
-  const changeKey = useCallback(
-    (k: string) => {
-      const home = chroma(k) === chroma(baseTune.key.tonic);
-      setKeyTonic(home ? null : k);
-      if (home) store.remove(KEY_PREFIX + baseTune.id);
-      else store.set(KEY_PREFIX + baseTune.id, k);
-    },
-    [baseTune],
-  );
-  const tune = useMemo(
-    () => (keyTonic && chroma(keyTonic) !== chroma(baseTune.key.tonic) ? transposeTune(baseTune, keyTonic) : baseTune),
-    [baseTune, keyTonic],
-  );
+  // ── the tune on the stand, its key, and the link still waiting to be applied ──
+  const { baseTune, tune, keyTonic, changeKey, showInKey, loadTune, backToReference, pendingLink, linkApplied } =
+    useTuneOnStand(initialLink);
   const [libraryOpen, setLibraryOpen] = useState(false);
-  const loadTune = useCallback(async (id: string) => {
-    const t = id === referenceTune.id ? referenceTune : await fetchTune(id);
-    setTune(t);
-    store.set(LAST_TUNE, id);
-    store.set(LAST_TITLE, t.title);
-  }, []);
-  const backToReference = useCallback((note: string) => {
-    setTune(referenceTune);
-    store.set(LAST_TUNE, referenceTune.id);
-    store.set(LAST_TITLE, referenceTune.title);
-    toast(note, { tone: "warn" });
-  }, []);
-
-  // Open the tune a link names, or else reopen the one that was on the stand last time.
-  // (A link without `tune` means the reference tune.)
-  useEffect(() => {
-    const last = initialLink ? (initialLink.tune ?? referenceTune.id) : store.get(LAST_TUNE);
-    const lastTitle = initialLink ? null : store.get(LAST_TITLE);
-    if (!last || last === referenceTune.id) return;
-    let live = true; // false once this effect is cleaned up (StrictMode runs it twice in dev)
-    let cancelRetry = () => {};
-    const restore = () =>
-      loadTune(last).catch(async (err) => {
-        if (!live) return;
-        if (err instanceof LibraryError && err.status === 404) {
-          setPendingLink(null);
-          backToReference(
-            initialLink
-              ? `That link is to a tune that isn't in ${DEMO ? "the demo library" : "your library"} (“${last}”), so here's ${referenceTune.title} instead.`
-              : `${lastTitle ? `“${lastTitle}”` : "The tune you had open"} is no longer in your library, so here's ${referenceTune.title} instead.`,
-          );
-        } else if (err instanceof LibraryError && err.unreachable && (await checkApi()) !== "online" && live) {
-          // The API is down (the banner says so). Keep the reference tune for now, and
-          // put the remembered one back on the stand as soon as the API returns.
-          cancelRetry = onceOnline(() => void restore());
-        }
-      });
-    void restore();
-    return () => {
-      live = false;
-      cancelRetry();
-    };
-  }, [loadTune, backToReference, initialLink]);
   const bars = formBars(tune);
 
   const { accepted, rejected } = useMemo(() => generateMoves(tune), [tune]);
@@ -309,52 +227,8 @@ export function App() {
   // how much the move cards' lessons explain: the ⚙ setting, then the player's own runs (never the demo's sample)
   const explain = useExplainSetting();
   const { own, progress: ownHistory, loading: historyLoading } = useOwnProgress();
-  const [mode, setModeState] = useState<AppMode>(() => {
-    // a Daily link names its tab (a move slug opens its concept in the Coach)
-    if (bridge.mode) return bridge.mode;
-    if (bridge.concept) return "coach";
-    const saved = readItem("reharm.mode");
-    // a link opens on the lead sheet (Practice, if that's where you were, shows it too)
-    if (initialLink && saved !== "practice") return "study";
-    // anything unknown (an old build's value, a typo) falls back to Study
-    return (APP_MODES as readonly string[]).includes(saved ?? "") ? (saved as AppMode) : "study";
-  });
-  /**
-   * Switch Study ↔ Practice. The band never stops (playback lives up here, not in either
-   * screen), and where the browser supports the View Transitions API the lead sheet morphs
-   * from its Study frame into the Practice frame (both carry `view-transition-name:
-   * lead-sheet`) while the rest cross-fades. Practice Mode's chunk is loaded first, so the
-   * transition captures the real screen, not the "inking…" placeholder.
-   */
-  const setMode = useCallback(async (m: AppMode) => {
-    const commit = () => {
-      flushSync(() => setModeState(m));
-      store.set("reharm.mode", m);
-    };
-    const reduce = prefersReducedMotion();
-    if (!document.startViewTransition || reduce) return commit();
-    if (m === "practice") await PracticeMode.preload().catch(() => {});
-    if (m === "coach") await CoachPage.preload().catch(() => {});
-    if (m === "changes") await ChangesPage.preload().catch(() => {});
-    if (m === "voicings") await VoicingsPage.preload().catch(() => {});
-    // The browser runs the update only after it has captured the old screen. If it can't
-    // render a frame (a backgrounded or embedded tab), that never happens, so after a short
-    // wait we switch anyway and drop the animation: the mode change must never hang on it.
-    let done = false;
-    const commitOnce = () => {
-      if (done) return;
-      done = true;
-      commit();
-    };
-    const vt = document.startViewTransition(commitOnce);
-    // A skipped transition rejects `ready`; that's expected here, not an error.
-    vt.ready.catch(() => {});
-    setTimeout(() => {
-      if (done) return;
-      commitOnce();
-      vt.skipTransition();
-    }, 400);
-  }, []);
+  // the tab on screen; switching keeps the band playing (useAppMode)
+  const [mode, setMode] = useAppMode(bridge, initialLink);
   /** A Changes review picked in the passport: the game opens ready to play it. */
   const [changesReview, setChangesReview] = useState<{ ruleId: string; keyTonic: string } | null>(null);
   const [shapeReview, setShapeReview] = useState<{ ruleId: string; keyTonic: string } | null>(null);
@@ -509,12 +383,12 @@ export function App() {
   useEffect(() => {
     const l = pendingLink;
     if (!l || baseTune.id !== (l.tune ?? referenceTune.id)) return;
-    if (l.key) setKeyTonic(chroma(l.key) === chroma(baseTune.key.tonic) ? null : l.key);
+    if (l.key) showInKey(l.key);
     edit({ type: "link", level: l.level, picks: l.picks, keep: l.keep, move: l.move });
     if (l.tempo) setTempo(l.tempo);
     if (l.play) setPlayPrompt(true);
-    setPendingLink(null);
-  }, [baseTune, pendingLink, edit]);
+    linkApplied();
+  }, [baseTune, pendingLink, edit, showInKey, linkApplied]);
 
   /** This reharm as a link: tune, key, dial, picks, the open move and a non-default tempo. */
   const linkState = useMemo(
