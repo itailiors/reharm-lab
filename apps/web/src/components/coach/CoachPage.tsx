@@ -33,7 +33,7 @@ import { QwertyToggle } from "../QwertyToggle";
 import { KeyMatrix, type PractiseRequest } from "../progress/KeyMatrix";
 import { CoachDrill, nextCircleKey, type KeyFlow } from "./CoachDrill";
 import { coachLesson, sixChordNote } from "./coachLesson";
-import { coachInput, openingStage, retireGradingStore, stagesFor } from "./gradingMode";
+import { coachInput, openingStage, stagesFor } from "./gradingMode";
 import { LearnStage } from "./LearnStage";
 import { StageLadder } from "./StageLadder";
 import { useMediaQuery, useTouchFirst } from "../../device/media";
@@ -233,8 +233,6 @@ export function CoachPage({ tune, accepted, pathway, initial, midi, onMode, onPr
   const qwertyOn = useQwerty().enabled;
   const midiConnected = midi.status === "connected";
   const input = coachInput(midiConnected, qwertyOn);
-  // the old global grading choice is retired: each concept's `lastStage` flag is the one source of truth
-  useEffect(retireGradingStore, []);
   const learn = useMemo(
     () => coachLesson(activeRuleId, key, inTune ? { tune, move: tuneMove! } : null),
     [activeRuleId, key, inTune, tune, tuneMove],

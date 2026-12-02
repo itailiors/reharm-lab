@@ -92,16 +92,4 @@ export function subscribeChannelVolumes(fn: () => void): () => void {
 }
 
 export const getPlayerPianoVolume = () => channelVolumes.playerPiano;
-export const setPlayerPianoVolume = (db: number) => setChannelVolume("playerPiano", db);
-
 export const getBgPianoVolume = () => channelVolumes.bgPiano;
-export const setBgPianoVolume = (db: number) => setChannelVolume("bgPiano", db);
-
-export const getPianoVolume = () => channelVolumes.bgPiano;
-export const setPianoVolume = (db: number) => setChannelVolume("bgPiano", db);
-
-export const getBassVolume = () => channelVolumes.bass;
-export const setBassVolume = (db: number) => setChannelVolume("bass", db);
-
-export const getDrumsVolume = () => channelVolumes.drums;
-export const setDrumsVolume = (db: number) => setChannelVolume("drums", db);

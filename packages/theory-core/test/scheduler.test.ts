@@ -1,6 +1,6 @@
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import { gradeAttempt, MIN_EASE, RETRY_AFTER_MINUTES, scheduleReview, type Grade, type ReviewState } from "../src/practice/srs";
+import { gradeAttempt, MIN_EASE, RETRY_AFTER_MINUTES, scheduleReview, type Grade, type ReviewState } from "../src";
 
 const now = new Date("2026-11-11T12:00:00Z");
 const gradeArb = fc.constantFrom<Grade>(0, 1, 2, 3, 4, 5);

@@ -1,4 +1,4 @@
-import { chordChromas, chordTones, isMinorQ, resolvesDownFifth } from "./chords";
+import { chordChromas, isMinorQ, resolvesDownFifth } from "./chords";
 import { classifyNote } from "./melody";
 import { chroma, prettyNote, simplifyNote, transpose } from "./pitch";
 import type { ChordEvent } from "./types";
@@ -171,8 +171,3 @@ export function suggestScales(chord: ChordLike, next?: ChordLike, melody: string
       avoid: s.notes.filter((n) => classifyNote({ ...chord, display: undefined }, n).verdict === "avoid"),
     }));
 }
-
-export const scaleContainsChord = (s: ScaleSuggestion, chord: ChordLike) => {
-  const have = new Set(s.notes.map(chroma));
-  return chordTones(chord).every((t) => have.has(chroma(t.note)));
-};

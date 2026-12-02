@@ -3,8 +3,6 @@ import { and, desc, eq } from "drizzle-orm";
 import { getDb, persist } from "./client";
 import { coachAttempts, conceptReviews, improvRuns, practiceSessions, tunes } from "./schema";
 
-export { normaliseKey };
-
 const tuneOrNull = (id?: string | null) =>
   id && getDb().select({ id: tunes.id }).from(tunes).where(eq(tunes.id, id)).get() ? id : null;
 

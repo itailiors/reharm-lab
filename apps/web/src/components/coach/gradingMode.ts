@@ -19,7 +19,7 @@ import { atLeastFamiliar, type ConceptState, type LessonStage } from "@reharm/th
  *
  * Which mode runs is decided by the Coach's stage ladder (Learn → Study it → Self-check → Play it,
  * spec §A), through `modeForStage`. The stage a concept was left on is its `lastStage` lesson flag
- * (`reharm.lessons`): the one source of truth. The old global `reharm.coachGrading` is retired.
+ * (`reharm.lessons`): the one source of truth.
  */
 export type GradingMode = "listen" | "self" | "study";
 /** The verdict a self-check gives one chord. */
@@ -76,14 +76,4 @@ export function openingStage(o: { state: ConceptState; hasLesson: boolean; basic
   if (o.lastStage && stages.includes(o.lastStage)) return o.lastStage;
   if (o.basics || (o.hasLesson && !atLeastFamiliar(o.state))) return "learn";
   return o.touchFirst && !o.midiConnected ? "self" : "play";
-}
-
-/** The retired global grading choice: removed once, so nothing reads a stale value. */
-export const RETIRED_GRADING_STORE = "reharm.coachGrading";
-export function retireGradingStore() {
-  try {
-    localStorage.removeItem(RETIRED_GRADING_STORE);
-  } catch {
-    /* blocked storage: nothing was kept */
-  }
 }

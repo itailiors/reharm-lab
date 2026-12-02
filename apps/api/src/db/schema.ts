@@ -1,5 +1,5 @@
 import type { Tune } from "@reharm/theory-core";
-import { relations, sql } from "drizzle-orm";
+import { sql } from "drizzle-orm";
 import { index, integer, primaryKey, real, sqliteTable, text } from "drizzle-orm/sqlite-core";
 
 /**
@@ -49,8 +49,6 @@ export const setlistTunes = sqliteTable(
   },
   (t) => [primaryKey({ columns: [t.setlistId, t.tuneId] })],
 );
-
-export type TuneRow = typeof tunes.$inferSelect;
 
 // ── practice history ─────────────────────────────────────────────────────────
 
@@ -173,25 +171,3 @@ export const catches = sqliteTable(
   },
   (t) => [index("catches_concept_idx").on(t.ruleId, t.keyTonic)],
 );
-
-// relations, for Drizzle's typed relational queries
-export const tunesRelations = relations(tunes, ({ many }) => ({
-  sessions: many(practiceSessions),
-  setlistEntries: many(setlistTunes),
-}));
-export const setlistsRelations = relations(setlists, ({ many }) => ({ entries: many(setlistTunes) }));
-export const setlistTunesRelations = relations(setlistTunes, ({ one }) => ({
-  setlist: one(setlists, { fields: [setlistTunes.setlistId], references: [setlists.id] }),
-  tune: one(tunes, { fields: [setlistTunes.tuneId], references: [tunes.id] }),
-}));
-export const practiceSessionsRelations = relations(practiceSessions, ({ one, many }) => ({
-  tune: one(tunes, { fields: [practiceSessions.tuneId], references: [tunes.id] }),
-  coachAttempts: many(coachAttempts),
-  improvRuns: many(improvRuns),
-}));
-export const coachAttemptsRelations = relations(coachAttempts, ({ one }) => ({
-  session: one(practiceSessions, { fields: [coachAttempts.sessionId], references: [practiceSessions.id] }),
-}));
-export const improvRunsRelations = relations(improvRuns, ({ one }) => ({
-  session: one(practiceSessions, { fields: [improvRuns.sessionId], references: [practiceSessions.id] }),
-}));

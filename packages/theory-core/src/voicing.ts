@@ -414,5 +414,3 @@ export function voiceProgression(chords: ChordLike[], opts: { style?: VoicingSty
   for (const c of chords) out.push(voiceChord(c, out[out.length - 1], opts));
   return out;
 }
-
-export const midiToPc = (m: number) => mod(m, 12);
