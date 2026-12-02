@@ -31,7 +31,7 @@ jobs:
       - name: Typecheck (theory-core, api, web)
         run: npm run typecheck
 
-      - name: Tests (property-based engine suite + API)
+      - name: Tests (property-based engine suite + API + web + the real-database guard hook)
         run: npm test
 
       - name: Database migrations match the Drizzle schema
