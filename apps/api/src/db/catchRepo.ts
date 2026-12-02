@@ -1,7 +1,7 @@
 import { normaliseKey, summariseCatches } from "@reharm/theory-core";
-import { eq } from "drizzle-orm";
 import { getDb, persist } from "./client";
-import { catches, tunes } from "./schema";
+import { tuneExists } from "./repo";
+import { catches } from "./schema";
 
 export interface CatchInput {
   tuneId?: string | null;
@@ -19,7 +19,7 @@ export function recordCatches(input: readonly CatchInput[], now = new Date()) {
   const known = new Map<string, boolean>();
   const tuneOrNull = (id?: string | null) => {
     if (!id) return null;
-    if (!known.has(id)) known.set(id, !!db.select({ id: tunes.id }).from(tunes).where(eq(tunes.id, id)).get());
+    if (!known.has(id)) known.set(id, tuneExists(id));
     return known.get(id) ? id : null;
   };
   if (input.length) {

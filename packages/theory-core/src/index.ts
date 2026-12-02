@@ -23,6 +23,7 @@ export * from "./voicingForms";
 export * from "./voicingEar";
 export * from "./voiceTheTune";
 export * from "./transpose";
+export * from "./library";
 export * from "./coach";
 export * from "./drillSession";
 export * from "./lineEval";

@@ -25,6 +25,16 @@ function transposeChord(c: ChordEvent, iv: Interval): ChordEvent {
 }
 
 /**
+ * A transposed tune's id is `base@Key` (`coop-blues@Db`); the chart itself keeps the bare id.
+ * Practice history and catches are filed under the bare (chart) id; /api/explain re-transposes.
+ */
+export const transposedId = (baseId: string, key: string) => `${baseId}@${key}`;
+export function splitTransposedId(id: string): { baseId: string; key?: string } {
+  const at = id.indexOf("@");
+  return at < 0 ? { baseId: id } : { baseId: id.slice(0, at), key: id.slice(at + 1) };
+}
+
+/**
  * Move a whole tune to another key. Because every rule in the engine works on
  * intervals and functions, running generateMoves on the result gives the same moves,
  * now with spelled pitches in the new key.
@@ -35,7 +45,7 @@ export function transposeTune(tune: Tune, toTonic: string): Tune {
   const shift = iv.semis > 6 ? iv.semis - 12 : iv.semis;
   return {
     ...tune,
-    id: toTonic === tune.key.tonic ? tune.id : `${tune.id}@${toTonic}`,
+    id: toTonic === tune.key.tonic ? tune.id : transposedId(tune.id, toTonic),
     key: { ...tune.key, tonic: toTonic },
     harmony: tune.harmony.map((c) => transposeChord(c, iv)),
     melody: tune.melody.map((n) => {

@@ -6,6 +6,7 @@ import {
   IMPROV_LENSES,
   improvLens,
   melodyIn,
+  mod,
   pitchClass,
   prettyNote,
   prettySymbol,
@@ -210,7 +211,7 @@ export function ImprovMode({ tune, chords, entries, loop, now: liveNow, next: li
     if (!now || !voicing) return [];
     const names = upperPitchClasses(now.chord, 5);
     return voicing.upper.map((m) => {
-      const pc = names.find((n) => (((m - chroma(n)) % 12) + 12) % 12 === 0);
+      const pc = names.find((n) => mod(m - chroma(n), 12) === 0);
       return pc ? spellMidi(pc, m) : String(m);
     });
   }, [now, voicing]);

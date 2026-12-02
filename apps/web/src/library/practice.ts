@@ -1,4 +1,4 @@
-import { conceptFamily, conceptKind } from "@reharm/theory-core";
+import { conceptFamily, conceptKind, splitTransposedId } from "@reharm/theory-core";
 import { DEMO } from "../demo";
 import { toast } from "../components/Toaster";
 import { clearLessonFlags } from "../learn/lessonFlags";
@@ -96,7 +96,7 @@ export interface PracticeHistory {
 }
 
 /** A transposed tune's id is `base@Key`; history belongs to the chart itself. */
-export const chartId = (tuneId: string) => tuneId.split("@")[0];
+export const chartId = (tuneId: string) => splitTransposedId(tuneId).baseId;
 
 // ── change notifications (the dashboard and the Coach's "clean in" list listen) ──
 const listeners = new Set<() => void>();

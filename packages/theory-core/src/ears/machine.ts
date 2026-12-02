@@ -1,3 +1,4 @@
+import { mod } from "../pitch";
 import { chipOf, judge, scoreStep, type AnswerRecord, type AnswerVerdict, type Stage } from "./judge";
 import { earRuleId, LEVELS, type EarMotionId, type LevelId, type SpelledChord } from "./motions";
 import { optionsFor, planSession, type DueItem, type Round, type Step } from "./rounds";
@@ -230,7 +231,7 @@ export function gameReducer(s: GameState, e: GameEvent): GameState {
     case "NOTE": {
       if (s.phase !== "awaiting" && s.phase !== "fixing") return s;
       if (debounced(s, e.at)) return s;
-      const pc = ((e.note % 12) + 12) % 12;
+      const pc = mod(e.note, 12);
       if (s.phase === "fixing") {
         // after a miss: play the right root to go on (ungraded); other notes are just notes
         return pc === currentStep(s)!.expected.pc ? afterStep({ ...s, lastAcceptedAt: e.at }) : s;

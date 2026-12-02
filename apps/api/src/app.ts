@@ -1,4 +1,4 @@
-import { chroma, formBars, generateMoves, IRealParseError, KEYS, parseIRealUrl, BUNDLED_TUNES, transposeTune, type Tune } from "@reharm/theory-core";
+import { bundledTuneSummary, chroma, formBars, generateMoves, IRealParseError, KEYS, parseIRealUrl, BUNDLED_TUNES, splitTransposedId, transposeTune, type Tune } from "@reharm/theory-core";
 import { Hono } from "hono";
 import { demoExplain, loadDemoExplanations, DEMO_EXPLANATIONS_FILE } from "./demo";
 import { explainMove, ExplainError, MODEL } from "./explain";
@@ -23,7 +23,7 @@ export async function createApp(opts: AppOptions) {
 
   const db = opts.demo ? null : await import("./db/client").then(async (m) => (await m.openDb(opts.dbFile), m));
   const repo = opts.demo ? null : await import("./db/repo");
-  if (repo && repo.countTunes() === 0) BUNDLED_TUNES.forEach((t) => repo.upsertTune(t)); // first run: seed the bundled tunes
+  if (repo && repo.countTunes() === 0) repo.batch(() => BUNDLED_TUNES.forEach((t) => repo.upsertTune(t, {}, false))); // first run: seed the bundled tunes, saved once
   const demoFile = opts.demo ? loadDemoExplanations(opts.demoExplanationsFile ?? DEMO_EXPLANATIONS_FILE) : null;
 
   // The bundled tunes are always available, even in a library seeded before they were added.
@@ -53,25 +53,7 @@ export async function createApp(opts: AppOptions) {
   );
 
   // ── library ──
-  app.get("/tunes", (c) =>
-    c.json(
-      repo
-        ? repo.listTunes()
-        : BUNDLED_TUNES.map((t) => ({
-            id: t.id,
-            title: t.title,
-            composer: t.composer ?? null,
-            key: t.key.tonic,
-            meter: t.meter.join("/"),
-            style: t.feel === "waltz" ? "Jazz Waltz" : t.feel === "swing" ? "Medium Swing" : t.feel,
-            bars: formBars(t),
-            source: t.source.kind,
-            warnings: t.melodyCoverage === "none" ? ["Chord changes only: moves aren't melody-checked."] : [],
-            setlists: [],
-            updatedAt: 0,
-          })),
-    ),
-  );
+  app.get("/tunes", (c) => c.json(repo ? repo.listTunes() : BUNDLED_TUNES.map((t) => bundledTuneSummary(t))));
 
   app.get("/tunes/:id", (c) => {
     const tune = getTune(c.req.param("id"));
@@ -128,7 +110,7 @@ export async function createApp(opts: AppOptions) {
   app.post("/explain", async (c) => {
     const body = await c.req.json<{ tuneId?: string; moveId?: string; fresh?: boolean }>().catch(() => ({}) as Record<string, never>);
     if (!body.tuneId || !body.moveId) return c.json({ error: "tuneId and moveId are required" }, 400);
-    const [baseId, key] = body.tuneId.split("@");
+    const { baseId, key } = splitTransposedId(body.tuneId);
     if (key !== undefined && !(KEYS as readonly string[]).includes(key)) return c.json({ error: `unknown key "${key}"` }, 400);
     const base = getTune(baseId);
     const tune = base && key && chroma(key) !== chroma(base.key.tonic) ? transposeTune(base, key) : base;

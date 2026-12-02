@@ -1,11 +1,9 @@
 import { Hono } from "hono";
 import { z } from "zod";
+import { field, issues } from "../validation";
 
 const CatchBody = z.object({
-  tuneId: z.string().max(200).nullish(),
-  moveId: z.string().min(1).max(200),
-  ruleId: z.string().min(1).max(100),
-  keyTonic: z.string().regex(/^[A-G][b#]?$/),
+  ...field,
   level: z.number().int().min(1).max(4),
   bar: z.number().int().min(1).max(10_000),
   beat: z.number().min(1).max(16),
@@ -30,7 +28,7 @@ export function catchRoutes({ enabled }: { enabled: boolean }) {
     // sendBeacon posts text/plain, so parse the body whatever its content type says
     const json = await c.req.text().then((t) => JSON.parse(t) as unknown).catch(() => undefined);
     const res = Batch.safeParse(json);
-    if (!res.success) return c.json({ error: res.error.issues.map((i) => `${i.path.join(".") || "body"}: ${i.message}`).join("; ") }, 400);
+    if (!res.success) return c.json({ error: issues(res.error) }, 400);
     return c.json({ saved: (await repo()).recordCatches(res.data.catches) }, 201);
   });
 

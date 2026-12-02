@@ -1,20 +1,18 @@
-import { formBars, type Tune } from "@reharm/theory-core";
+import { formBars, type Tune, type TuneSummary } from "@reharm/theory-core";
 import { asc, eq, sql } from "drizzle-orm";
 import { getDb, persist } from "./client";
 import { setlists, setlistTunes, tunes } from "./schema";
 
-export interface TuneSummary {
-  id: string;
-  title: string;
-  composer: string | null;
-  key: string;
-  meter: string;
-  style: string | null;
-  bars: number;
-  source: string;
-  warnings: string[];
-  setlists: string[];
-  updatedAt: number;
+/** Group rows by a key once (instead of filtering the whole list per row). */
+function groupBy<T, K, V>(rows: T[], key: (r: T) => K, value: (r: T) => V): Map<K, V[]> {
+  const out = new Map<K, V[]>();
+  for (const r of rows) {
+    const k = key(r);
+    const list = out.get(k);
+    if (list) list.push(value(r));
+    else out.set(k, [value(r)]);
+  }
+  return out;
 }
 
 export function listTunes(): TuneSummary[] {
@@ -41,6 +39,7 @@ export function listTunes(): TuneSummary[] {
     .from(setlistTunes)
     .innerJoin(setlists, eq(setlists.id, setlistTunes.setlistId))
     .all();
+  const listsOf = groupBy(membership, (m) => m.tuneId, (m) => m.name);
   return rows.map((r) => ({
     id: r.id,
     title: r.title,
@@ -51,7 +50,7 @@ export function listTunes(): TuneSummary[] {
     bars: r.bars,
     source: r.source,
     warnings: r.warnings,
-    setlists: membership.filter((m) => m.tuneId === r.id).map((m) => m.name),
+    setlists: listsOf.get(r.id) ?? [],
     updatedAt: r.updatedAt.getTime(),
   }));
 }
@@ -85,8 +84,8 @@ export function upsertTune(tune: Tune, opts: { style?: string | null; warnings?:
 }
 
 export function deleteTune(id: string): boolean {
-  if (!tuneExists(id)) return false;
-  getDb().delete(tunes).where(eq(tunes.id, id)).run(); // setlist entries cascade
+  const gone = getDb().delete(tunes).where(eq(tunes.id, id)).returning({ id: tunes.id }).all(); // setlist entries cascade
+  if (!gone.length) return false;
   persist();
   return true;
 }
@@ -105,7 +104,8 @@ export function listSetlists() {
   const db = getDb();
   const lists = db.select().from(setlists).orderBy(asc(setlists.name)).all();
   const members = db.select().from(setlistTunes).orderBy(asc(setlistTunes.position)).all();
-  return lists.map((l) => ({ id: l.id, name: l.name, tuneIds: members.filter((m) => m.setlistId === l.id).map((m) => m.tuneId) }));
+  const tuneIdsOf = groupBy(members, (m) => m.setlistId, (m) => m.tuneId);
+  return lists.map((l) => ({ id: l.id, name: l.name, tuneIds: tuneIdsOf.get(l.id) ?? [] }));
 }
 
 export function countTunes(): number {
