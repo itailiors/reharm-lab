@@ -3,6 +3,7 @@ import type { BandSource } from "./band";
 import type { AudioEngine } from "./engine";
 import { AudioGate } from "./audioGate";
 import { whenSettled } from "../settled";
+import { readItem, readObject, writeItem, writeJson } from "../storage";
 
 /*
  * The app's one player, as seen by the UI. This module has no Tone.js in it: the audio
@@ -33,12 +34,7 @@ const INIT_TIMEOUT_MS = 20_000;
 const LOOKAHEAD = 0.35;
 
 function loadMix(): Mix {
-  try {
-    const raw = localStorage.getItem(MIX_KEY);
-    return raw ? { ...DEFAULT_MIX, ...JSON.parse(raw) } : DEFAULT_MIX;
-  } catch {
-    return DEFAULT_MIX;
-  }
+  return readItem(MIX_KEY) ? { ...DEFAULT_MIX, ...readObject(MIX_KEY) } : DEFAULT_MIX;
 }
 
 // ── load progress ────────────────────────────────────────────────────────
@@ -64,14 +60,8 @@ export interface CountState {
 }
 
 function loadCountIn(): CountInBars {
-  try {
-    const raw = localStorage.getItem(COUNT_IN_KEY);
-    if (raw === null) return 0;
-    const n = Number(raw);
-    return n === 1 || n === 2 ? n : 0;
-  } catch {
-    return 0;
-  }
+  const n = Number(readItem(COUNT_IN_KEY));
+  return n === 1 || n === 2 ? n : 0;
 }
 const NOT_LOADED: LoadProgress = { piano: "idle", bass: "idle", drums: "idle" };
 
@@ -222,11 +212,7 @@ class Player {
 
   setCountIn(bars: CountInBars) {
     this.countInBars = bars;
-    try {
-      localStorage.setItem(COUNT_IN_KEY, String(bars));
-    } catch {
-      /* not remembered */
-    }
+    writeItem(COUNT_IN_KEY, String(bars));
     this.countListeners.forEach((l) => l());
   }
 
@@ -243,11 +229,7 @@ class Player {
 
   setMix(inst: Instrument, on: boolean) {
     this.mix = { ...this.mix, [inst]: on };
-    try {
-      localStorage.setItem(MIX_KEY, JSON.stringify(this.mix));
-    } catch {
-      /* private mode: the mix just won't be remembered */
-    }
+    writeJson(MIX_KEY, this.mix); // private mode: the mix just won't be remembered
     if (!on) this.engine?.silence(inst);
     this.mixListeners.forEach((l) => l());
   }

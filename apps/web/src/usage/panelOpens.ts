@@ -3,6 +3,8 @@
  * sent anywhere (the demo makes zero /api requests). It answers one design question: which
  * panels earn a place on first load. Settings ⚙ shows the tally.
  */
+import { readJson, writeItem, writeJson } from "../storage";
+
 const STORE = "reharm.panelOpens";
 
 export interface PanelOpen {
@@ -69,29 +71,17 @@ export function learningSummary(counts: Readonly<Record<string, PanelOpen>>): st
 }
 
 export function readPanelOpens(): Record<string, PanelOpen> {
-  try {
-    const raw = JSON.parse(localStorage.getItem(STORE) ?? "null") as Record<string, PanelOpen> | null;
-    return raw && typeof raw === "object" ? raw : {};
-  } catch {
-    return {};
-  }
+  const raw = readJson(STORE);
+  return raw && typeof raw === "object" ? (raw as Record<string, PanelOpen>) : {};
 }
 
 export function countOpen(name: string) {
-  try {
-    const all = readPanelOpens();
-    const cur = all[name] ?? { opens: 0, lastAt: 0 };
-    all[name] = { opens: cur.opens + 1, lastAt: Date.now() };
-    localStorage.setItem(STORE, JSON.stringify(all));
-  } catch {
-    /* private mode: not counted */
-  }
+  const all = readPanelOpens();
+  const cur = all[name] ?? { opens: 0, lastAt: 0 };
+  all[name] = { opens: cur.opens + 1, lastAt: Date.now() };
+  writeJson(STORE, all); // private mode: not counted
 }
 
 export function resetPanelOpens() {
-  try {
-    localStorage.removeItem(STORE);
-  } catch {
-    /* nothing to clear */
-  }
+  writeItem(STORE, null);
 }

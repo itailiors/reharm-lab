@@ -7,6 +7,7 @@
  * defines every colour and keeps text readable.
  */
 import { useSyncExternalStore } from "react";
+import { readItem, writeItem } from "../storage";
 
 export type ThemeId = "ink" | "northgate" | "panam";
 
@@ -53,12 +54,8 @@ export function isThemeId(v: unknown): v is ThemeId {
 }
 
 function read(): ThemeId {
-  try {
-    const v = localStorage.getItem(THEME_KEY);
-    return isThemeId(v) ? v : DEFAULT_THEME;
-  } catch {
-    return DEFAULT_THEME;
-  }
+  const v = readItem(THEME_KEY);
+  return isThemeId(v) ? v : DEFAULT_THEME;
 }
 
 let current: ThemeId = typeof window === "undefined" ? DEFAULT_THEME : read();
@@ -76,12 +73,7 @@ function apply(id: ThemeId) {
 export function setTheme(id: ThemeId) {
   current = id;
   apply(id);
-  try {
-    if (id === DEFAULT_THEME) localStorage.removeItem(THEME_KEY);
-    else localStorage.setItem(THEME_KEY, id);
-  } catch {
-    /* storage unavailable: the theme still applies for this visit */
-  }
+  writeItem(THEME_KEY, id === DEFAULT_THEME ? null : id); // storage unavailable: it still applies for this visit
   listeners.forEach((l) => l());
 }
 

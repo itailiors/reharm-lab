@@ -1,6 +1,7 @@
 import { DIAL_CONTROLLERS, pedalToLevel } from "@reharm/theory-core";
 import { useEffect, useRef, useSyncExternalStore } from "react";
 import { controlBus } from "./controlBus";
+import { readObject, writeJson } from "../storage";
 
 /*
  * The expression pedal (CC11) or mod wheel (CC1) on the reharm dial: heel down is the
@@ -25,12 +26,8 @@ export interface PedalState {
 const STORE = "reharm.pedal";
 const NAMES: Record<number, PedalState["source"]> = { [DIAL_CONTROLLERS.modWheel]: "mod wheel", [DIAL_CONTROLLERS.expression]: "expression pedal" };
 
-let state: PedalState = { linked: false, value: null, source: null, level: null };
-try {
-  state.linked = !!(JSON.parse(localStorage.getItem(STORE) ?? "null") as { linked?: boolean } | null)?.linked;
-} catch {
-  /* blocked storage: start unlinked */
-}
+// blocked storage or nothing saved: start unlinked
+let state: PedalState = { linked: !!readObject(STORE).linked, value: null, source: null, level: null };
 
 const subs = new Set<() => void>();
 const levelSubs = new Set<(level: number) => void>();
@@ -49,11 +46,7 @@ export const pedal = {
   setLinked(on: boolean) {
     // a fresh link waits for the pedal to move, so switching it on never jumps the dial by itself
     set({ linked: on, value: null, source: null, level: null });
-    try {
-      localStorage.setItem(STORE, JSON.stringify({ linked: on }));
-    } catch {
-      /* fine: just not remembered */
-    }
+    writeJson(STORE, { linked: on }); // fine: just not remembered
   },
   toggle() {
     pedal.setLinked(!state.linked);

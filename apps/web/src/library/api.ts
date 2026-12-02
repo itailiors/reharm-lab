@@ -1,6 +1,6 @@
 import { BUNDLED_TUNES, bundledTuneSummary, type Tune, type TuneSummary } from "@reharm/theory-core";
 import { DEMO } from "../demo";
-import { reportApiUnreachable } from "./apiStatus";
+import { apiFetch, reportApiUnreachable } from "./apiStatus";
 import { importedSetlists, importedTune, importedTunes, importLocally, removeImported } from "./demoImports";
 
 export type { TuneSummary };
@@ -32,13 +32,8 @@ export class LibraryError extends Error {
 const UNREACHABLE = "Can't reach the library API. Start it with npm run dev.";
 
 async function call<T>(path: string, init?: RequestInit): Promise<T> {
-  let res: Response;
-  try {
-    res = await fetch(`/api${path}`, init);
-  } catch {
-    reportApiUnreachable();
-    throw new LibraryError(UNREACHABLE);
-  }
+  const res = await apiFetch(`/api${path}`, init);
+  if (!res) throw new LibraryError(UNREACHABLE);
   const body = await res.json().catch(() => null);
   if (!res.ok) {
     // The Vite dev proxy answers 502/504 (with no JSON) when the API process is down.

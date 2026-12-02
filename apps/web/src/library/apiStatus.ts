@@ -69,6 +69,34 @@ export function reportApiUnreachable() {
   if (!DEMO) void checkApi();
 }
 
+/**
+ * `fetch` for an `/api/…` path. A network failure (the fetch threw) is reported to the poller,
+ * so the offline banner shows at once, and comes back as null; any HTTP answer is the caller's.
+ */
+export async function apiFetch(path: string, init?: RequestInit): Promise<Response | null> {
+  try {
+    return await fetch(path, init);
+  } catch {
+    reportApiUnreachable();
+    return null;
+  }
+}
+
+/**
+ * JSON from an `/api/…` path, or null when it couldn't be had: unreachable, or an HTTP error
+ * (a 5xx is reported as the API being down; dev builds log the error body).
+ */
+export async function apiJson<T>(path: string, init?: RequestInit): Promise<T | null> {
+  const res = await apiFetch(path, init);
+  if (!res) return null;
+  if (!res.ok) {
+    if (res.status >= 500) reportApiUnreachable();
+    if (import.meta.env.DEV) console.warn(`[api] ${path}: HTTP ${res.status}`, await res.text().catch(() => ""));
+    return null;
+  }
+  return (await res.json()) as T;
+}
+
 function subscribe(cb: () => void) {
   start();
   listeners.add(cb);

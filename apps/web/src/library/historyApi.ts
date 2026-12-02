@@ -1,4 +1,4 @@
-import { reportApiUnreachable } from "./apiStatus";
+import { apiJson } from "./apiStatus";
 import type { CoachRunResult, CoachRunWrite, ImprovRunInput, PracticeHistory, Progress } from "./practice";
 
 /*
@@ -14,21 +14,7 @@ export interface ApiHistoryDeps {
   onOffline: () => void;
 }
 
-async function call<T>(path: string, init?: RequestInit): Promise<T | null> {
-  let res: Response;
-  try {
-    res = await fetch(`/api/practice${path}`, init);
-  } catch {
-    reportApiUnreachable();
-    return null;
-  }
-  if (!res.ok) {
-    if (res.status >= 500) reportApiUnreachable();
-    console.warn(`[practice] ${path}: HTTP ${res.status}`, await res.text().catch(() => ""));
-    return null;
-  }
-  return (await res.json()) as T;
-}
+const call = <T,>(path: string, init?: RequestInit) => apiJson<T>(`/api/practice${path}`, init);
 
 const post = <T>(path: string, body?: unknown) =>
   call<T>(path, { method: "POST", headers: { "content-type": "application/json" }, body: body === undefined ? undefined : JSON.stringify(body) });

@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from "react";
 import { player } from "../audio/player";
 import { noteBus } from "./noteBus";
+import { readObject, writeJson } from "../storage";
 
 /*
  * Play with the computer keyboard, for everyone without a MIDI controller.
@@ -43,13 +44,9 @@ export interface QwertyState {
   held: number[];
 }
 
-let state: QwertyState = { enabled: false, base: 60, held: [] };
-try {
-  const saved = JSON.parse(localStorage.getItem(STORE) ?? "null") as Partial<QwertyState> | null;
-  if (saved) state = { ...state, enabled: !!saved.enabled, base: clampBase(saved.base ?? 60) };
-} catch {
-  /* private mode / blocked storage: start with the defaults */
-}
+// private mode / blocked storage / nothing saved: start with the defaults (off, middle C)
+const saved = readObject(STORE) as Partial<QwertyState>;
+let state: QwertyState = { enabled: !!saved.enabled, base: clampBase(saved.base ?? 60), held: [] };
 
 const subs = new Set<() => void>();
 /** physical key → the note it started, so a key-up releases the right pitch even after an octave shift */
@@ -61,11 +58,7 @@ function clampBase(b: number) {
 
 function set(next: Partial<QwertyState>) {
   state = { ...state, ...next };
-  try {
-    localStorage.setItem(STORE, JSON.stringify({ enabled: state.enabled, base: state.base }));
-  } catch {
-    /* fine: it just won't be remembered */
-  }
+  writeJson(STORE, { enabled: state.enabled, base: state.base }); // fine: it just won't be remembered
   subs.forEach((f) => f());
 }
 

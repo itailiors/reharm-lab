@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { DEMO, demoExplanation, demoHasWrittenDeepDives, type Explanation } from "../demo";
 import { SketchBox } from "../design/rough";
 import { seedOf, wash } from "../design/tokens";
-import { reportApiUnreachable, useApiStatus } from "../library/apiStatus";
+import { apiFetch, reportApiUnreachable, useApiStatus } from "../library/apiStatus";
 
 const memo = new Map<string, Explanation>();
 
@@ -40,15 +40,12 @@ export function DeepDive({ tuneId, move }: { tuneId: string; move: ReharmMove })
       setState({ kind: "idle" });
       return;
     }
-    let res: Response;
-    try {
-      res = await fetch("/api/explain", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ tuneId, moveId, fresh }),
-      });
-    } catch {
-      reportApiUnreachable();
+    const res = await apiFetch("/api/explain", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ tuneId, moveId, fresh }),
+    });
+    if (!res) {
       setState({ kind: "error", error: "Can't reach the API right now, so the deep dive is paused. The engine's explanation above still stands." });
       return;
     }

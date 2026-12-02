@@ -3,6 +3,7 @@
  * chunk without pulling Tone.js in with it (rule 12: only the lazy `engine.ts` chunk loads Tone).
  * `band.ts` and `engine.ts` subscribe and apply the values to their Tone nodes once audio has loaded.
  */
+import { readItem, readObject, writeItem, writeJson } from "../storage";
 
 const MASTER_VOL_KEY = "reharm.masterVolume";
 const CHANNEL_VOL_KEY = "reharm.channelVolumes";
@@ -18,28 +19,20 @@ export const DEFAULT_CHANNEL_VOLUMES: ChannelVolumes = { playerPiano: 6, bgPiano
 const SILENT_DEFAULTS = DEFAULT_CHANNEL_VOLUMES;
 
 let masterVolumeDb = (() => {
-  try {
-    const raw = localStorage.getItem(MASTER_VOL_KEY);
-    return raw !== null ? clampDb(Number(raw)) : 0;
-  } catch {
-    return 0;
-  }
+  const raw = readItem(MASTER_VOL_KEY);
+  return raw !== null ? clampDb(Number(raw)) : 0;
 })();
 
 let channelVolumes: ChannelVolumes = (() => {
-  try {
-    const raw = localStorage.getItem(CHANNEL_VOL_KEY);
-    if (!raw) return SILENT_DEFAULTS;
-    const parsed = JSON.parse(raw) as Partial<Record<ChannelId, number>>;
-    return {
-      playerPiano: clampDb(parsed.playerPiano ?? DEFAULT_CHANNEL_VOLUMES.playerPiano),
-      bgPiano: clampDb(parsed.bgPiano ?? 0),
-      bass: clampDb(parsed.bass ?? 0),
-      drums: clampDb(parsed.drums ?? 0),
-    };
-  } catch {
-    return SILENT_DEFAULTS;
-  }
+  if (readItem(CHANNEL_VOL_KEY) === null) return SILENT_DEFAULTS;
+  // clampDb turns anything that isn't a finite number (junk, a string) into 0
+  const parsed = readObject(CHANNEL_VOL_KEY) as Partial<Record<ChannelId, number>>;
+  return {
+    playerPiano: clampDb(parsed.playerPiano ?? DEFAULT_CHANNEL_VOLUMES.playerPiano),
+    bgPiano: clampDb(parsed.bgPiano ?? 0),
+    bass: clampDb(parsed.bass ?? 0),
+    drums: clampDb(parsed.drums ?? 0),
+  };
 })();
 
 export function getMasterVolume(): number {
@@ -48,11 +41,7 @@ export function getMasterVolume(): number {
 
 export function setMasterVolume(db: number): void {
   masterVolumeDb = clampDb(db);
-  try {
-    localStorage.setItem(MASTER_VOL_KEY, String(masterVolumeDb));
-  } catch {
-    /* private mode */
-  }
+  writeItem(MASTER_VOL_KEY, String(masterVolumeDb));
   masterVolSubs.forEach((fn) => fn());
 }
 
@@ -66,11 +55,7 @@ export function getChannelVolumes(): ChannelVolumes {
 }
 
 function saveChannels(): void {
-  try {
-    localStorage.setItem(CHANNEL_VOL_KEY, JSON.stringify(channelVolumes));
-  } catch {
-    /* private mode */
-  }
+  writeJson(CHANNEL_VOL_KEY, channelVolumes);
   channelVolSubs.forEach((fn) => fn());
 }
 
