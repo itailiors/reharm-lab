@@ -1,5 +1,5 @@
 import { reportApiUnreachable } from "./apiStatus";
-import type { CoachRunResult, CoachRunWrite, DueItem, ImprovRunInput, PracticeHistory, Progress } from "./practice";
+import type { CoachRunResult, CoachRunWrite, ImprovRunInput, PracticeHistory, Progress } from "./practice";
 
 /*
  * Practice history on the server (`/api/practice`): the normal build's adapter. The server
@@ -84,7 +84,5 @@ export function apiHistory({ onOffline }: ApiHistoryDeps): PracticeHistory {
     },
 
     progress: (chart?: string) => call<Progress>(`/progress${chart ? `?tuneId=${encodeURIComponent(chart)}` : ""}`),
-
-    due: () => call<DueItem[]>("/due"),
   };
 }

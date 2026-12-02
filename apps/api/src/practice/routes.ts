@@ -92,8 +92,5 @@ export function practiceRoutes({ enabled }: { enabled: boolean }) {
   /** Everything the practice UI needs: per-concept SRS state, clean keys, due queue, recent improv runs. */
   r.get("/progress", async (c) => c.json((await repo()).progressSummary(new Date(), c.req.query("tuneId"))));
 
-  /** The due queue alone, oldest first, each with where it was last practised. */
-  r.get("/due", async (c) => c.json((await repo()).progressSummary(new Date()).due));
-
   return r;
 }

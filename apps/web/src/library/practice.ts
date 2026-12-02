@@ -1,4 +1,4 @@
-import { conceptFamily, conceptKind, splitTransposedId } from "@reharm/theory-core";
+import { conceptFamily, splitTransposedId } from "@reharm/theory-core";
 import { DEMO } from "../demo";
 import { toast } from "../components/Toaster";
 import { clearLessonFlags } from "../learn/lessonFlags";
@@ -91,8 +91,6 @@ export interface PracticeHistory {
   saveImprovRun(run: ImprovRunInput, tempo?: number): Promise<boolean>;
   /** The passport, for one chart or all. May be a sample notebook, marked `sample`. */
   progress(chart?: string): Promise<Progress | null>;
-  /** The player's own due reviews, most overdue first. Never a sample's. */
-  due(): Promise<DueItem[] | null>;
 }
 
 /** A transposed tune's id is `base@Key`; history belongs to the chart itself. */
@@ -159,9 +157,6 @@ export async function saveChangesSession(rec: ChangesSessionRecord, runs: { rule
 export const fetchChangesSessions = async (): Promise<ChangesSessionRecord[]> =>
   (await (await localStore()).readChangesSessions()).sort((a, b) => new Date(a.startedAt).getTime() - new Date(b.startedAt).getTime());
 
-/** The game's due reviews (`ear:*`), most overdue first; reharm reviews are the Coach's business. */
-export const fetchEarDue = async (): Promise<DueItem[]> => ((await fetchDue()) ?? []).filter((d) => conceptKind(d.ruleId) === "ear");
-
 // ── the Voicings tab ──
 
 /** The chart id shape reviews are filed under (no tune: they're practised in the Voicings tab). */
@@ -213,5 +208,3 @@ export async function saveImprovRun(run: ImprovRunInput, tempo?: number): Promis
 
 /** The passport, for one tune's chart or all. In the demo it may be the sample notebook (`sample`). */
 export const fetchProgress = (tuneId?: string): Promise<Progress | null> => where.progress(tuneId ? chartId(tuneId) : undefined);
-/** The player's own due reviews (never the demo's sample). */
-export const fetchDue = (): Promise<DueItem[] | null> => where.due();

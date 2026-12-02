@@ -1,9 +1,10 @@
 import { describe, expect, it, vi } from "vitest";
+import { ownDue } from "../learn/pathStates";
 import { browserHistory } from "./historyBrowser";
 import { memoryBackend } from "./localPractice";
 import type { Progress } from "./practice";
 
-/** A sample notebook with one overdue review, so a leak into `due()` would show. */
+/** A sample notebook with one overdue review, so a leak into the player's due reviews would show. */
 const SAMPLE: Progress = {
   concepts: [],
   places: {},
@@ -39,7 +40,7 @@ describe("practice history kept in this browser (the demo's adapter)", () => {
   it("shows the labelled sample notebook before the first saved run, but never its due reviews", async () => {
     const { h } = setup();
     expect((await h.progress())?.sample).toBe(true);
-    expect(await h.due()).toEqual([]);
+    expect(ownDue(await h.progress())).toEqual([]);
   });
 
   it("switches to the player's own runs once one is saved, never mixing in the sample", async () => {
