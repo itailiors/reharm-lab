@@ -1,6 +1,8 @@
 /** Shared by the Coach drill and the Voicings tab: how a phone lays out the keys a chord needs. */
 
-const isBlackKey = (m: number) => [1, 3, 6, 8, 10].includes(((m % 12) + 12) % 12);
+import { mod } from "@reharm/theory-core";
+
+const isBlackKey = (m: number) => [1, 3, 6, 8, 10].includes(mod(m, 12));
 
 /** White keys from `a` to `b`, inclusive. */
 export const whiteCount = (a: number, b: number) => Array.from({ length: b - a + 1 }, (_, i) => a + i).filter((m) => !isBlackKey(m)).length;

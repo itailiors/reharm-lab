@@ -1,4 +1,4 @@
-import { chroma, voiceProgression, type ChordLike, type LessonStep } from "@reharm/theory-core";
+import { chroma, mod, voiceProgression, type ChordLike, type LessonStep } from "@reharm/theory-core";
 import { player } from "../../audio/player";
 
 /*
@@ -54,7 +54,7 @@ export function placeHighlights(keys: readonly (string | Placeable)[]): number[]
       continue;
     }
     const prev = out[out.length - 1];
-    const d = (((pc - prev) % 12) + 12) % 12; // half steps up to the next key with this pitch class
+    const d = mod(pc - prev, 12); // half steps up to the next key with this pitch class
     if (d === 0) out.push(dir === "up" ? prev + 12 : dir === "down" ? prev - 12 : prev);
     else out.push(dir === "up" ? prev + d : dir === "down" ? prev + d - 12 : d <= 6 ? prev + d : prev + d - 12);
   }

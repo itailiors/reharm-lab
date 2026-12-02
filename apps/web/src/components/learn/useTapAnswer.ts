@@ -1,4 +1,4 @@
-import { chroma, prettyNote, spellChroma } from "@reharm/theory-core";
+import { chroma, mod, prettyNote, spellChroma } from "@reharm/theory-core";
 import { useEffect, useRef, useState } from "react";
 import { noteBus, type NoteMsg } from "../../midi/noteBus";
 
@@ -28,7 +28,7 @@ export const TAP_START: TapState = { hits: [], wrong: null, done: false };
 /** One note-on (a MIDI number) against the answer. Pure. */
 export function tap(state: TapState, answer: readonly number[], midi: number): TapState {
   if (state.done) return state;
-  const pc = ((midi % 12) + 12) % 12;
+  const pc = mod(midi, 12);
   if (!answer.includes(pc)) return { ...state, wrong: pc };
   const hits = state.hits.includes(pc) ? state.hits : [...state.hits, pc];
   return { hits, wrong: null, done: answer.every((a) => hits.includes(a)) };

@@ -1,21 +1,9 @@
-import { BUNDLED_TUNES, formBars, type Tune } from "@reharm/theory-core";
+import { BUNDLED_TUNES, bundledTuneSummary, type Tune, type TuneSummary } from "@reharm/theory-core";
 import { DEMO } from "../demo";
 import { reportApiUnreachable } from "./apiStatus";
 import { importedSetlists, importedTune, importedTunes, importLocally, removeImported } from "./demoImports";
 
-export interface TuneSummary {
-  id: string;
-  title: string;
-  composer: string | null;
-  key: string;
-  meter: string;
-  style: string | null;
-  bars: number;
-  source: string;
-  warnings: string[];
-  setlists: string[];
-  updatedAt: number;
-}
+export type { TuneSummary };
 
 export interface Setlist {
   id: number;
@@ -62,19 +50,7 @@ async function call<T>(path: string, init?: RequestInit): Promise<T> {
 
 // ── the read-only demo: the bundled tunes stand in for the library (no API, no writes) ──
 const DEMO_SETLIST = "Demo library";
-const summary = (t: Tune): TuneSummary => ({
-  id: t.id,
-  title: t.title,
-  composer: t.composer ?? null,
-  key: t.key.tonic,
-  meter: t.meter.join("/"),
-  style: t.feel === "waltz" ? "Jazz Waltz" : t.feel === "swing" ? "Medium Swing" : t.feel,
-  bars: formBars(t),
-  source: t.rights?.kind === "original" ? "original" : t.rights?.kind === "public-domain" ? "public domain" : t.source.kind,
-  warnings: t.melodyCoverage === "none" ? ["Chord changes only, so moves aren't melody-checked."] : [],
-  setlists: [DEMO_SETLIST],
-  updatedAt: 0,
-});
+const summary = (t: Tune): TuneSummary => bundledTuneSummary(t, [DEMO_SETLIST]);
 async function bundled(id: string): Promise<Tune> {
   const t = BUNDLED_TUNES.find((x) => x.id === id) ?? (await importedTune(id));
   if (!t) throw new LibraryError(`“${id}” isn't in the demo library.`, 404);

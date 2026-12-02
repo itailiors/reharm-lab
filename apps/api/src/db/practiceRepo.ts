@@ -1,10 +1,11 @@
 import { applyCoachRun, normaliseKey, RECENT_IMPROV_LIMIT, summariseProgress } from "@reharm/theory-core";
 import { and, desc, eq } from "drizzle-orm";
 import { getDb, persist } from "./client";
-import { coachAttempts, conceptReviews, improvRuns, practiceSessions, tunes } from "./schema";
+import { tuneExists } from "./repo";
+import { coachAttempts, conceptReviews, improvRuns, practiceSessions } from "./schema";
 
-const tuneOrNull = (id?: string | null) =>
-  id && getDb().select({ id: tunes.id }).from(tunes).where(eq(tunes.id, id)).get() ? id : null;
+/** A tune id kept only if that tune is in the library (practice on a deleted or unknown tune files as off-tune). */
+const tuneOrNull = (id?: string | null) => (id && tuneExists(id) ? id : null);
 
 export function startSession(input: { tuneId?: string | null; mode: "coach" | "improv"; tempo?: number | null }) {
   const row = getDb()

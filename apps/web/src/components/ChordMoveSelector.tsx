@@ -4,6 +4,7 @@ import { CATEGORY_WASH, pen } from "../design/tokens";
 import { ChordName } from "./ChordName";
 import { chipLines, SCREEN_TERMS, termForConcept } from "./learn/chipText";
 import { GlossText } from "./learn/GlossText";
+import { prefersReducedMotion } from "../device/media";
 
 /*
  * Chord by chord: one dropdown per chord change of the tune. Each lists what you can do there:
@@ -261,7 +262,7 @@ function ChordRow({
   useEffect(() => {
     if (isCursor && follow) {
       trigger.current?.focus({ preventScroll: true });
-      const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      const reduce = prefersReducedMotion();
       box.current?.scrollIntoView({ block: "nearest", behavior: reduce ? "auto" : "smooth" });
     } else if (!isCursor && wasCursor.current) setOpen(false);
     wasCursor.current = isCursor;

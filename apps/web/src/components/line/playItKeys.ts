@@ -1,3 +1,4 @@
+import { mod } from "@reharm/theory-core";
 import { lettersFor } from "../learn/stepperKeys";
 import type { PenMark } from "../practice/PenKeyboard";
 
@@ -8,7 +9,7 @@ import type { PenMark } from "../practice/PenKeyboard";
  */
 
 const IS_BLACK = [false, true, false, true, false, false, true, false, true, false, true, false];
-const black = (m: number) => IS_BLACK[((m % 12) + 12) % 12];
+const black = (m: number) => IS_BLACK[mod(m, 12)];
 
 /** The line's lowest and highest notes with room either side, snapped out to white keys. */
 export function playItRange(midis: readonly number[]): { low: number; high: number } {

@@ -1,20 +1,18 @@
 import { Hono } from "hono";
 import { z } from "zod";
+import { field, issues } from "../validation";
 
 const pct = z.number().int().min(0).max(100);
 
 const SessionBody = z.object({
-  tuneId: z.string().max(200).nullish(),
+  tuneId: field.tuneId,
   mode: z.enum(["coach", "improv"]),
   tempo: z.number().int().min(20).max(400).nullish(),
 });
 
 const CoachAttemptBody = z.object({
   sessionId: z.number().int().positive(),
-  tuneId: z.string().max(200).nullish(),
-  moveId: z.string().min(1).max(200),
-  ruleId: z.string().min(1).max(100),
-  keyTonic: z.string().regex(/^[A-G][b#]?$/),
+  ...field,
   misses: z.number().int().min(0).max(1000),
   leaps: z.number().int().min(0).max(1000),
   maxLeap: z.number().int().min(0).max(127),
@@ -26,7 +24,7 @@ const CoachAttemptBody = z.object({
 
 const ImprovRunBody = z.object({
   sessionId: z.number().int().positive(),
-  tuneId: z.string().max(200).nullish(),
+  tuneId: field.tuneId,
   level: z.number().int().min(0).max(4),
   view: z.enum(["reharm", "original"]),
   loopStartBar: z.number().int().min(1),
@@ -56,7 +54,7 @@ export function practiceRoutes({ enabled }: { enabled: boolean }) {
   const parse = async <T extends z.ZodTypeAny>(schema: T, req: Request): Promise<z.infer<T> | { error: string }> => {
     const json = await req.json().catch(() => undefined);
     const res = schema.safeParse(json);
-    return res.success ? res.data : { error: res.error.issues.map((i) => `${i.path.join(".") || "body"}: ${i.message}`).join("; ") };
+    return res.success ? res.data : { error: issues(res.error) };
   };
   const isError = (x: unknown): x is { error: string } => typeof x === "object" && x !== null && "error" in x;
 

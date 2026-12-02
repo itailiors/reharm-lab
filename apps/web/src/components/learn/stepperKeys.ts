@@ -8,7 +8,9 @@
  * Esc and ? are handled elsewhere (popovers in the capture phase; the shortcuts sheet).
  */
 
-export type StepperAction = "back" | "next" | "hear" | "focusShowMe" | "reveal";
+import { mod } from "@reharm/theory-core";
+
+export type StepperAction ="back" | "next" | "hear" | "focusShowMe" | "reveal";
 
 /**
  * The computer key on each piano key in [low, high]: `labels` maps an offset from `base` (the C
@@ -74,7 +76,7 @@ export function keyEventOf(e: KeyboardEvent): StepperKeyEvent {
 }
 
 const BLACK = [1, 3, 6, 8, 10];
-const isBlack = (m: number) => BLACK.includes(((m % 12) + 12) % 12);
+const isBlack = (m: number) => BLACK.includes(mod(m, 12));
 
 /**
  * Keyboard range for a step: the lit keys plus one key either side, at least `minSpan`

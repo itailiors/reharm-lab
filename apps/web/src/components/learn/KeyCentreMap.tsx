@@ -1,4 +1,4 @@
-import { chroma, prettyNote } from "@reharm/theory-core";
+import { chroma, mod, prettyNote } from "@reharm/theory-core";
 
 /*
  * A lesson step's key-centre map (`LessonStep.map`, the Coltrane lesson's step 1): the 12 keys on a
@@ -12,7 +12,7 @@ const C = 60;
 
 /** Where a note sits on the ring: home (the last centre) at 12 o'clock, a half step = 30° clockwise. */
 export function ringPoint(note: string, home: string, r = R): { x: number; y: number } {
-  const steps = (((chroma(note) - chroma(home)) % 12) + 12) % 12;
+  const steps = mod(chroma(note) - chroma(home), 12);
   const a = (steps * Math.PI) / 6;
   return { x: +(C + r * Math.sin(a)).toFixed(2), y: +(C - r * Math.cos(a)).toFixed(2) };
 }

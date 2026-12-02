@@ -98,6 +98,14 @@ Little exists. §1.7 is the only real retirement candidate. The `irealbook://` p
 
 ## Recommended cleanup plan (one PR each, in order)
 
+Progress:
+- **Step 1 done** (#38).
+- **Step 2 done**: `mod`, `splitTransposedId`/`transposedId`, `bundledTuneSummary`/`TuneSummary` in theory-core; `apps/api/src/validation.ts`; `prefersReducedMotion`; grouped list queries; the seed saved once; `deleteTune` via `returning()`.
+- Left as they are on purpose:
+  - **§2.4 (fifths).** DESIGN.md §1 forbids edits to LeadSheet.tsx for the Hidden Line, and `lineGeometry.test.ts` pins the copy.
+  - **§2.7 z.infer.** The input interfaces stay as they are, because `gradedBy`/`byEar` have defaults.
+  - **§6.4 /health count.**
+
 1. **Pure deletions** (§1.1–1.8, srs shim): about 1 hour. Check: typecheck and test.
 2. **Small consolidations** (§2.3–2.8, §6.2–6.4): mechanical. Check: typecheck, test, and the golden test unchanged.
 3. **Doc archive** (§7): move files, fix links, regenerate HANDOFF. Wire `test:hooks` into CI.

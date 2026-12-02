@@ -29,3 +29,6 @@ export const useNarrow = () => useMediaQuery(NARROW);
  */
 export const TOUCH_FIRST = "not (any-pointer: fine)";
 export const useTouchFirst = () => useMediaQuery(TOUCH_FIRST);
+
+/** The user asked the OS for less motion (read at the moment of animating, so it follows a change). */
+export const prefersReducedMotion = snapshot("(prefers-reduced-motion: reduce)");

@@ -1,4 +1,4 @@
-import { chroma, learnName, prettyNote, readable, type Lesson, type LessonStep } from "@reharm/theory-core";
+import { chroma, learnName, mod, prettyNote, readable, type Lesson, type LessonStep } from "@reharm/theory-core";
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent as RKeyboardEvent, type ReactNode } from "react";
 import { SketchBox } from "../../design/rough";
 import { seedOf, wash } from "../../design/tokens";
@@ -183,7 +183,7 @@ const answerName =(n: string) => prettyNote(readable(n));
  */
 function wrongLine(step: LessonStep, pc: number): string {
   const placed = placeHighlights(step.highlight);
-  const i = placed.findIndex((m) => ((m % 12) + 12) % 12 === pc);
+  const i = placed.findIndex((m) => mod(m, 12) === pc);
   // a two-line label is chord over role ("ii\n7th"): "the ii 7th"
   const lines = i >= 0 ? step.highlight[i].label.split("\n") : [""];
   const label = lines[lines.length - 1];
@@ -195,8 +195,8 @@ function wrongLine(step: LessonStep, pc: number): string {
 /** The marks a step puts on the keyboard. Pure. */
 function keyMarks(step: LessonStep, low: number, high: number, askOpen: boolean, hits: number[], wrong: number | null) {
   const placed = placeHighlights(step.highlight);
-  const labelOf = new Map<number, string>(step.highlight.map((h, i) => [((placed[i] % 12) + 12) % 12, h.label]));
-  const fit = (m: number) => inRange(((m % 12) + 12) % 12, low, high);
+  const labelOf = new Map<number, string>(step.highlight.map((h, i) => [mod(placed[i], 12), h.label]));
+  const fit = (m: number) => inRange(mod(m, 12), low, high);
   let lit: PenMark[];
   if (!askOpen) {
     lit = placed.flatMap((m, i) => {
@@ -206,7 +206,7 @@ function keyMarks(step: LessonStep, low: number, high: number, askOpen: boolean,
   } else {
     const answer = step.ask!.answer;
     lit = hits.flatMap((pc) => {
-      const at = placed.find((m) => ((m % 12) + 12) % 12 === pc) ?? inRange(pc, low, high);
+      const at = placed.find((m) => mod(m, 12) === pc) ?? inRange(pc, low, high);
       if (at === null || at === undefined) return [];
       const spelled = answer.find((n) => chroma(n) === pc);
       return [{ midi: at, label: labelOf.get(pc) ?? (spelled ? answerName(spelled) : "") }];

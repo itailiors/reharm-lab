@@ -65,7 +65,7 @@ import { GlossText } from "./components/learn/GlossText";
 import { Reveal, useRevealState } from "./components/Reveal";
 import { countOpen } from "./usage/panelOpens";
 import { SideRail } from "./components/SideRail";
-import { useNarrow } from "./device/media";
+import { prefersReducedMotion, useNarrow, useTouchFirst } from "./device/media";
 import { FOLD_BARS, foldable, forcedOpen, lastShownBar } from "./leadSheetFold";
 import { useWakeLock } from "./device/wakeLock";
 import { SketchBox, SketchFilters, SketchRule } from "./design/rough";
@@ -77,7 +77,6 @@ import { PlayPrompt } from "./components/PlayPrompt";
 import { Kbd, ShortcutsHelp, STUDY_SHORTCUTS } from "./components/Shortcuts";
 import { useStudyKeys } from "./studyKeys";
 import { useQwerty } from "./midi/qwerty";
-import { useTouchFirst } from "./device/media";
 
 // Split out of the main bundle: each is only needed after a click (or on a return visit
 // straight into Practice Mode), and all three are prefetched once the page is idle.
@@ -353,7 +352,7 @@ export function App() {
       flushSync(() => setModeState(m));
       store.set("reharm.mode", m);
     };
-    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const reduce = prefersReducedMotion();
     if (!document.startViewTransition || reduce) return commit();
     if (m === "practice") await PracticeMode.preload().catch(() => {});
     if (m === "coach") await CoachPage.preload().catch(() => {});
@@ -596,7 +595,7 @@ export function App() {
       const i = selected ? byPosition.findIndex((m) => m.id === selected.id) : -1;
       const next = byPosition[Math.min(byPosition.length - 1, Math.max(0, i + dir))];
       setSelectedId(next.id);
-      const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      const reduce = prefersReducedMotion();
       document.querySelector(`[data-move-id="${CSS.escape(next.id)}"]`)?.scrollIntoView({ block: "nearest", behavior: reduce ? "auto" : "smooth" });
     },
     chord: stepChordBy,
