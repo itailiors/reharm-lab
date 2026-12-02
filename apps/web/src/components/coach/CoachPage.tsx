@@ -9,10 +9,7 @@ import {
   KEYS,
   learnName,
   prettyNote,
-  prettySymbol,
   RULES,
-  symbol,
-  type ConceptStatus,
   type LessonStage,
   type ReharmMove,
   type Tune,
@@ -32,120 +29,22 @@ import { MidiMonitorToggle } from "../MidiMonitorToggle";
 import { QwertyToggle } from "../QwertyToggle";
 import { KeyMatrix, type PractiseRequest } from "../progress/KeyMatrix";
 import { CoachDrill, nextCircleKey, type KeyFlow } from "./CoachDrill";
+import { ConceptItem } from "./ConceptItem";
+import { MoveRoute } from "./MoveRoute";
 import { coachLesson, sixChordNote } from "./coachLesson";
 import { coachInput, openingStage, stagesFor } from "./gradingMode";
 import { LearnStage } from "./LearnStage";
 import { StageLadder } from "./StageLadder";
 import { useMediaQuery, useTouchFirst } from "../../device/media";
-import { ChordName } from "../ChordName";
-import { conceptLevel, nextUpReason, pathOrder, recommendedFirstLabel, tierBands } from "../../learn/pathModel";
+import { conceptLevel, nextUpReason, pathOrder, tierBands } from "../../learn/pathModel";
 import { FirstRunHint } from "../learn/FirstRunHint";
-import { DueDot, PathChip } from "../learn/PathChip";
+import { DueDot } from "../learn/PathChip";
 import { useEscapeCapture } from "../learn/useEscapeCapture";
 import { onTabListKey } from "../tabKeys";
 import { countOpen } from "../../usage/panelOpens";
 
 /** Phones (spec §A "Layout"): the rail becomes a "Your path ▾" sheet plus a row of Next up chips. */
 const PHONE = "(max-width: 767.98px)";
-
-/**
- * One concept on the "Your path" rail: its name, a line (Next up's reason, or the level and
- * formula) and its state chip; a Recommended-first concept carries a dashed chip that opens the
- * first unmet prerequisite's Learn (spec §B). States are this browser's own (rule 11).
- */
-function ConceptItem({
-  id,
-  status,
-  on,
-  line,
-  wash: square,
-  onPick,
-  onLearnFirst,
-  chip = true,
-}: {
-  id: string;
-  status: ConceptStatus | undefined;
-  on: boolean;
-  line: string;
-  /** Show the state chip (Next up's reason line already names the state). */
-  chip?: boolean;
-  wash?: string;
-  onPick: () => void;
-  onLearnFirst: (prereqId: string) => void;
-}) {
-  const unmet = status?.state === "recommendedFirst" ? status.recommendedFirst : [];
-  return (
-    <li className="space-y-0.5" data-rail-concept={id}>
-      <button
-        type="button"
-        aria-current={on || undefined}
-        onClick={onPick}
-        className={`flex w-full cursor-pointer items-center gap-2 rounded-lg border-2 px-2 py-1.5 text-left hover:-rotate-1 motion-reduce:hover:rotate-0 ${
-          on ? "border-ink bg-paper-light" : "border-transparent hover:border-ink-faint"
-        }`}
-      >
-        <span
-          aria-hidden
-          className={`h-3 w-3 shrink-0 -rotate-6 rounded-sm ${square ? "" : "border-2 border-ink-soft"}`}
-          style={square ? { background: square } : undefined}
-        />
-        <span className="min-w-0 flex-1">
-          <span className="block truncate font-marker text-[15px]">{learnName(id)}</span>
-          <span className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-ink-soft">
-            <span className="min-w-0 truncate">{line}</span>
-            {!unmet.length && chip && <PathChip status={status} />}
-          </span>
-        </span>
-        {status?.due && <DueDot className="shrink-0 self-start" />}
-      </button>
-      {unmet.length > 0 && (
-        <button
-          type="button"
-          onClick={() => onLearnFirst(unmet[0])}
-          className="tap-lg ml-7 cursor-pointer rounded-full border-2 border-dashed border-ink-soft px-2 text-left font-marker text-xs leading-5 text-ink-soft hover:border-ink hover:text-ink"
-        >
-          {recommendedFirstLabel(unmet)}
-        </button>
-      )}
-    </li>
-  );
-}
-
-/**
- * What a move does, in chords: the struck-out original, the new chords and where they resolve
- * (e.g. ~~D7~~ A♭7 → Gm7). Two moves from the same rule share a title, so this is what tells
- * them apart in the move list.
- */
-function MoveRoute({ move }: { move: ReharmMove }) {
-  return (
-    <span className="block truncate text-sm leading-tight">
-      <span className="sr-only">{moveRouteLabel(move)}</span>
-      <span aria-hidden="true">
-      {move.original.map((c) => (
-        <ChordName key={c.id} symbol={symbol(c)} className="mr-1 text-ink-soft line-through decoration-pen decoration-2" />
-      ))}
-      {move.chords.map((c, i) => (
-        <span key={c.id}>
-          {i > 0 && <span className="text-ink-faint"> · </span>}
-          <ChordName symbol={symbol(c)} className="text-ink" />
-        </span>
-      ))}
-      {move.targetSymbol && (
-        <>
-          <span className="font-marker text-ink-soft"> → </span>
-          <ChordName symbol={move.targetSymbol} className="text-ink-soft" />
-        </>
-      )}
-      </span>
-    </span>
-  );
-}
-
-function moveRouteLabel(move: ReharmMove): string {
-  const replaced = move.original.map((c) => prettySymbol(symbol(c))).join(", ");
-  const added = move.chords.map((c) => prettySymbol(symbol(c))).join(", ");
-  return `${added} in place of ${replaced}${move.targetSymbol ? `, resolving to ${prettySymbol(move.targetSymbol)}` : ""}`;
-}
 
 export type CoachScope = "concept" | "tune";
 
