@@ -46,7 +46,7 @@ export interface QwertyState {
 
 // private mode / blocked storage / nothing saved: start with the defaults (off, middle C)
 const saved = readObject(STORE) as Partial<QwertyState>;
-let state: QwertyState = { enabled: !!saved.enabled, base: saved.base === undefined ? 60 : clampBase(saved.base), held: [] };
+let state: QwertyState = { enabled: !!saved.enabled, base: clampBase(saved.base ?? 60), held: [] };
 
 const subs = new Set<() => void>();
 /** physical key → the note it started, so a key-up releases the right pitch even after an octave shift */
