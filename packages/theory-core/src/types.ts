@@ -136,8 +136,23 @@ export interface MoveText {
   insight?: string;
 }
 
+/**
+ * How well a rule's source is documented, so the app can say "taught as tradition" rather than
+ * crediting a player it can't prove. `unverified` rules never propose below L3 (a test enforces it).
+ */
+export interface Provenance {
+  /** verified = the source text was read in full; snippet = search-result level; unverified = no readable source. */
+  evidence: "verified" | "snippet" | "unverified";
+  /** player = a source ties it to the named player; tradition = describes the genre; theory = player-neutral. */
+  attribution: "player" | "tradition" | "theory";
+  /** Who and where, e.g. "Shaun Martin, The Yellow Jacket (PianoWithJonny)". */
+  sources: string[];
+}
+
 export interface ReharmMove {
   id: string;
+  /** Present on rules that record their sources (the research pack). */
+  provenance?: Provenance;
   ruleId: string;
   /** Rule order; used as a stable tie-breaker. */
   priority: number;
