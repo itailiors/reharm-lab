@@ -1,4 +1,5 @@
 import { useId, useState, type ReactNode } from "react";
+import { readItem, writeItem } from "../storage";
 import { countOpen } from "../usage/panelOpens";
 
 /**
@@ -9,21 +10,13 @@ import { countOpen } from "../usage/panelOpens";
 export function useRevealState(storeKey: string, defaultOpen = false) {
   const key = `reharm.reveal.${storeKey}`;
   const [open, setOpenState] = useState(() => {
-    try {
-      const v = localStorage.getItem(key);
-      return v === null ? defaultOpen : v === "1";
-    } catch {
-      return defaultOpen;
-    }
+    const v = readItem(key);
+    return v === null ? defaultOpen : v === "1";
   });
   const setOpen = (v: boolean) => {
     if (v && !open && !storeKey.startsWith("hint.")) countOpen(storeKey); // a dismissed tip isn't a panel
     setOpenState(v);
-    try {
-      localStorage.setItem(key, v ? "1" : "0");
-    } catch {
-      /* private mode: the choice just isn't remembered */
-    }
+    writeItem(key, v ? "1" : "0"); // private mode: the choice just isn't remembered
   };
   return [open, setOpen] as const;
 }

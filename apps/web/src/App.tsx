@@ -66,6 +66,7 @@ import { Reveal, useRevealState } from "./components/Reveal";
 import { countOpen } from "./usage/panelOpens";
 import { SideRail } from "./components/SideRail";
 import { prefersReducedMotion, useNarrow, useTouchFirst } from "./device/media";
+import { readItem, writeItem } from "./storage";
 import { FOLD_BARS, foldable, forcedOpen, lastShownBar } from "./leadSheetFold";
 import { useWakeLock } from "./device/wakeLock";
 import { SketchBox, SketchFilters, SketchRule } from "./design/rough";
@@ -106,27 +107,9 @@ const LAST_TUNE = "reharm.tune";
 /** Remembered with the id, so "that tune is gone" can name it after it's been deleted. */
 const LAST_TITLE = "reharm.tune.title";
 const store = {
-  get: (k: string) => {
-    try {
-      return localStorage.getItem(k);
-    } catch {
-      return null;
-    }
-  },
-  set: (k: string, v: string) => {
-    try {
-      localStorage.setItem(k, v);
-    } catch {
-      /* storage unavailable */
-    }
-  },
-  remove: (k: string) => {
-    try {
-      localStorage.removeItem(k);
-    } catch {
-      /* storage unavailable */
-    }
-  },
+  get: readItem,
+  set: (k: string, v: string) => writeItem(k, v),
+  remove: (k: string) => writeItem(k, null),
 };
 /** Per-tune transposition: `reharm.key:<tune id>` = the tonic you last played it in. */
 const KEY_PREFIX = "reharm.key:";
@@ -330,15 +313,11 @@ export function App() {
     // a Daily link names its tab (a move slug opens its concept in the Coach)
     if (bridge.mode) return bridge.mode;
     if (bridge.concept) return "coach";
-    try {
-      const saved = localStorage.getItem("reharm.mode");
-      // a link opens on the lead sheet (Practice, if that's where you were, shows it too)
-      if (initialLink && saved !== "practice") return "study";
-      // anything unknown (an old build's value, a typo) falls back to Study
-      return (APP_MODES as readonly string[]).includes(saved ?? "") ? (saved as AppMode) : "study";
-    } catch {
-      return "study";
-    }
+    const saved = readItem("reharm.mode");
+    // a link opens on the lead sheet (Practice, if that's where you were, shows it too)
+    if (initialLink && saved !== "practice") return "study";
+    // anything unknown (an old build's value, a typo) falls back to Study
+    return (APP_MODES as readonly string[]).includes(saved ?? "") ? (saved as AppMode) : "study";
   });
   /**
    * Switch Study ↔ Practice. The band never stops (playback lives up here, not in either

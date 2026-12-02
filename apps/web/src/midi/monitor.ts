@@ -2,6 +2,7 @@ import { useSyncExternalStore } from "react";
 import { player } from "../audio/player";
 import { controlBus } from "./controlBus";
 import { noteBus } from "./noteBus";
+import { readObject, writeJson } from "../storage";
 
 /*
  * MIDI monitoring: play what you're playing on a MIDI keyboard through the app's piano.
@@ -17,13 +18,9 @@ import { noteBus } from "./noteBus";
 
 const STORE = "reharm.midiMonitor";
 
-let enabled = true;
-try {
-  const saved = JSON.parse(localStorage.getItem(STORE) ?? "null") as { enabled?: boolean } | null;
-  if (saved && typeof saved.enabled === "boolean") enabled = saved.enabled;
-} catch {
-  /* blocked storage: monitoring on */
-}
+// blocked storage or nothing saved: monitoring on
+const savedEnabled = readObject(STORE).enabled;
+let enabled = typeof savedEnabled === "boolean" ? savedEnabled : true;
 
 /** Keys physically down, and notes ringing only because the pedal is down. */
 const held = new Set<number>();
@@ -49,11 +46,7 @@ export const midiMonitor = {
   setEnabled(on: boolean) {
     if (!on) silenceAll();
     enabled = on;
-    try {
-      localStorage.setItem(STORE, JSON.stringify({ enabled: on }));
-    } catch {
-      /* not remembered, still works */
-    }
+    writeJson(STORE, { enabled: on }); // not remembered, still works
     notify();
   },
   toggle() {

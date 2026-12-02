@@ -4,6 +4,7 @@ import { player } from "../audio/player";
 import { toast } from "../components/Toaster";
 import { useChordStrikes } from "../midi/noteBus";
 import { createCatcherSession, type CatcherSession } from "./catcherSession";
+import { readItem, writeItem } from "../storage";
 
 /*
  * Harmony Catcher in Practice (docs/plans/harmony-catcher.md, 7d): while the band loops the tune,
@@ -13,12 +14,7 @@ import { createCatcherSession, type CatcherSession } from "./catcherSession";
 
 const STORE = "reharm.catcher";
 
-let enabled = false;
-try {
-  enabled = localStorage.getItem(STORE) === "on";
-} catch {
-  /* blocked storage: off */
-}
+let enabled = readItem(STORE) === "on"; // blocked storage: off
 const subs = new Set<() => void>();
 
 export const catcherPref = {
@@ -29,11 +25,7 @@ export const catcherPref = {
   },
   toggle() {
     enabled = !enabled;
-    try {
-      localStorage.setItem(STORE, enabled ? "on" : "off");
-    } catch {
-      /* not remembered, still works */
-    }
+    writeItem(STORE, enabled ? "on" : "off"); // not remembered, still works
     subs.forEach((f) => f());
   },
 };

@@ -1,4 +1,5 @@
 import { BAND_STYLES, DEFAULT_SWING, VOICING_STYLES, clampSwing, type BandStyle, type VoicingStyle } from "@reharm/theory-core";
+import { readItem, writeItem } from "../storage";
 
 /*
  * How the band plays: the swing ratio, the band style and the comping pianist's voicing
@@ -32,12 +33,8 @@ export interface BandFeelSettings {
 const subs = new Set<() => void>();
 
 const read = <T,>(key: string, parse: (raw: string) => T, fallback: T): T => {
-  try {
-    const raw = localStorage.getItem(key);
-    return raw === null ? fallback : parse(raw);
-  } catch {
-    return fallback;
-  }
+  const raw = readItem(key);
+  return raw === null ? fallback : parse(raw);
 };
 
 const isStyle = (s: string): s is BandStyle => BAND_STYLES.some((x) => x.id === s);
@@ -50,13 +47,7 @@ let settings: BandFeelSettings = {
   tone: read(TONE_KEY, (r) => (isTone(r) ? r : "clean"), "clean" as BandTone),
 };
 
-const write = (key: string, value: string) => {
-  try {
-    localStorage.setItem(key, value);
-  } catch {
-    /* private mode */
-  }
-};
+const write = (key: string, value: string) => writeItem(key, value);
 
 export function getBandFeel(): BandFeelSettings {
   return settings;

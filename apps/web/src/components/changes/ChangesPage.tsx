@@ -18,6 +18,7 @@ import { RoadTrail } from "./RoadTrail";
 import { roadOf } from "./roadModel";
 import { useChangesGame } from "./useChangesGame";
 import { levelFor, useChangesProgress, type ChangesProgress } from "./useChangesProgress";
+import { oneOf, readObject, writeJson } from "../../storage";
 
 /*
  * The Changes tab: harmony games with sound. Its first game is "Make the Changes": you're on a
@@ -40,26 +41,16 @@ interface Props {
 const SETTINGS_KEY = "reharm.changes";
 /** `key`: "mixed" (the level's own keys, dealt at random) or one of the 12 keys to drill on its own. */
 function loadSettings(): Settings {
-  try {
-    const v = JSON.parse(localStorage.getItem(SETTINGS_KEY) ?? "{}");
-    return {
-      level: [1, 2, 3].includes(v.level) ? v.level : 1,
-      stage: ["guided", "choices", "open"].includes(v.stage) ? v.stage : "guided",
-      key: (KEYS as readonly string[]).includes(v.key) ? v.key : "mixed",
-    };
-  } catch {
-    return { level: 1, stage: "guided", key: "mixed" };
-  }
+  const v = readObject(SETTINGS_KEY);
+  return {
+    level: oneOf(v.level, [1, 2, 3] as const, 1),
+    stage: oneOf(v.stage, ["guided", "choices", "open"] as const, "guided"),
+    key: oneOf<Settings["key"]>(v.key, KEYS, "mixed"),
+  };
 }
 /** The keys a session is dealt in: one picked key, or (undefined) the level's own. */
 const sessionKeys = (key: Settings["key"]) => (key === "mixed" ? undefined : [key]);
-function saveSettings(v: Settings) {
-  try {
-    localStorage.setItem(SETTINGS_KEY, JSON.stringify(v));
-  } catch {
-    /* private mode: it lasts this visit */
-  }
-}
+const saveSettings = (v: Settings) => writeJson(SETTINGS_KEY, v); // private mode: it lasts this visit
 
 export function ChangesPage({ midi, onMode, review = null }: Props) {
   const game = useChangesGame();

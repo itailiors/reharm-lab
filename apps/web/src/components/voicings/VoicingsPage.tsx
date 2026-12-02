@@ -52,6 +52,7 @@ import { phoneKeyboardRows, whiteCount } from "../practice/keyboardRows";
 import { PenKeyboard } from "../practice/PenKeyboard";
 import { QwertyToggle } from "../QwertyToggle";
 import { notForUs } from "../Shortcuts";
+import { oneOf, readObject, writeJson } from "../../storage";
 
 /*
  * The Voicings tab: a shape library. Pick a chord (or a ii–V–I), pick a voicing family, and see
@@ -111,19 +112,15 @@ interface Settings {
 }
 function loadSettings(): Settings {
   const fallback: Settings = { source: "chord", chord: "maj7", key: "C", style: "shell", more: false, ear: false };
-  try {
-    const v = JSON.parse(localStorage.getItem(SETTINGS_KEY) ?? "{}");
-    return {
-      source: ["chord", "major251", "minor251", "tune"].includes(v.source) ? v.source : fallback.source,
-      chord: CHORDS.some((c) => c.id === v.chord) ? v.chord : fallback.chord,
-      key: (KEYS as readonly string[]).includes(v.key) ? v.key : fallback.key,
-      style: VOICING_STYLES.some((s) => s.id === v.style) ? v.style : fallback.style,
-      more: v.more === true,
-      ear: v.ear === true,
-    };
-  } catch {
-    return fallback;
-  }
+  const v = readObject(SETTINGS_KEY);
+  return {
+    source: oneOf<Source>(v.source, ["chord", "major251", "minor251", "tune"], fallback.source),
+    chord: oneOf(v.chord, CHORDS.map((c) => c.id), fallback.chord),
+    key: oneOf<string>(v.key, KEYS, fallback.key),
+    style: oneOf(v.style, VOICING_STYLES.map((s) => s.id), fallback.style),
+    more: v.more === true,
+    ear: v.ear === true,
+  };
 }
 /** The settings a passport review opens on: that one chord, in its key, in its family. */
 function settingsFor(review: Props["review"]): Settings {
@@ -135,13 +132,7 @@ function settingsFor(review: Props["review"]): Settings {
   if (!c || !key) return saved;
   return { ...saved, source: "chord", chord: c.id, key, style: s.style, more: saved.more || !FIRST_STYLES.includes(s.style) };
 }
-function saveSettings(v: Settings) {
-  try {
-    localStorage.setItem(SETTINGS_KEY, JSON.stringify(v));
-  } catch {
-    /* private mode: it lasts this visit */
-  }
-}
+const saveSettings = (v: Settings) => writeJson(SETTINGS_KEY, v); // private mode: it lasts this visit
 
 /** Voicings never moves the key after a clean chord (only the 12-key drill does). */
 const HOLD = { kind: "flow", flow: "hold" } as const;

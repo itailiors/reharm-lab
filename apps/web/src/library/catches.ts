@@ -1,6 +1,6 @@
 import { summariseCatches, type Catch, type CatchRecord, type CatchSummary } from "@reharm/theory-core";
 import { DEMO } from "../demo";
-import { reportApiUnreachable } from "./apiStatus";
+import { apiFetch, apiJson } from "./apiStatus";
 
 /*
  * Harmony Catcher stamps (docs/plans/harmony-catcher.md, 7e): every move the player comps unasked
@@ -90,18 +90,7 @@ export async function demoCatchSummary(now = Date.now()): Promise<CatchSummary> 
 /** The passport's "Your vocabulary". Null when the API can't be reached. */
 export async function fetchCatchSummary(): Promise<CatchSummary | null> {
   if (DEMO) return demoCatchSummary();
-  let res: Response;
-  try {
-    // stamps from this sitting first, and awaited: a beacon could land after the read
-    if (live) await live.flushAwaited((body) => fetch("/api/catches", { method: "POST", body, keepalive: true }).then((r) => r.ok, () => false));
-    res = await fetch("/api/catches/summary");
-  } catch {
-    reportApiUnreachable();
-    return null;
-  }
-  if (!res.ok) {
-    if (res.status >= 500) reportApiUnreachable();
-    return null;
-  }
-  return (await res.json()) as CatchSummary;
+  // stamps from this sitting first, and awaited: a beacon could land after the read
+  if (live) await live.flushAwaited((body) => apiFetch("/api/catches", { method: "POST", body, keepalive: true }).then((r) => !!r?.ok));
+  return apiJson<CatchSummary>("/api/catches/summary");
 }

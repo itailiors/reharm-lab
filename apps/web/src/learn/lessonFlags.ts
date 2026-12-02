@@ -1,4 +1,5 @@
 import { LESSON_STAGES, type LessonFlag } from "@reharm/theory-core";
+import { readItem, readObject, writeItem, writeJson } from "../storage";
 
 /*
  * Lesson flags (seen, finished, tested out, relearn, last stage, "Continue anyway"), kept in this
@@ -77,31 +78,19 @@ export function onLessonFlagsChanged(fn: () => void) {
 }
 
 export function readLessonFlags(): LessonFlags {
-  try {
-    return parseLessonFlags(localStorage.getItem(LESSONS_STORE));
-  } catch {
-    return {};
-  }
+  return parseLessonFlags(readItem(LESSONS_STORE));
 }
 
 /** The stored document is a newer version than this code writes (a downgrade): it reads as empty, and must not be overwritten. */
 function storedIsNewer(): boolean {
-  try {
-    const doc = JSON.parse(localStorage.getItem(LESSONS_STORE) ?? "null") as { v?: unknown } | null;
-    return typeof doc?.v === "number" && doc.v > VERSION;
-  } catch {
-    return false;
-  }
+  const v = readObject(LESSONS_STORE).v;
+  return typeof v === "number" && v > VERSION;
 }
 
 function write(flags: LessonFlags) {
   // a newer app's flags stay intact for when it comes back; this version simply keeps nothing
   if (storedIsNewer()) return;
-  try {
-    localStorage.setItem(LESSONS_STORE, JSON.stringify({ v: VERSION, flags }));
-  } catch {
-    /* private mode: kept nowhere */
-  }
+  writeJson(LESSONS_STORE, { v: VERSION, flags }); // private mode: kept nowhere
   changed();
 }
 
@@ -134,10 +123,6 @@ export function markLessonSeen(conceptId: string, now = new Date()) {
 /** Forget every lesson flag, test-outs included (the demo's "Erase runs"). A newer app's document is left alone, as `write` leaves it. */
 export function clearLessonFlags() {
   if (storedIsNewer()) return;
-  try {
-    localStorage.removeItem(LESSONS_STORE);
-  } catch {
-    /* nothing to clear */
-  }
+  writeItem(LESSONS_STORE, null);
   changed();
 }

@@ -1,6 +1,7 @@
 import type { LessonFlag } from "@reharm/theory-core";
 import { useEffect, useState } from "react";
 import type { OwnProgress } from "./pathStates";
+import { readItem, writeItem } from "../storage";
 
 /*
  * How much a lesson explains (decision 6, spec §D "Fading"). The ⚙ setting, kept per browser in
@@ -68,12 +69,8 @@ const isSetting = (v: unknown): v is ExplainSetting => v === "steps" || v === "r
 
 /** The stored setting, or the visitor default when it's missing, junk or storage is blocked. */
 export function readExplainSetting(): ExplainSetting {
-  try {
-    const v = localStorage.getItem(EXPLAIN_STORE);
-    return isSetting(v) ? v : DEFAULT_EXPLAIN;
-  } catch {
-    return DEFAULT_EXPLAIN;
-  }
+  const v = readItem(EXPLAIN_STORE);
+  return isSetting(v) ? v : DEFAULT_EXPLAIN;
 }
 
 const listeners = new Set<(s: ExplainSetting) => void>();
@@ -82,11 +79,7 @@ let current: ExplainSetting | null = null;
 
 export function writeExplainSetting(s: ExplainSetting) {
   current = s;
-  try {
-    localStorage.setItem(EXPLAIN_STORE, s);
-  } catch {
-    /* blocked: this page only */
-  }
+  writeItem(EXPLAIN_STORE, s); // blocked: this page only
   listeners.forEach((l) => l(s));
 }
 

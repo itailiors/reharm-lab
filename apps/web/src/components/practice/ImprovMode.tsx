@@ -33,6 +33,7 @@ import { ChordName } from "../ChordName";
 import { DoodleKeyboard } from "../DoodleKeyboard";
 import { notForUs } from "../Shortcuts";
 import { ImprovKeyboard, PLAYED } from "./ImprovKeyboard";
+import { readItem, writeItem } from "../../storage";
 
 interface Props {
   tune: Tune;
@@ -51,20 +52,8 @@ interface Props {
 
 const LENS_KEY = "reharm.improvView";
 const OCT_KEY = "reharm.improvOctaves";
-const read = (k: string) => {
-  try {
-    return localStorage.getItem(k);
-  } catch {
-    return null;
-  }
-};
-const write = (k: string, v: string) => {
-  try {
-    localStorage.setItem(k, v);
-  } catch {
-    /* private mode: the choice just isn't remembered */
-  }
-};
+const read = readItem;
+const write = (k: string, v: string) => writeItem(k, v); // private mode: the choice just isn't remembered
 const isLens = (v: string | null): v is ImprovLens => IMPROV_LENSES.some((l) => l.id === v);
 
 /**
