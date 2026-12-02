@@ -92,6 +92,28 @@ jobs:
         with:
           path: apps/web/dist-demo
 
+  # Dead files, exports and dependencies (knip.json). Advisory for now: it reports in the job log and
+  # never blocks a merge (main's required check is "Typecheck, test, build"). Make it blocking once
+  # the unused exports it lists are trimmed.
+  knip:
+    name: Unused code (knip, advisory)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install
+        run: npm ci
+
+      - name: knip --production
+        run: npm run knip
+
   deploy:
     name: Deploy demo to GitHub Pages
     needs: check
