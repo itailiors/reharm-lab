@@ -1,6 +1,6 @@
 # PLAN: Reharm Lab learning UX, from gap-close to persona review
 
-**Goal.** Finish the learning-UX plan in `reports/Reharm Lab learning UX plan.md`. Every move is taught as 3–5 atomic steps in the order hear, see on the keys, name, then the rule. Those steps come from one deterministic lesson layer in theory-core, which feeds the move card, the Coach, the Deep Dive prompt and the demo. A prerequisite graph recommends an order but never locks anything. Every screen shows one headline, and everything else is one click away.
+**Goal.** Finish the learning-UX plan in `docs/archive/reports/Reharm Lab learning UX plan.md`. Every move is taught as 3–5 atomic steps in the order hear, see on the keys, name, then the rule. Those steps come from one deterministic lesson layer in theory-core, which feeds the move card, the Coach, the Deep Dive prompt and the demo. A prerequisite graph recommends an order but never locks anything. Every screen shows one headline, and everything else is one click away.
 
 **Current track (2026-11-25): the MVP release.** Its checklist, decisions and order are in [`docs/plans/mvp-release.md`](docs/plans/mvp-release.md).
 
@@ -88,7 +88,7 @@ Also: snapshot Itai's ⚙ usage tally into the handoff as the **baseline** for t
 - The og-card PNG re-render: **NO.** Leave `og-card.html` and its PNG alone.
 - The common-tone °7 respelling: **YES** (Gate 0 item 8).
 
-**Execution (2026-11-20):** Itai approved an autonomous run from 2g through Phase 6 on branch `feat/learn-ux-phases-2-6` (never `main`). One commit per sub-phase after `npm run typecheck && npm test` (plus e2e/a11y at milestones); progress in `PROGRESS.md`. No destructive git; no push. A sub-phase blocked after 2–3 attempts is reverted (its uncommitted changes only), logged in `PROGRESS.md`, and the run stops cleanly. 3f stays parked unless the M2 trigger fires (no counter data exists during an autonomous run, so it is expected to stay parked).
+**Execution (2026-11-20):** Itai approved an autonomous run from 2g through Phase 6 on branch `feat/learn-ux-phases-2-6` (never `main`). One commit per sub-phase after `npm run typecheck && npm test` (plus e2e/a11y at milestones); progress in `PROGRESS.md` (now `docs/archive/PROGRESS.md`). No destructive git; no push. A sub-phase blocked after 2–3 attempts is reverted (its uncommitted changes only), logged in `PROGRESS.md`, and the run stops cleanly. 3f stays parked unless the M2 trigger fires (no counter data exists during an autonomous run, so it is expected to stay parked).
 
 ---
 

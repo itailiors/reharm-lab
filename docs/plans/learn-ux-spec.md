@@ -2,7 +2,7 @@
 
 The durable detail behind `PLAN.md`. It covers the Coach stage ladder (A), soft lock, test-out and Next up (B), the Path tab (C), glossary chips, the symbol decoder, hints and fading (D), the 17 remaining lesson drafts with their `facts.learn` fields (E), the `/api/explain` rewrite and dial labels (F), and open questions (G).
 
-Sources: `reports/Reharm Lab learning UX plan.md` (Parts 1–4, 12 decisions), the phase 2 code in `packages/theory-core/src/learn/` (8d8d832), the rules in `rules.ts`, `rulesAdvanced.ts` and `rulesOneNote.ts`, `CoachDrill.tsx`, `LevelDial.tsx`, `tokens.ts`, `apps/api/src/prompt.ts`, and the persona panel's pass 1. It adopts the defaults in `PLAN.md` "Gate 0" unless Itai answers otherwise.
+Sources: `docs/archive/reports/Reharm Lab learning UX plan.md` (Parts 1–4, 12 decisions), the phase 2 code in `packages/theory-core/src/learn/` (8d8d832), the rules in `rules.ts`, `rulesAdvanced.ts` and `rulesOneNote.ts`, `CoachDrill.tsx`, `LevelDial.tsx`, `tokens.ts`, `apps/api/src/prompt.ts`, and the persona panel's pass 1. It adopts the defaults in `PLAN.md` "Gate 0" unless Itai answers otherwise.
 
 **Two facts from the code shape this spec.**
 1. Coach already has three grading modes (`CoachDrill.tsx:704-710`): 🎹 Play it here (listen), ✋ Self-check and 📖 Study it. **Self-check saves its runs** as self-graded and schedules them (`:512`). It is disabled while MIDI is connected (`:719`).

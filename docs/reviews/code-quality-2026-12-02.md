@@ -100,6 +100,7 @@ Little exists. §1.7 is the only real retirement candidate. The `irealbook://` p
 
 Progress:
 - **Step 1 done** (#38).
+- **Step 3 done**: the docs are archived in `docs/archive/`, the guard-hook tests run in `npm test` and CI, and HANDOFF.md is regenerated. The PLAN.md / STATE_OF_THE_UNION merge is still open: it needs Itai's call on which file stays the current-state pointer.
 - **Step 2 done**: `mod`, `splitTransposedId`/`transposedId`, `bundledTuneSummary`/`TuneSummary` in theory-core; `apps/api/src/validation.ts`; `prefersReducedMotion`; grouped list queries; the seed saved once; `deleteTune` via `returning()`.
 - Left as they are on purpose:
   - **§2.4 (fifths).** DESIGN.md §1 forbids edits to LeadSheet.tsx for the Hidden Line, and `lineGeometry.test.ts` pins the copy.

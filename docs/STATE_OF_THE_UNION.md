@@ -2,7 +2,7 @@
 
 > Reference doc: file tree, design system, what works, commands. No need to paste it anymore: the working rules (§0) and architectural rules (§2) now live in the root `CLAUDE.md`, and the latest session handoff is `docs/HANDOFF.md`, loaded automatically at session start.
 > Updated 2026-11-11, end of the "Co-op Blues + Expression Pedal" session.
-> **Learning-UX update, 2026-11-20** (phases 2–5 of `PLAN.md`, merged to `main` as PR #1; per-commit log in `PROGRESS.md`): §1 lists the lesson layer and its UI, §4 opens with "The learning system", §5 opens with what's left of that plan. Older sections below are kept as they were.
+> **Learning-UX update, 2026-11-20** (phases 2–5 of `PLAN.md`, merged to `main` as PR #1; per-commit log in `docs/archive/PROGRESS.md`): §1 lists the lesson layer and its UI, §4 opens with "The learning system", §5 opens with what's left of that plan. Older sections below are kept as they were.
 >
 > **Housekeeping, 2026-11-23:** `PLAN.md` is complete through Phase 6 (PRs #10, #13). Everything on `main` is committed; the only other branch is `exp/warm-band-tone` (see §5). For the latest state read `docs/HANDOFF.md` and `git log --oneline -5`.
 >
