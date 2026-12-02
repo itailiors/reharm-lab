@@ -93,6 +93,7 @@ Little exists. §1.7 is the only real retirement candidate. The `irealbook://` p
 - fast-check version spread: `^4.1.1` (core, api) vs `^4.10.2` (web). Align them.
 - Columns written but never read: `tunes.feel`, `tunes.tempo`, `tunes.createdAt`, `setlists.createdAt`. The `source` enum values `musicxml` and `manual` are never produced. **Leave them for now.** Dropping them needs a migration on Itai's real database, and `feel`/`tempo` will be wanted once the library UI shows them.
 - Add **knip** to CI (`knip --production` as a non-blocking job first), so dead exports don't come back after this cleanup.
+  - **Done**: `knip.json` names the entry points (scripts, hooks, e2e, videos), `npm run knip` runs a pinned `knip@6.50.0` (no lockfile change), and CI has an advisory job. First report: no unused files; 107 unused exports and 17 types (web 100, api 23, core 1); `tsx` used but undeclared in `apps/api`; `SWING_SKIP`/`DEFAULT_SWING` duplicate export in `band.ts`. Trim those, then make the job blocking.
 
 ---
 

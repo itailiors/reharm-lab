@@ -17,7 +17,8 @@
     "dev:demo": "concurrently -k -n web,api -c blue,yellow \"npm run dev:demo -w @reharm/web\" \"npm run dev:demo -w @reharm/api\"",
     "typecheck": "npm run typecheck --workspaces --if-present && tsc -p e2e",
     "e2e": "npm run build:demo && playwright test",
-    "e2e:nobuild": "playwright test"
+    "e2e:nobuild": "playwright test",
+    "knip": "npx -y knip@6.50.0 --production --no-progress"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.0",

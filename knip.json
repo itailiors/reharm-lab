@@ -1,0 +1,15 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "workspaces": {
+    ".": {
+      "entry": [".claude/hooks/*.mjs", "e2e/**/*.ts", "videos/scripts/*.mjs"]
+    },
+    "apps/api": {
+      "entry": ["scripts/*.ts"]
+    },
+    "apps/web": {
+      "entry": ["scripts/*.ts", "src/learn/testStorage.ts"]
+    },
+    "packages/theory-core": {}
+  }
+}
