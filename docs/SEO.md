@@ -1,4 +1,6 @@
-# SEO: The Woodshed (Reharm Lab)
+# SEO: Reharm Lab (formerly The Woodshed)
+
+**Name decided 2026-12-03: "Reharm Lab" is the public name.** Hub manifest, README, JSON-LD and page copy updated; the `the-woodshed` product id is kept (shipped id).
 
 Maintained by the shared SEO expert (`claude-projects/SEO`, run `/seo-audit Woodshed` there).
 

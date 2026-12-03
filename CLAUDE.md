@@ -1,4 +1,4 @@
-# Reharm Lab (The Woodshed)
+# Reharm Lab (formerly The Woodshed)
 
 Jazz-piano reharmonization and practice app: npm workspaces with `packages/theory-core` (deterministic theory engine), `apps/web` (React/Vite UI) and `apps/api` (Hono proxy). Remote: `github.com/itailiors/reharm-lab` (renamed from TheWoodshed; the local folder keeps the old name). Live demo: `itailiors.github.io/reharm-lab/`.
 
