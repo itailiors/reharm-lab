@@ -14,7 +14,7 @@ Reference (read when relevant): `docs/STATE_OF_THE_UNION.md`: §1 file tree, §3
   - Run every command from the repo root. Run `npm run typecheck` and `npm test` before saying anything is done.
   - Verify UI in the browser preview. `.claude/launch.json` has `web` (:5173), `api` (:8787) and `web-demo-build` (:4174, serves `apps/web/dist-demo`; run `npm run build:demo` first).
   - Read data from the page with JavaScript; screenshots can fail while the browser pane is hidden.
-- **Commits and PRs.** Work on a branch, never on `main`. `/ship` runs the check, commits (conventional message) and pushes the branch; then `gh pr create --fill` and `gh pr merge --auto --squash`. `main` requires the CI check "Typecheck, test, build", so the PR merges itself on green and the branch is deleted. Commit only when asked; never force-push.
+- **Commits and PRs.** Work on a branch, never on `main`. When I approve finished work, `/finish` does the whole thing in one pass: check, handoff, one commit, one push, `gh pr create --fill`, `gh pr merge --auto --squash`. (`/ship` is only a mid-session commit and push.) `main` requires the CI check "Typecheck, test, build", so the PR merges itself on green and the branch is deleted. Commit only when asked; never force-push.
 - **Protect Itai's data.** The `api` preview writes to `apps/api/data/reharm.sqlite`, his real library and practice history.
   - Never send test POSTs (practice runs, imports, deletes) to it.
   - **Watch out:** if the dev app is on the Coach page and you inject fake MIDI or QWERTY notes, the Coach grades them. A *finished* run is saved to the real database. Test input in Study mode, in the static demo build (which never writes), or against a scratch database.
@@ -102,5 +102,5 @@ Reference (read when relevant): `docs/STATE_OF_THE_UNION.md`: §1 file tree, §3
 
 ## Sessions
 
-- One task per session. When it's done: `/handoff` (saves to `docs/HANDOFF.md`), then `/clear`. A SessionStart hook loads the handoff, branch and recent commits into the next session, so nothing needs pasting.
-- For multi-step plans, `/next-steps N` runs N steps with the checks above and a commit after each. It commits each step; push and PR go through `/ship` (see §0 "Commits and PRs").
+- One task per session. When it's done and I approve: `/finish` (handoff to `docs/HANDOFF.md` goes in the same commit, then PR and merge), then `/clear`. A SessionStart hook loads the handoff, branch and recent commits into the next session, so nothing needs pasting.
+- For multi-step plans, `/next-steps N` runs N steps with the checks above and a commit after each. It commits each step; push and PR go through `/finish` (see §0 "Commits and PRs").
