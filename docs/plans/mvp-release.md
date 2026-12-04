@@ -18,6 +18,8 @@ The shippable artefact is the static demo at https://itailiors.github.io/reharm-
 ## P0: blocks the release
 Owner key: C = Claude can do and verify it alone; I = needs Itai.
 
+**Update 2026-12-04:** the product work before the tag is now ordered in [v1-focus.md](v1-focus.md); item 11b is settled (the demo iReal import stays).
+
 **Status 2026-11-25:** done: 1–5 (#20–#23), 7 (audit: e2e 76/76, Lighthouse a11y/BP/SEO 100, perf 67 mobile / 85 desktop; console fix #19), 10 (GoatCounter, #23), and the Warm club option from 11. Left: 6 (GIF), the rest of 8, the ⚙ counters, and 12.
 
 1. **Licences and credits** (C research, I decide)
