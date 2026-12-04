@@ -1,40 +1,33 @@
-# Handoff (2026-12-02, code-quality cleanup)
+# Handoff (2026-12-04, melody import and one-move-at-a-time)
 
 ## Goal
-Simplify the codebase without changing behaviour. The full review (findings, evidence, risk and a 7-step plan) is `docs/reviews/code-quality-2026-12-02.md`; its "Progress" line says which steps are done.
+Make the first minutes of the app hook people: a way to add the melody to any tune, and a right panel that shows one move at a time so Study fits one screen on a computer and an iPad. Earlier goal, the code-quality cleanup, continues: `docs/reviews/code-quality-2026-12-02.md` has its plan and progress.
 
-## State of main (since the last handoff, 2026-11-23)
-- Harmony Catcher 7e/7f landed: the catches table, the passport's "Your vocabulary" panel and the PROOFS entry (#34).
-- iReal links import in the static demo and are kept in this browser only (#33). Reharm Daily bridge (#31).
-- The Hidden Line, a guide-tone line over the lead sheet, sits behind `?line=1` (#36). DESIGN.md §1 forbids edits to LeadSheet.tsx for it.
-- Research rule pack (#37): 5 rules with melody gates and provenance, RULES is now 22. Pack moves never outrank core rules.
-- Sessions default to Sonnet (#35).
+## Done
+- PR #53 (merged): Study shows one move at a time with a ‹ › pager, "Show all" and arrow keys. The right panel is sticky on md and up, and the lead sheet drops to 2 bars a line on a portrait iPad.
+- Same PR, melody entry (`MelodyPanel`): choose a MusicXML (.mxl, .musicxml) or MIDI file, see it on the staff over the chords, then save. Playing it in on keys and typing notation sit underneath.
+- Same PR, PDF and photo (`ScorePage`): the page opens beside the entry boxes to copy from. pdf.js is lazy, one page at a time, with zoom and turn. Notes are never read from it.
+- Storage: the demo keeps melodies in IndexedDB (`demoImports.ts`); the API has `PUT /tunes/:id/melody`, 403 for original tunes and in demo mode. An iReal re-import keeps a saved melody.
+- Research: `docs/research/melody-import-for-lead-sheets.md` (legal position, competitors, why no melodies are hosted).
+- Scheduled task `reharm-public-domain-new-year` runs each 1 January and lists newly public-domain standards (the 2027 batch is the 1931 publications).
+- Earlier this month: steps 1 to 3 of the cleanup (#38, #39 and the archive move), Catcher 7e/7f (#34), iReal in the demo (#33). See `git log`.
 
-## Done this session
-- #38 (6be1a8f), step 1, pure deletions: the unused `/tunes/:id/moves` route, the Drizzle relations, dead exports in core and web, the `srs.ts` shim (its test moved to theory-core `scheduler.test.ts`), and `videos/scripts/explore.mjs`.
-- #39, step 2, consolidations:
-  - `mod` replaces hand-written mod 12;
-  - `splitTransposedId` / `transposedId` and `bundledTuneSummary` / `TuneSummary` live in theory-core;
-  - api `validation.ts`;
-  - `prefersReducedMotion()`;
-  - grouped list queries, a seed that saves once, `deleteTune` via `returning()`.
-- This branch, step 3:
-  - `reports/`, `research_notes/`, `PROGRESS.md`, `docs/research/drill-session.md` and `voicings-tab.md` moved to `docs/archive/` (with a README index); links fixed;
-  - `npm test` now also runs the guard-hook tests (`test:hooks`), so CI runs them.
-- Checks: typecheck clean; tests 1502 core, 53 api, 349 web, 32 hook.
+## In progress
+- Nothing half done. This local branch is already merged: start the next task from a fresh branch off `main`.
 
-## Next 3 steps (from the review plan)
-1. Step 4, drop `/practice/due`: useChangesProgress reads `due` from progressStore (it already loads /progress). Route `useDrillSession.ts:117` through the store too. Verify Changes progress in the demo build (demoHistory.json path).
-2. Step 5, `apps/web/src/storage.ts` (readJson / writeJson / readFlag) for the 38 raw localStorage calls, and fold the 4 fetch wrappers into `call` in `library/api.ts`. Write a key-inventory test first: keys must stay byte-identical. Keep catches' sendBeacon path separate.
-3. Step 6, split App.tsx (1125 lines): `useTuneLibrary`, `useModeRouting`, `useRestoreLastTune`. Then the Coach, Voicings and Heatmap pages, one file per PR, with `/code-review medium` on each.
+## Next 3 steps
+1. Try it on a real iPad: pick a real Real Book PDF (100 MB or more) and a phone photo; check memory, the render of a full page, and rotating the iPad. This was never tested on hardware.
+2. Optional melody extras, only if people stall: a crop on the PDF page, and a short "how to add a melody" hint on the lead sheet. Automatic note reading (OMR) stays last and always behind a bar-by-bar check.
+3. Resume the cleanup: step 4 (drop `/practice/due`), step 5 (`storage.ts` for the raw `localStorage` calls), then step 6 (split `App.tsx`, now 1,170 lines; do it after step 4 so it doesn't collide with melody edits).
 
-## Decisions + why
-- The LeadSheet/lineGeometry circle-of-fifths duplicate stays: DESIGN.md §1, and `lineGeometry.test.ts` pins the copy.
-- The unread DB columns (feel, tempo, createdAt) stay: dropping them needs a migration on the real database, and the library UI may want them.
-- The persist-per-coach-attempt cadence stays: it protects real practice history.
-- The API's `--demo` `/tunes` now uses the static demo's labels ("original", "public domain").
+## Decisions and why
+- No melodies for copyrighted tunes are hosted or bundled; they come from files the user supplies, read on the device only. Melodies are copyrightable, chords largely are not. Bundle melodies only for tunes public domain in both the US and life+70 regions.
+- Omit `accept` on the file input: iPad Safari greys out `.mxl`. The file kind comes from its bytes.
+- PDFs are read by object URL, never copied into memory; one page is drawn at a time under Safari's canvas limit.
+- Melody keys are stored in the tune's own key; files are moved into the chart's key (with a "keep the file's key" switch).
 
 ## Gotchas
-- Knip was blocked by the permission classifier, so dead-code findings come from grep. Step 7 proposes knip in CI.
-- When stacking a branch on an unmerged squash PR, rebase with `git rebase --onto origin/main <old tip>` after it merges.
+- `apps/api/test/explain.test.ts` ("every bundled tune in 12 keys") times out at 30 s on plain `main` too. It is slow, not broken; raise its timeout or speed it up.
+- The e2e suite runs against `dist-demo`: run `npm run build:demo` before `npx playwright test`, or it tests a stale build.
+- Playwright fixture `allMoves` defaults to showing every move; `e2e/moves.spec.ts` turns it off to test the pager.
 - Still waiting on Itai (from 11-27): the Warm club A/B (`exp/warm-band-tone`) and the ⚙ counters.
