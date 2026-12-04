@@ -1,7 +1,7 @@
 import { iGotRhythm } from "@reharm/theory-core";
 import { deflateRawSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
-import { readSource, sourceOf } from "./melodyFile";
+import { pageKindOf, readSource, sourceOf } from "./melodyFile";
 import { unzip } from "./zip";
 
 const enc = (s: string) => new TextEncoder().encode(s);
@@ -37,6 +37,20 @@ describe("unzip", () => {
   });
   it("rejects bytes that aren't a zip", async () => {
     await expect(unzip(enc("PK\x03\x04 not really"))).rejects.toThrow(/damaged/);
+  });
+});
+
+describe("pageKindOf", () => {
+  it("tells a PDF and pictures from music files by their bytes", () => {
+    expect(pageKindOf(enc("%PDF-1.7"))).toBe("pdf");
+    expect(pageKindOf(new Uint8Array([0x89, 0x50, 0x4e, 0x47]))).toBe("image");
+    expect(pageKindOf(new Uint8Array([0xff, 0xd8, 0xff, 0xe0]))).toBe("image");
+    expect(pageKindOf(enc("RIFF\0\0\0\0WEBPVP8 "))).toBe("image");
+    expect(pageKindOf(enc("\0\0\0\x18ftypheic"))).toBe("image");
+    // a WAV is RIFF too, and is not a page
+    expect(pageKindOf(enc("RIFF\0\0\0\0WAVEfmt "))).toBeNull();
+    expect(pageKindOf(new Uint8Array([0x4d, 0x54, 0x68, 0x64]))).toBeNull();
+    expect(pageKindOf(enc("<score-partwise/>"))).toBeNull();
   });
 });
 

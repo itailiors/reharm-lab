@@ -69,9 +69,37 @@ test("a MusicXML file: choose it, see it on the staff against the chords, then s
   await expect(page.getByRole("status").filter({ hasText: "The file has 2 bars and this chart has 32" })).toBeVisible();
   await expect(page.locator("[data-melody-preview] svg").first()).toBeVisible();
   await expect(page.getByText(/^3 notes · part of the 32 bars/)).toBeVisible();
-  // a picture is refused in plain words, and leaves the earlier file alone
-  await page.locator("[data-melody-panel] input[type=file]").setInputFiles({ name: "page.png", mimeType: "image/png", buffer: Buffer.from([0x89, 0x50, 0x4e, 0x47, 0, 0, 0, 0]) });
-  await expect(page.getByRole("alert")).toContainText("picture");
+  // text that isn't music is refused in plain words, and leaves the earlier file alone
+  await page.locator("[data-melody-panel] input[type=file]").setInputFiles({ name: "notes.txt", mimeType: "text/plain", buffer: Buffer.from("just some words") });
+  await expect(page.getByRole("alert")).toContainText("isn't a MusicXML");
   await page.getByRole("button", { name: "Save melody" }).click();
   await expect(page.getByText("Melody saved on I Got Rhythm: 3 notes.")).toBeVisible();
+});
+
+const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==", "base64");
+const PDF = Buffer.from(
+  "%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Kids[3 0 R 4 0 R]/Count 2>>endobj\n3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 200 100]>>endobj\n4 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 200 100]>>endobj\ntrailer<</Root 1 0 R/Size 5>>\n%%EOF",
+);
+
+test("a PDF opens one page at a time beside the note boxes; a photo does too", async ({ page }) => {
+  await page.goto("/?tune=i-got-rhythm&level=2");
+  await expect(page.getByRole("heading", { level: 1, name: "I Got Rhythm" })).toBeVisible();
+  await page.locator("[data-add-melody]").click();
+  const input = page.locator("[data-melody-panel] input[type=file]");
+  await input.setInputFiles({ name: "fakebook.pdf", mimeType: "application/pdf", buffer: PDF });
+  const score = page.locator("[data-score-page]");
+  await expect(score.getByText(/of 2$/)).toBeVisible();
+  await expect(score.getByRole("img", { name: "Page 1 of fakebook.pdf" })).toBeVisible();
+  await score.getByRole("button", { name: "Next page" }).click();
+  await expect(score.getByRole("img", { name: "Page 2 of fakebook.pdf" })).toBeVisible();
+  await expect(score.getByRole("button", { name: "Next page" })).toBeDisabled();
+  // the entry box is open next to it
+  await expect(page.getByRole("textbox", { name: "The melody" })).toBeVisible();
+  await score.getByRole("button", { name: "Close page" }).click();
+  await expect(score).toHaveCount(0);
+
+  await input.setInputFiles({ name: "photo.png", mimeType: "image/png", buffer: PNG });
+  await expect(score.getByRole("img", { name: "Photo photo.png" })).toBeVisible();
+  await score.getByRole("button", { name: /turn/ }).click();
+  await expect(score.getByRole("alert")).toHaveCount(0);
 });

@@ -1,8 +1,9 @@
 import { formatMelody, formBars, parseMelody, prettyNote, spellForKey, withMelody, type NoteEvent, type Tune } from "@reharm/theory-core";
 import { useMemo, useRef, useState, type DragEvent } from "react";
-import { loadSource, readSource, type FileMelody, type MelodySource } from "../melody/melodyFile";
+import { pageKindOf, readSource, sourceOf, type FileMelody, type MelodySource } from "../melody/melodyFile";
 import { useNoteBus } from "../midi/noteBus";
 import { LeadSheet } from "./LeadSheet";
+import { ScorePage, type PageSource } from "./ScorePage";
 import { toast } from "./Toaster";
 
 /*
@@ -55,6 +56,7 @@ export function MelodyPanel({ tune, shownIn, onHomeKey, onSave }: Props) {
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   const [fileError, setFileError] = useState<string | null>(null);
   const [over, setOver] = useState(false);
+  const [page, setPage] = useState<PageSource | null>(null);
   const file = useRef<HTMLInputElement>(null);
   const inHome = !shownIn;
 
@@ -77,7 +79,16 @@ export function MelodyPanel({ tune, shownIn, onHomeKey, onSave }: Props) {
   const onFile = async (f: File | undefined) => {
     if (!f) return;
     try {
-      apply({ name: f.name, src: await loadSource(f), pickup: 0, intoKey: true });
+      const bytes = new Uint8Array(await f.arrayBuffer());
+      const kind = pageKindOf(bytes);
+      if (kind) {
+        // a PDF or a photo isn't read for notes: it sits beside the boxes to copy from
+        setPage({ kind, name: f.name, bytes });
+        setFileError(null);
+        setLoaded(null);
+      } else {
+        apply({ name: f.name, src: await sourceOf(bytes), pickup: 0, intoKey: true });
+      }
     } catch (e) {
       setFileError(e instanceof Error ? e.message : "Couldn't read that file.");
     }
@@ -150,7 +161,13 @@ export function MelodyPanel({ tune, shownIn, onHomeKey, onSave }: Props) {
 
   const read = loaded?.read;
   return (
-    <div className="space-y-3" data-melody-panel>
+    <div className={page ? "grid gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]" : undefined} data-melody-panel>
+      {page && (
+        <div className="min-w-0 lg:sticky lg:top-2 lg:self-start">
+          <ScorePage source={page} onClose={() => setPage(null)} />
+        </div>
+      )}
+      <div className="min-w-0 space-y-3">
       {/* 1: a file: the way in that needs no music from the player */}
       <section
         aria-label="Add the melody from a file"
@@ -170,6 +187,11 @@ export function MelodyPanel({ tune, shownIn, onHomeKey, onSave }: Props) {
         {!loaded && (
           <p className="text-sm text-ink-soft">
             Don't have one? Search the web for “<b>{tune.title} MusicXML</b>”, or export it from a notation app (MuseScore, Sibelius, Finale, Dorico: File → Export → MusicXML). Download it, then choose it here. It's read on this device and never uploaded.
+          </p>
+        )}
+        {!page && (
+          <p className="text-sm text-ink-soft">
+            Only have a <b>PDF</b> (a fake book, a score) or a <b>photo</b> of the page? Choose that instead: the page opens beside the note boxes and you copy the melody from it, hearing each note as you go.
           </p>
         )}
         {fileError && (
@@ -263,7 +285,7 @@ export function MelodyPanel({ tune, shownIn, onHomeKey, onSave }: Props) {
       </div>
 
       {/* 3: for a tune you know: play it in, or type it */}
-      <details open={parsed.errors.length > 0 || undefined} className="rounded-lg border-2 border-dashed border-ink-faint p-2.5">
+      <details open={parsed.errors.length > 0 || page !== null || undefined} className="rounded-lg border-2 border-dashed border-ink-faint p-2.5">
         <summary className="cursor-pointer font-marker">Know the tune? Play it in or type it</summary>
         <div className="mt-2 space-y-3">
           <section aria-label="Play it in" className="space-y-2">
@@ -337,6 +359,7 @@ export function MelodyPanel({ tune, shownIn, onHomeKey, onSave }: Props) {
           </div>
         </div>
       </details>
+      </div>
     </div>
   );
 }

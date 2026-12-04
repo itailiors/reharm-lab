@@ -38,13 +38,22 @@ function decodeText(bytes: Uint8Array): string {
   return new TextDecoder("utf-8").decode(bytes);
 }
 
+/** A PDF or a picture is not read for notes: it is shown beside the entry boxes to copy from. */
+export function pageKindOf(bytes: Uint8Array): "pdf" | "image" | null {
+  if (starts(bytes, "%PDF")) return "pdf";
+  const webp = starts(bytes, "RIFF") && [..."WEBP"].every((c, i) => bytes[8 + i] === c.charCodeAt(0));
+  if (starts(bytes, "\x89PNG") || (bytes[0] === 0xff && bytes[1] === 0xd8) || starts(bytes, "GIF8") || webp) return "image";
+  // HEIC/HEIF (iPhone photos): "ftyp" at byte 4 with a heic/heix/mif1 brand; Safari's picker usually converts to JPEG, but not always
+  if (String.fromCharCode(...bytes.slice(4, 8)) === "ftyp" && /^(heic|heix|mif1|msf1)/.test(String.fromCharCode(...bytes.slice(8, 12)))) return "image";
+  return null;
+}
+
 /** Identify a file by its first bytes (a name can lie, and iPad downloads lose extensions) and unpack it. */
 export async function sourceOf(bytes: Uint8Array): Promise<MelodySource> {
   if (starts(bytes, "MThd")) return { kind: "midi", bytes };
-  if (starts(bytes, "%PDF")) throw new Error("That's a PDF. Reading melodies from a PDF or a photo isn't here yet: use a MusicXML (.mxl, .musicxml) or MIDI file for now.");
-  if (starts(bytes, "\x89PNG") || (bytes[0] === 0xff && bytes[1] === 0xd8) || starts(bytes, "GIF8") || starts(bytes, "RIFF")) {
-    throw new Error("That's a picture. Reading melodies from a photo isn't here yet: use a MusicXML (.mxl, .musicxml) or MIDI file for now.");
-  }
+  // the panel shows these as a page to copy from (see pageKindOf); notes are never read out of them
+  if (starts(bytes, "%PDF")) throw new Error("That's a PDF: it can be shown as a page to copy from, but it has no notes to read.");
+  if (pageKindOf(bytes)) throw new Error("That's a picture: it can be shown as a page to copy from, but it has no notes to read.");
   if (starts(bytes, "PK\x03\x04")) {
     const files = await unzip(bytes);
     const container = files.get("META-INF/container.xml");
