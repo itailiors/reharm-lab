@@ -2,11 +2,13 @@ import { BUNDLED_TUNES, scramble } from "@reharm/theory-core";
 import { beforeEach, describe, expect, it } from "vitest";
 import {
   _setDemoImportsBackend,
+  importedMelody,
   importedSetlists,
   importedTune,
   importedTunes,
   importLocally,
   removeImported,
+  saveLocalMelody,
   type ImportStore,
 } from "./demoImports";
 
@@ -59,6 +61,20 @@ describe("demo iReal imports (on-device, this browser only)", () => {
     _setDemoImportsBackend(null);
     await importLocally(playlist, new Set());
     expect(await importedTunes()).toHaveLength(2);
+  });
+
+  it("keeps an entered melody across reloads, forgets it when cleared or when its tune is deleted", async () => {
+    const notes = [{ at: { bar: 1, beat: 1 }, beats: 2, pitch: "E5" }];
+    await saveLocalMelody("coop-blues", notes);
+    reload();
+    expect(await importedMelody("coop-blues")).toEqual(notes);
+    await saveLocalMelody("coop-blues", []);
+    expect(await importedMelody("coop-blues")).toBeUndefined();
+
+    const [{ id }] = (await importLocally(playlist, new Set())).imported;
+    await saveLocalMelody(id, notes);
+    await removeImported(id);
+    expect(await importedMelody(id)).toBeUndefined();
   });
 
   it("rejects a non-iReal link with the parser's message", async () => {

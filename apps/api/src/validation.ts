@@ -10,5 +10,18 @@ export const field = {
   keyTonic: z.string().regex(/^[A-G][b#]?$/),
 };
 
+/** A melody the player entered: the notes of a tune's head, in bars and beats. */
+export const melodyBody = z.object({
+  notes: z
+    .array(
+      z.object({
+        at: z.object({ bar: z.number().int().min(1).max(999), beat: z.number().min(1).max(16) }),
+        beats: z.number().gt(0).max(64),
+        pitch: z.string().regex(/^[A-G](#|b){0,2}[1-7]$/),
+      }),
+    )
+    .max(4000),
+});
+
 /** A zod failure as one readable line: `field: message; other: message`. */
 export const issues = (err: z.ZodError) => err.issues.map((i) => `${i.path.join(".") || "body"}: ${i.message}`).join("; ");

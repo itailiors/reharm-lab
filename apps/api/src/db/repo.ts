@@ -83,6 +83,13 @@ export function upsertTune(tune: Tune, opts: { style?: string | null; warnings?:
   if (save) persist();
 }
 
+/** Replace a stored tune's chart data (its melody), keeping its style, warnings and setlists; a bundled tune not yet stored is added. */
+export function saveTuneData(tune: Tune): void {
+  if (!tuneExists(tune.id)) return upsertTune(tune);
+  getDb().update(tunes).set({ data: tune, updatedAt: new Date() }).where(eq(tunes.id, tune.id)).run();
+  persist();
+}
+
 export function deleteTune(id: string): boolean {
   const gone = getDb().delete(tunes).where(eq(tunes.id, id)).returning({ id: tunes.id }).all(); // setlist entries cascade
   if (!gone.length) return false;

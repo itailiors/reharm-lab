@@ -4,7 +4,16 @@ import { expect, test as base } from "@playwright/test";
  * Every test gets a `apiRequests` list and fails at the end if the page asked `/api` for
  * anything: the static demo build must make zero API requests (CLAUDE.md rule 11).
  */
-export const test = base.extend<{ apiRequests: string[] }>({
+export const test = base.extend<{ apiRequests: string[]; allMoves: boolean }>({
+  /**
+   * Study shows one move at a time by default. Most specs walk the whole list of cards, so they start
+   * with "Show all" remembered; moves.spec.ts turns this off to test the default.
+   */
+  allMoves: [true, { option: true }],
+  page: async ({ page, allMoves }, use) => {
+    if (allMoves) await page.addInitScript(() => localStorage.setItem("reharm.reveal.study.allMoves", "1"));
+    await use(page);
+  },
   apiRequests: [
     async ({ page }, use) => {
       const hits: string[] = [];

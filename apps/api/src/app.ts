@@ -1,4 +1,5 @@
-import { bundledTuneSummary, chroma, formBars, generateMoves, IRealParseError, KEYS, parseIRealUrl, BUNDLED_TUNES, splitTransposedId, transposeTune, type Tune } from "@reharm/theory-core";
+import { bundledTuneSummary, chroma, formBars, generateMoves, IRealParseError, KEYS, parseIRealUrl, BUNDLED_TUNES, splitTransposedId, transposeTune, withMelody, type Tune } from "@reharm/theory-core";
+import { issues, melodyBody } from "./validation";
 import { Hono } from "hono";
 import { demoExplain, loadDemoExplanations, DEMO_EXPLANATIONS_FILE } from "./demo";
 import { explainMove, ExplainError, MODEL } from "./explain";
@@ -66,6 +67,22 @@ export async function createApp(opts: AppOptions) {
     app.delete("/tunes/:id", (c) => (repo.deleteTune(c.req.param("id")) ? c.json({ ok: true }) : c.json({ error: "not found" }, 404)));
 
     /**
+     * PUT /api/tunes/:id/melody { notes }
+     * Saves the melody a player entered (typed, played in or read from a MIDI file) on the tune, in the
+     * key the chart is stored in, and recomputes how much of the form it covers. An empty list clears it.
+     * The chords are never touched. Returns the tune.
+     */
+    app.put("/tunes/:id/melody", async (c) => {
+      const tune = getTune(c.req.param("id"));
+      if (!tune) return c.json({ error: "not found" }, 404);
+      const body = melodyBody.safeParse(await c.req.json().catch(() => null));
+      if (!body.success) return c.json({ error: issues(body.error) }, 400);
+      const next = withMelody(tune, body.data.notes);
+      repo.saveTuneData(next);
+      return c.json(next);
+    });
+
+    /**
      * POST /api/import/ireal { url }
      * Parses an irealb:// or irealbook:// link (one song or a whole playlist), saves every song,
      * and turns a playlist into a setlist. Re-importing the same song updates it in place.
@@ -88,8 +105,11 @@ export async function createApp(opts: AppOptions) {
           const n = (seen.get(tune.id) ?? 0) + 1;
           seen.set(tune.id, n);
           const id = n > 1 ? `${tune.id}-${n}` : tune.id;
-          const existed = repo.tuneExists(id);
-          repo.upsertTune({ ...tune, id }, { style, warnings }, false);
+          const old = repo.getTune(id);
+          const existed = !!old;
+          // a re-import refreshes the chords, but never throws away a melody the player entered
+          const kept = old && old.melody.length > 0 ? { melody: old.melody, melodyCoverage: old.melodyCoverage } : {};
+          repo.upsertTune({ ...tune, id, ...kept }, { style, warnings }, false);
           return { id, title: tune.title, bars: formBars(tune), warnings, updated: existed };
         });
         if (parsed.playlist) repo.saveSetlist(parsed.playlist, out.map((s) => s.id), false);
