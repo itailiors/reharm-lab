@@ -2,22 +2,23 @@
 
 > **Visual grounding note:** No separate static screenshots were provided. Visual look is grounded in `docs/media/demo.gif`, `docs/STATE_OF_THE_UNION.md` §3, `apps/web/src/index.css`, and `apps/web/src/design/{tokens.ts,themes.ts,rough.tsx,VerdictMark.tsx}`; layout dimensions and coordinates are derived directly from `apps/web/src/App.tsx`, `LeadSheet.tsx`, `LevelDial.tsx`, `MoveCard.tsx`, and `PenKeyboard.tsx`.
 
-## 1. Feature & Mount (`?line=1`, 3 marked lines)
+## 1. Feature & Mount (`?line=1`, 4 marked lines)
 
 **The Hidden Line** threads one inner voice (guide-tone 3rd→7th, ii–V chains, or chromatic tenor line at L3/L4) across the current reharm's chord symbols as a hand-inked line. It plays the reharm with that voice brought forward, then drops the voice (**"Now you play it"**) so the player fills the gap via MIDI, on-screen keys, or QWERTY (`noteBus`). Turning the reharm dial redraws the line live: held notes become curved ties; chromatic steps get a small pen tick.
 
-**Additive mount in Study (`apps/web/src/App.tsx`, 3 marked lines only; was 2 until the 2026-12-01 queue 0b fix):**
-1. Import the tiny gate wrapper `HiddenLineSlot` and the address helper it re-exports:
-   `import { HiddenLineSlot, withLineFlag } from "./components/line/HiddenLineSlot"; // [hidden-line]`
-2. Keep the flag in the address: App's debounced rewrite (line ~560) becomes
+**Additive mount in Study (marked lines only: 2 in `apps/web/src/App.tsx`, 2 in `apps/web/src/useShareableLink.ts`, App's link hook since the 2026-12-05 App split; `lineFlag.test.ts` pins them):**
+1. App imports the tiny gate wrapper:
+   `import { HiddenLineSlot } from "./components/line/HiddenLineSlot"; // [hidden-line]`
+2. Keep the flag in the address: `useShareableLink.ts` imports the address helper the slot re-exports,
+   `import { withLineFlag } from "./components/line/HiddenLineSlot"; // [hidden-line]`, and its debounced rewrite becomes
    `const next = withLineFlag(writeDeepLink(linkState)); // [hidden-line]`
-   (`withLineFlag` in `components/line/lineFlag.ts`: off returns the address unchanged; on keeps exactly one `line=1`). The share-link builder (`shareLink`, line ~572) and `deepLink.ts` are unchanged, so a shared link does not carry the flag.
-3. Mount the slot inside Study's Lead Sheet `SketchBox`, directly under the `TransportBar` wrapper and before `#lead-sheet-bars` (line ~936), so the chip sits in its own row under the transport and is hard to miss:
-   `{/* [hidden-line] */}<HiddenLineSlot tune={tune} original={original} chords={shownChords} moves={pathway} level={level} view={view} perSystem={narrow ? 2 : 4} lastBar={sheetLastBar} playhead={playback.position} playing={playback.status === "playing"} narrow={narrow} touchFirst={touchFirst} />`
+   (`withLineFlag` in `components/line/lineFlag.ts`: off returns the address unchanged; on keeps exactly one `line=1`). The share-link builder (`shareLink`, same file) and `deepLink.ts` are unchanged, so a shared link does not carry the flag.
+3. Mount the slot inside Study's Lead Sheet `SketchBox`, directly under the `TransportBar` wrapper and before `#lead-sheet-bars`, so the chip sits in its own row under the transport and is hard to miss:
+   `{/* [hidden-line] */}<HiddenLineSlot tune={tune} original={original} chords={shownChords} moves={pathway} level={level} view={view} perSystem={barsPerLine} lastBar={sheetLastBar} playhead={playback.position} playing={playback.status === "playing"} narrow={narrow} touchFirst={touchFirst} />`
 
 Shown, the line still finds the bars itself: the overlay is portalled into `#lead-sheet-bars` (the lead sheet's own coordinates), and the 4-bar phrase ribbons go to a box inserted right after `#lead-sheet-bars`, so they stay under the sheet. The heading, chip, explanation, voice pills and play-it controls stay in the slot, between the transport row and the bars, closed by a rule.
 
-**Implementation pitfall:** `App.tsx` rewrites `location.search` via `writeDeepLink()` after 300 ms, which strips unknown params; `withLineFlag()` (marked line 2) puts `line=1` back so a reload keeps the feature. `HiddenLineSlot` still latches `new URLSearchParams(window.location.search).get("line") === "1"` once at module load, returns `null` when off (zero DOM, zero `noteBus` listeners, lazy-loaded chunk never fetched), and keeps the feature active after `replaceState`. Zero edits to `LeadSheet.tsx`.
+**Implementation pitfall:** App's link hook (`useShareableLink.ts`) rewrites `location.search` via `writeDeepLink()` after 300 ms, which strips unknown params; `withLineFlag()` (marked line 2) puts `line=1` back so a reload keeps the feature. `HiddenLineSlot` still latches `new URLSearchParams(window.location.search).get("line") === "1"` once at module load, returns `null` when off (zero DOM, zero `noteBus` listeners, lazy-loaded chunk never fetched), and keeps the feature active after `replaceState`. Zero edits to `LeadSheet.tsx`.
 
 ---
 

@@ -1,5 +1,4 @@
 import Anthropic from "@anthropic-ai/sdk";
-import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
 import {
   conceptNode,
   GLOSSARY,
@@ -17,23 +16,13 @@ import {
   type ReharmMove,
   type Tune,
 } from "@reharm/theory-core";
-import { createHash } from "node:crypto";
-import { mkdir, readFile, writeFile } from "node:fs/promises";
-import path from "node:path";
-import { fileURLToPath } from "node:url";
-import { z } from "zod";
 import { templateExplanation } from "./demo";
-import { EXPLAIN_SYSTEM_PROMPT, PROMPT_VERSION } from "./prompt";
+import { fileCache, keyOf, type ExplainCache } from "./explain/cache";
+import { getDefaultClient, MODEL, requestExplanation, type ExplainClient, type ParseParams, type ParseResult } from "./explain/client";
 import { validateExplanation, type CheckFailure } from "./validateExplain";
 
-export const MODEL = process.env.EXPLAIN_MODEL || "claude-opus-5-5";
-
-const ExplanationSchema = z.object({
-  summary: z.string(),
-  deepDive: z.string(),
-  recreateRule: z.string(),
-});
-type Explanation = z.infer<typeof ExplanationSchema>;
+export { keyOf, MODEL };
+export type { ExplainCache, ExplainClient, ParseResult };
 
 export class ExplainError extends Error {
   constructor(
@@ -114,63 +103,6 @@ export function buildFacts(tune: Tune, move: ReharmMove) {
   };
 }
 
-// ── cache: memory + a JSON file, keyed by prompt version + model + facts ──
-const CACHE_FILE = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", ".cache", "explanations.json");
-type CacheEntry = Explanation & { model: string; createdAt: string };
-
-/** Where good answers are kept. The default is memory backed by `apps/api/.cache/explanations.json`; tests pass a map. */
-export interface ExplainCache {
-  get(key: string): Promise<CacheEntry | undefined>;
-  set(key: string, entry: CacheEntry): Promise<void>;
-}
-
-let fileStore: Record<string, CacheEntry> | null = null;
-const fileCache: ExplainCache = {
-  async get(key) {
-    if (!fileStore) {
-      try {
-        fileStore = JSON.parse(await readFile(CACHE_FILE, "utf8"));
-      } catch {
-        fileStore = {};
-      }
-    }
-    return fileStore![key];
-  },
-  async set(key, entry) {
-    await this.get(key); // loads the file first, so a write never drops entries
-    fileStore![key] = entry;
-    await mkdir(path.dirname(CACHE_FILE), { recursive: true });
-    await writeFile(CACHE_FILE, JSON.stringify(fileStore, null, 2));
-  },
-};
-
-/**
- * What a cached answer depends on: the facts minus their reference material (the glossary's
- * glosses, the rule's pedagogy, the prerequisites' names). Rewording a gloss or a cue doesn't
- * make a cached Deep Dive wrong, so it doesn't buy a new call. The move's own words (the draft and
- * the lesson's steps) stay in: the answer must not repeat steps the player now reads differently.
- */
-function cacheFacts(facts: ReturnType<typeof buildFacts>) {
-  const { glossary: _glossary, pedagogy: _pedagogy, prereqs: _prereqs, ...rest } = facts;
-  return rest;
-}
-
-export const keyOf = (facts: ReturnType<typeof buildFacts>) =>
-  createHash("sha256").update(`${PROMPT_VERSION}|${MODEL}|${JSON.stringify(cacheFacts(facts))}`).digest("hex");
-
-// ── the client, narrowed to the one call this file makes (tests pass a stub; no network in tests) ──
-type ParseParams = Parameters<Anthropic["beta"]["messages"]["parse"]>[0];
-export interface ParseResult {
-  stop_reason: string | null;
-  stop_details?: { category?: string | null } | null;
-  parsed_output: Explanation | null;
-  model: string;
-  usage: { input_tokens: number; output_tokens: number; cache_read_input_tokens?: number | null };
-}
-export interface ExplainClient {
-  beta: { messages: { parse(params: ParseParams): Promise<ParseResult> } };
-}
-
 /** Debug logging for the explain path, only when the API runs with `--dev` (the `dev` script) or REHARM_DEV=true. */
 export const DEV = process.argv.includes("--dev") || process.env.REHARM_DEV === "true";
 
@@ -189,8 +121,6 @@ export interface ExplainDeps {
   now?: () => number;
   log?: (line: string) => void;
 }
-
-let defaultClient: ExplainClient | null = null;
 
 const factsTurn = (facts: unknown) => `<facts>\n${JSON.stringify(facts, null, 2)}\n</facts>`;
 const retryTurn = (failures: CheckFailure[]) =>
@@ -222,22 +152,11 @@ export async function explainMove(tune: Tune, move: ReharmMove, { fresh = false 
   }
 
   try {
-    // reads ANTHROPIC_API_KEY (or an `ant auth login` profile); a test's stub never constructs it
-    const client = deps.client ?? (defaultClient ??= new Anthropic() as unknown as ExplainClient);
+    const client = deps.client ?? getDefaultClient();
     const messages: ParseParams["messages"] = [{ role: "user", content: factsTurn(facts) }];
 
     for (let attempt = 1; attempt <= 2; attempt++) {
-      const response = await client.beta.messages.parse({
-        model: MODEL,
-        max_tokens: 16000,
-        // Opus 5.5 defaults to medium effort; set it explicitly. Writing ~150 words from given facts doesn't need more.
-        output_config: { effort: "medium", format: betaZodOutputFormat(ExplanationSchema) },
-        // If a safety classifier declines, the API retries on a fallback model inside the same call.
-        betas: ["server-side-fallback-2026-07-01"],
-        fallbacks: "default",
-        system: [{ type: "text", text: EXPLAIN_SYSTEM_PROMPT, cache_control: { type: "ephemeral" } }],
-        messages: [...messages],
-      });
+      const response = await requestExplanation(client, messages);
 
       if (response.stop_reason === "refusal") {
         throw new ExplainError(`The model declined to explain this move (${response.stop_details?.category ?? "no category"}).`, 502);

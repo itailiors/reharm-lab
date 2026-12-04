@@ -104,6 +104,9 @@ Progress:
 - **Step 1 done** (#38).
 - **Step 3 done**: the docs are archived in `docs/archive/`, the guard-hook tests run in `npm test` and CI, and HANDOFF.md is regenerated. The PLAN.md / STATE_OF_THE_UNION merge is still open: it needs Itai's call on which file stays the current-state pointer.
 - **Step 2 done**: `mod`, `splitTransposedId`/`transposedId`, `bundledTuneSummary`/`TuneSummary` in theory-core; `apps/api/src/validation.ts`; `prefersReducedMotion`; grouped list queries; the seed saved once; `deleteTune` via `returning()`.
+- **Step 4 done** (#41) and **step 5 done** (#42).
+- **Step 6 done**: #43–#47 (tune on the stand, mode routing, the Coach, Voicings and heatmap splits, the lesson-stepper reducer). Then on 2026-12-05: App.tsx 1033 → 870 lines (`useCoachRouting`, `useShareableLink`, `RejectedMoves`; the Hidden Line's marked lines are now 2 in App and 2 in `useShareableLink.ts`, DESIGN.md §1), `motif.ts` split into `motif/`, and `explain.ts` split into client and cache.
+- **Step 7**: knip blocks merges (#57). The Hidden Line decision is still open.
 - Left as they are on purpose:
   - **§2.4 (fifths).** DESIGN.md §1 forbids edits to LeadSheet.tsx for the Hidden Line, and `lineGeometry.test.ts` pins the copy.
   - **§2.7 z.infer.** The input interfaces stay as they are, because `gradedBy`/`byEar` have defaults.

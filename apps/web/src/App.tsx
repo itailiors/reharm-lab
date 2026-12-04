@@ -1,6 +1,4 @@
 import {
-  conceptKind,
-  conceptNode,
   editorPathway,
   editorPicks,
   liveChordCursor,
@@ -15,17 +13,15 @@ import {
   improvMap,
   overlaps,
   prettyNote,
-  prettySymbol,
   realize,
   referenceTune,
   sortedHarmony,
-  symbol,
   type ReharmMove,
 } from "@reharm/theory-core";
-import { Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { Suspense, useEffect, useMemo, useState, type ReactNode } from "react";
 import { prefetchAudio } from "./audio/player";
 import { OfflineBanner } from "./components/OfflineBanner";
-import { toast, Toaster } from "./components/Toaster";
+import { Toaster } from "./components/Toaster";
 import { DEMO } from "./demo";
 import { pen } from "./design/tokens";
 import { usePlayback } from "./audio/usePlayback";
@@ -34,12 +30,10 @@ import { TransportBar } from "./components/TransportBar";
 import { ModeSwitch } from "./components/ModeSwitch";
 import { whenSettled } from "./settled";
 import { PanelBoundary } from "./components/PanelBoundary";
-import type { PractiseRequest } from "./components/progress/PracticeDashboard";
-import type { CoachPlace } from "./components/coach/CoachPage";
 import { useMidi } from "./midi/useMidi";
 import { KeyPicker } from "./components/KeyPicker";
 import { LeadSheet } from "./components/LeadSheet";
-import { HiddenLineSlot, withLineFlag } from "./components/line/HiddenLineSlot"; // [hidden-line]
+import { HiddenLineSlot } from "./components/line/HiddenLineSlot"; // [hidden-line]
 import { LevelDial, PedalLink } from "./components/LevelDial";
 import { MoreMenu } from "./components/MoreMenu";
 import { FirstRunHint } from "./components/learn/FirstRunHint";
@@ -49,15 +43,13 @@ import { usePedalLevel } from "./midi/pedal";
 import { usePathwayEditor } from "./usePathwayEditor";
 import { MoveCard } from "./components/MoveCard";
 import { MovePager } from "./components/MovePager";
+import { RejectedMoves } from "./components/RejectedMoves";
 import { MelodyPanel } from "./components/MelodyPanel";
 import { useExplainSetting } from "./learn/explainDepth";
 import { useOwnProgress } from "./learn/usePathStates";
-import { readLessonFlags } from "./learn/lessonFlags";
-import { freshStart } from "./learn/pathStates";
 import { ChordMoveSelector } from "./components/ChordMoveSelector";
 import { ChordFactsCard } from "./components/ChordFactsCard";
 import { GlossaryChip } from "./components/learn/GlossaryChip";
-import { GlossText } from "./components/learn/GlossText";
 import { Reveal, useRevealState } from "./components/Reveal";
 import { countOpen } from "./usage/panelOpens";
 import { SideRail } from "./components/SideRail";
@@ -66,7 +58,7 @@ import { FOLD_BARS, foldable, forcedOpen, lastShownBar } from "./leadSheetFold";
 import { useWakeLock } from "./device/wakeLock";
 import { SketchBox, SketchFilters, SketchRule } from "./design/rough";
 import { CATEGORY_LABEL, CATEGORY_WASH, paper, seedOf } from "./design/tokens";
-import { readBridgeLink, readDeepLink, writeDeepLink, type DeepLink } from "./deepLink";
+import { readBridgeLink, readDeepLink, type DeepLink } from "./deepLink";
 import { DailyPill, DailyRailLink, DailyReturnPill } from "./daily/DailyLinks";
 import { useDailyStatus } from "./daily/useDailyStatus";
 import { PlayPrompt } from "./components/PlayPrompt";
@@ -86,6 +78,8 @@ import {
 } from "./screens";
 import { useAppMode } from "./useAppMode";
 import { useTuneOnStand } from "./useTuneOnStand";
+import { useCoachRouting } from "./useCoachRouting";
+import { useShareableLink } from "./useShareableLink";
 
 /** What a lazy screen shows for the moment its chunk is still arriving. */
 function Inking({ label }: { label: string }) {
@@ -240,9 +234,6 @@ export function App() {
   const { own, progress: ownHistory, loading: historyLoading } = useOwnProgress();
   // the tab on screen; switching keeps the band playing (useAppMode)
   const [mode, setMode] = useAppMode(bridge, initialLink);
-  /** A Changes review picked in the passport: the game opens ready to play it. */
-  const [changesReview, setChangesReview] = useState<{ ruleId: string; keyTonic: string } | null>(null);
-  const [shapeReview, setShapeReview] = useState<{ ruleId: string; keyTonic: string } | null>(null);
   const [xrayOpen, setXrayOpen] = useState(false);
   const [passportOpen, setPassportOpen] = useState(false);
   // drawer opens from a click are tallied (this browser only) alongside the folded panels
@@ -250,106 +241,19 @@ export function App() {
     countOpen(`drawer.${name}`);
     ({ setlist: setLibraryOpen, progress: setPassportOpen, xray: setXrayOpen })[name](true);
   };
-  // The Coach page opens on a specific tune move or directly on a 12-key concept drill.
-  const [coachTarget, setCoachTarget] = useState<{
-    moveId: string | null;
-    ruleId?: string | null;
-    key?: string;
-    scope?: "concept" | "tune";
-    /** Opened from a Path card or link: focus goes to the lesson (the drawer that had it is gone). */
-    focus?: boolean;
-  } | null>(() =>
-    // `?move=<slug>` opens like a Path card (`openConcept`): the concept, on the stage its state calls for
-    bridge.concept && !bridge.mode ? { moveId: null, ruleId: bridge.concept, scope: "concept", focus: true } : null,
-  );
-  /**
-   * Where the player was on the Coach page. Leaving the Coach makes it the target, so the Coach tab
-   * reopens there (a later "Drill the voicing", Path card or Practise → still opens what it points to).
-   */
-  const coachPlace = useRef<CoachPlace | null>(null);
-  const keepCoachPlace = useCallback((p: CoachPlace) => {
-    coachPlace.current = p;
-  }, []);
-  useEffect(() => {
-    if (mode === "coach" || !coachPlace.current) return;
-    setCoachTarget(coachPlace.current);
-    coachPlace.current = null;
-  }, [mode]);
-  // a fresh visitor (no runs of their own, no lesson flags) opening the tab starts on the path's first
-  // foundation, not on a gated rule. Computed once per Coach entry (`mode` is a dependency, so flags written
-  // elsewhere are re-read), not on every render: `readLessonFlags` parses localStorage.
-  const coachFreshStart = useMemo(
-    () => (mode === "coach" && !coachTarget && !historyLoading ? freshStart(ownHistory, readLessonFlags(), new Date()) : null),
-    [mode, coachTarget, historyLoading, ownHistory],
-  );
-  const openCoach = (id?: string) => {
-    const targetMoveId = id ?? selected?.id ?? null;
-    if (id) setSelectedId(id);
-    const targetMove = accepted.find((m) => m.id === targetMoveId);
-    setCoachTarget({
-      moveId: targetMoveId,
-      ruleId: targetMove?.ruleId ?? null,
-      scope: targetMove ? "tune" : "concept",
-    });
-    void setMode("coach");
-  };
-
-  /**
-   * "Practise →" from the passport or due queue: route directly to the 12-Key Concept Drill
-   * screen for that rule and key without failing if the current tune has no spot for it.
-   */
-  const practiseConcept = (r: PractiseRequest) => {
-    setPassportOpen(false);
-    // the Changes game's reviews are played in the Changes tab, at Open, starting in that key
-    const kind = conceptKind(r.ruleId);
-    if (kind === "ear") {
-      setChangesReview({ ruleId: r.ruleId, keyTonic: r.keyTonic });
-      void setMode("changes");
-      return;
-    }
-    // a voicing shape opens the Voicings tab on that chord, in that key, in that family
-    if (kind === "shape") {
-      setShapeReview({ ruleId: r.ruleId, keyTonic: r.keyTonic });
-      void setMode("voicings");
-      return;
-    }
-    const matchingMove =
-      (r.lastPlace?.tuneId === baseTune.id && accepted.find((m) => m.id === r.lastPlace?.moveId)) ||
-      accepted.find((m) => m.ruleId === r.ruleId) ||
-      null;
-    if (matchingMove) setSelectedId(matchingMove.id);
-    setCoachTarget({
-      moveId: matchingMove?.id ?? null,
-      ruleId: r.ruleId,
-      key: r.keyTonic,
-      scope: "concept",
-    });
-    void setMode("coach");
-  };
-  /**
-   * A Path card (or the `#coach/<conceptId>` deep link): the Coach on that concept, opening on the
-   * stage its state calls for (a Recommended-first concept shows its note; a basic opens its Learn).
-   */
-  const openConcept = (conceptId: string) => {
-    setPassportOpen(false);
-    setCoachTarget({ moveId: null, ruleId: conceptId, scope: "concept", focus: true });
-    void setMode("coach");
-  };
-  const openConceptRef = useRef(openConcept);
-  openConceptRef.current = openConcept;
-  useEffect(() => {
-    const fromHash = () => {
-      const m = /^#coach\/(.+)$/.exec(window.location.hash);
-      const id = m ? decodeURIComponent(m[1]) : null;
-      if (!id || !conceptNode(id)) return;
-      // consumed once: a reload later opens where the app normally does
-      window.history.replaceState(window.history.state, "", window.location.pathname + window.location.search);
-      openConceptRef.current(id);
-    };
-    fromHash();
-    window.addEventListener("hashchange", fromHash);
-    return () => window.removeEventListener("hashchange", fromHash);
-  }, []);
+  // what the Coach, Changes and Voicings tabs open on, and the ways in (a move, a Path card, a passport review)
+  const { coachTarget, coachFreshStart, keepCoachPlace, changesReview, shapeReview, openCoach, practiseConcept, openConcept } = useCoachRouting({
+    bridge,
+    mode,
+    setMode,
+    baseTune,
+    accepted,
+    selected,
+    selectMove: setSelectedId,
+    closePassport: () => setPassportOpen(false),
+    ownHistory,
+    historyLoading,
+  });
   /**
    * "Practice this move": select it, loop it (one bar of run-up through its resolution),
    * go to Practice Mode, and start the band if it isn't already playing. If it is, the
@@ -382,68 +286,26 @@ export function App() {
     edit({ type: "newTune" });
     setTempo(baseTune.tempo);
     setLoopSelection(false);
-    // move ids are positional, so the old tune's move means nothing here: keep its concept, as a 12-key drill
-    setCoachTarget((t) => (t?.moveId ? { moveId: null, ruleId: t.ruleId, key: t.key, scope: "concept" } : t));
-    if (coachPlace.current?.moveId) coachPlace.current = { ...coachPlace.current, moveId: null, scope: "concept" };
   }, [baseTune, edit]);
 
-  // Apply a link once its tune is on the stand. Declared after the resets above so its state
-  // lands last. Applying is idempotent (StrictMode re-runs it with the same link). The key
-  // isn't saved as "the key you last played this in": opening a link doesn't change that.
-  const [playPrompt, setPlayPrompt] = useState(false);
-  useEffect(() => {
-    const l = pendingLink;
-    if (!l || baseTune.id !== (l.tune ?? referenceTune.id)) return;
-    if (l.key) showInKey(l.key);
-    edit({ type: "link", level: l.level, picks: l.picks, keep: l.keep, move: l.move });
-    if (l.tempo) setTempo(l.tempo);
-    if (l.play) setPlayPrompt(true);
-    linkApplied();
-  }, [baseTune, pendingLink, edit, showInKey, linkApplied]);
-
-  /** This reharm as a link: tune, key, dial, picks, the open move and a non-default tempo. */
-  const linkState = useMemo(
-    (): Partial<DeepLink> => ({
-      tune: baseTune.id,
-      key: keyTonic ?? undefined,
-      level,
-      move: selectedId ?? undefined,
-      picks: forced,
-      keep: kept,
-      tempo: tempo !== baseTune.tempo ? tempo : undefined,
-    }),
-    [baseTune, keyTonic, level, selectedId, forced, kept, tempo],
-  );
-  // The address bar always holds the reharm on the stand, so copying it shares it. Debounced:
-  // a tempo drag would otherwise hit the browser's replaceState rate limit (Safari throws).
-  useEffect(() => {
-    if (pendingLink) return;
-    const t = setTimeout(() => {
-      const { pathname, search, hash } = window.location;
-      const next = withLineFlag(writeDeepLink(linkState)); // [hidden-line]
-      if (next === search) return;
-      try {
-        window.history.replaceState(window.history.state, "", pathname + next + hash);
-      } catch {
-        /* rate-limited: the next change writes it */
-      }
-    }, 300);
-    return () => clearTimeout(t);
-  }, [linkState, pendingLink]);
-  const shareLink = async () => {
-    const { origin, pathname } = window.location;
-    const url = origin + pathname + writeDeepLink({ ...linkState, play: true });
-    try {
-      await navigator.clipboard.writeText(url);
-      toast(`Link copied: it opens ${tune.title} on level ${level}${keyTonic ? ` in ${prettyNote(tune.key.tonic)}` : ""}${forced.length || kept.length ? " with your picks" : ""}, ready to play.`);
-    } catch {
-      toast(`Couldn't reach the clipboard. The address bar has the same link.`, { tone: "warn" });
-    }
-  };
-  const playFromLink = () => {
-    setPlayPrompt(false);
-    void playback.play();
-  };
+  // The opening link (applied once its tune is on the stand: called after the resets above so its
+  // state lands last), the address bar that follows the reharm, and Share.
+  const { playPrompt, closePlayPrompt, shareLink, playFromLink } = useShareableLink({
+    baseTune,
+    tune,
+    keyTonic,
+    level,
+    selectedId,
+    picks: forced,
+    kept,
+    tempo,
+    setTempo,
+    pendingLink,
+    linkApplied,
+    showInKey,
+    edit,
+    play: () => void playback.play(),
+  });
   // ── Study shortcuts (Practice Mode has its own) ──
   const [helpOpen, setHelpOpen] = useState(false);
   const qwertyKeys = useQwerty();
@@ -476,7 +338,7 @@ export function App() {
       title={tune.title}
       detail={[level === 0 ? "As written" : `Level ${level}`, `in ${prettyNote(tune.key.tonic)}${tune.key.mode === "minor" ? " minor" : ""}`, `${tempo} bpm`].join(" · ")}
       onPlay={playFromLink}
-      onClose={() => setPlayPrompt(false)}
+      onClose={closePlayPrompt}
     />
   );
 
@@ -999,32 +861,7 @@ export function App() {
               />
             ))}
 
-            {rejected.length > 0 && (
-              <Reveal
-                label={`${rejected.length} considered & rejected`}
-                open={rejectedOpen}
-                onToggle={setRejectedOpen}
-              >
-              <SketchBox seed={seedOf("rejected")} className="mt-3 text-ink opacity-80">
-                <section className="p-4 text-sm">
-                  <h3 className="sr-only">Considered &amp; rejected</h3>
-                  <ul className="space-y-1">
-                    {rejected.map((r) => (
-                      <li key={r.move.id}>
-                        <span className="font-marker">
-                          Bar {r.move.span.from.bar}: {r.move.chords.map((c) => prettySymbol(symbol(c))).join(" · ")}
-                        </span>{" "}
-                        {/* every rejection is an avoid note under the melody: say so once per line, with its chip */}
-                        <span className="text-ink-soft">
-                          (<GlossText text={/avoid note/.test(r.reasons[0]) ? r.reasons[0] : `avoid note: ${r.reasons[0]}`} terms={["avoid note"]} />)
-                        </span>
-                      </li>
-                    ))}
-                  </ul>
-                </section>
-              </SketchBox>
-              </Reveal>
-            )}
+            <RejectedMoves rejected={rejected} open={rejectedOpen} onToggle={setRejectedOpen} />
           </aside>
         </div>
       </main>
