@@ -11,7 +11,7 @@ const TITLE: Record<LessonStage, string> = {
 };
 
 /** A stage's name on the ladder. Self-check with keys the engine hears is listen mode with the hint on. */
-export const stageLabel = (s: LessonStage, withHint = false) => (s === "self" && withHint ? "Self-check: with hint" : LABEL[s]);
+const stageLabel = (s: LessonStage, withHint = false) => (s === "self" && withHint ? "Self-check: with hint" : LABEL[s]);
 
 /**
  * Learn · Study it · Self-check · Play it (spec §A), the house ladder idiom of the Changes game.

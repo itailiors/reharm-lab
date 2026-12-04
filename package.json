@@ -18,7 +18,7 @@
     "typecheck": "npm run typecheck --workspaces --if-present && tsc -p e2e",
     "e2e": "npm run build:demo && playwright test",
     "e2e:nobuild": "playwright test",
-    "knip": "npx -y knip@6.50.0 --production --no-progress"
+    "knip": "npx -y knip@6.50.0 --no-progress"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.0",

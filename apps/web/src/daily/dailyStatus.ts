@@ -59,7 +59,7 @@ function reharmHistoryHasToday(store: ReadStore, now: Date): boolean {
 }
 
 /** The live dailies, in catalog order. A game with only native records needs no fallback. */
-export const LIVE_DAILIES: ReadonlyArray<{ id: string; fallbackDone?: (store: ReadStore, now: Date) => boolean }> = [
+const LIVE_DAILIES: ReadonlyArray<{ id: string; fallbackDone?: (store: ReadStore, now: Date) => boolean }> = [
   { id: "reharm", fallbackDone: reharmHistoryHasToday },
 ];
 

@@ -14,7 +14,7 @@ import { ink, paper, pen, sageInk, seedOf, wash } from "../../design/tokens";
  * home through a little door.
  */
 
-export type StationState = "past" | "current" | "next" | "ghost" | "home";
+type StationState = "past" | "current" | "next" | "ghost" | "home";
 export type Outcome = "right" | "alt" | "wrong";
 
 export interface Station {

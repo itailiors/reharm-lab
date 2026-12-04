@@ -18,7 +18,7 @@ export interface PenMark {
   strong?: boolean;
 }
 
-export type HandMark = { midi: number; hand: "L" | "R" };
+type HandMark = { midi: number; hand: "L" | "R" };
 
 export interface PenKeyboardProps {
   low?: number;

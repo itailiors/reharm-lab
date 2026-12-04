@@ -28,7 +28,7 @@ const FIELDS: Record<keyof LessonFlag, (v: unknown) => boolean> = {
 };
 
 /** One entry, or null when it's malformed (not an object, or a known field of the wrong type). Unknown fields are dropped. */
-export function validFlag(raw: unknown): LessonFlag | null {
+function validFlag(raw: unknown): LessonFlag | null {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
   const out: Record<string, unknown> = {};
   for (const [k, v] of Object.entries(raw)) {

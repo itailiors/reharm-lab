@@ -26,7 +26,7 @@ export interface Arrangement {
 export type Instrument = "piano" | "bass" | "drums" | "click";
 export type Mix = Record<Instrument, boolean>;
 /** The metronome starts off: it's a practice aid you reach for, not part of the band. */
-export const DEFAULT_MIX: Mix = { piano: true, bass: true, drums: true, click: false };
+const DEFAULT_MIX: Mix = { piano: true, bass: true, drums: true, click: false };
 const MIX_KEY = "reharm.mixer";
 /** Generous: the sample loaders time out on their own (and fall back to synths) well before this. */
 const INIT_TIMEOUT_MS = 20_000;
@@ -43,7 +43,7 @@ function loadMix(): Mix {
 export type LoadState = "idle" | "loading" | "ready" | "fallback";
 /** What actually downloads (the click rides along with the drum kit). */
 export type LoadPart = "piano" | "bass" | "drums";
-export type LoadProgress = Record<LoadPart, LoadState>;
+type LoadProgress = Record<LoadPart, LoadState>;
 
 // ── count-in ─────────────────────────────────────────────────────────────
 

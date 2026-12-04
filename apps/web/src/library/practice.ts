@@ -138,7 +138,7 @@ export async function forgetLocalPractice(): Promise<void> {
 // ── the Changes game ──
 
 /** The chart id the game's reviews are filed under (no tune: "where it was practised" is the game). */
-export const CHANGES_CHART = conceptFamily("ear").chart!;
+const CHANGES_CHART = conceptFamily("ear").chart!;
 
 /**
  * Save a session of Make the Changes. The session itself (answers, points, stamps) stays in this
@@ -160,7 +160,7 @@ export const fetchChangesSessions = async (): Promise<ChangesSessionRecord[]> =>
 // ── the Voicings tab ──
 
 /** The chart id shape reviews are filed under (no tune: they're practised in the Voicings tab). */
-export const VOICINGS_CHART = conceptFamily("shape").chart!;
+const VOICINGS_CHART = conceptFamily("shape").chart!;
 
 /**
  * A chord voiced cleanly in the Voicings tab: one `shape:<style>:<quality>` concept in the chord's

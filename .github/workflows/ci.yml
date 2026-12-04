@@ -34,6 +34,10 @@ jobs:
       - name: Tests (property-based engine suite + API + web + the real-database guard hook)
         run: npm test
 
+      # Dead files, exports and dependencies (knip.json). Default mode, so exports used only by tests count.
+      - name: Unused code (knip)
+        run: npm run knip
+
       - name: Database migrations match the Drizzle schema
         run: |
           npm run db:generate -w @reharm/api
@@ -91,28 +95,6 @@ jobs:
         uses: actions/upload-pages-artifact@v3
         with:
           path: apps/web/dist-demo
-
-  # Dead files, exports and dependencies (knip.json). Advisory for now: it reports in the job log and
-  # never blocks a merge (main's required check is "Typecheck, test, build"). Make it blocking once
-  # the unused exports it lists are trimmed.
-  knip:
-    name: Unused code (knip, advisory)
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    continue-on-error: true
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
-
-      - name: Install
-        run: npm ci
-
-      - name: knip --production
-        run: npm run knip
 
   deploy:
     name: Deploy demo to GitHub Pages

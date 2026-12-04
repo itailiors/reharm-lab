@@ -21,7 +21,7 @@ import { atLeastFamiliar, type ConceptState, type LessonStage } from "@reharm/th
  * spec §A), through `modeForStage`. The stage a concept was left on is its `lastStage` lesson flag
  * (`reharm.lessons`): the one source of truth.
  */
-export type GradingMode = "listen" | "self" | "study";
+type GradingMode = "listen" | "self" | "study";
 /** The verdict a self-check gives one chord. */
 export type SelfVerdict = "nailed" | "missed";
 

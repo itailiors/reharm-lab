@@ -44,7 +44,7 @@ export const COACH_LEARN_SHORTCUTS: Shortcut[] = [
 
 /** Shortcuts the letter keys can't serve while QWERTY mode is playing notes with them. */
 const QWERTY_TAKES = new Set(["A", "L", "T", "F"]);
-export const available = (list: Shortcut[], qwertyOn: boolean) => list.filter(([k]) => !(qwertyOn && QWERTY_TAKES.has(k)));
+const available = (list: Shortcut[], qwertyOn: boolean) => list.filter(([k]) => !(qwertyOn && QWERTY_TAKES.has(k)));
 
 /** Keys a page shortcut must leave alone: typing in a field, or a browser/OS chord. */
 export const notForUs = (e: KeyboardEvent) => {

@@ -1,8 +1,10 @@
 {
   "$schema": "https://unpkg.com/knip@6/schema.json",
+  "ignoreBinaries": ["ffmpeg", "ffprobe"],
   "workspaces": {
     ".": {
-      "entry": [".claude/hooks/*.mjs", "e2e/**/*.ts", "videos/scripts/*.mjs"]
+      "entry": [".claude/hooks/*.mjs", "e2e/**/*.ts", "videos/scripts/*.mjs"],
+      "ignoreDependencies": ["playwright"]
     },
     "apps/api": {
       "entry": ["scripts/*.ts"]

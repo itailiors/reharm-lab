@@ -18,7 +18,7 @@ export interface PanelOpen {
  * shown in the same ⚙ tally. Read at each milestone: lessons finished unprompted, how often
  * "Continue anyway" beats a prerequisite note, whether "Why it works" gets opened more.
  */
-export const LEARNING_LABEL = {
+const LEARNING_LABEL = {
   "learn.step": "Learn · Steps taken",
   "learn.finish": "Learn · Lessons finished",
   "prereq.view": "Learn · Builds-on notes shown",

@@ -17,7 +17,7 @@ export const EXPLAIN_STORE = "reharm.explain";
 /** A new visitor gets the steps (decision 6). */
 export const DEFAULT_EXPLAIN: ExplainSetting = "steps";
 /** A latest graded run at or below this grade (SM-2's 0–5) reopens the steps. */
-export const ROUGH_GRADE = 2;
+const ROUGH_GRADE = 2;
 
 /** A concept's most recent graded run: which key, its grade, and when (ISO). */
 export interface GradedRun {

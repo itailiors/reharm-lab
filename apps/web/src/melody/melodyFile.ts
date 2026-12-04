@@ -3,7 +3,7 @@ import { unzip } from "./zip";
 
 /*
  * A melody file the player picked: MusicXML (.musicxml, .xml, or compressed .mxl) or a MIDI file.
- * Reading is on the device; nothing is uploaded. `loadSource` identifies and unpacks the file once;
+ * Reading is on the device; nothing is uploaded. `sourceOf` identifies and unpacks the file once;
  * `readSource` turns it into notes for a tune, and runs again when a choice changes (the part, the
  * key, a pickup) without touching the file.
  */
@@ -66,10 +66,6 @@ export async function sourceOf(bytes: Uint8Array): Promise<MelodySource> {
   const text = decodeText(bytes).trimStart();
   if (text.startsWith("<")) return { kind: "musicxml", xml: text };
   throw new Error("That isn't a MusicXML (.mxl, .musicxml) or MIDI (.mid) file.");
-}
-
-export async function loadSource(file: File): Promise<MelodySource> {
-  return sourceOf(new Uint8Array(await file.arrayBuffer()));
 }
 
 type Chart = Pick<Tune, "key" | "meter" | "sections" | "formOrder" | "harmony">;

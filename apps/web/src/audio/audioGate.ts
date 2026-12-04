@@ -22,7 +22,7 @@ const realTimers: GateTimers = {
   clear: (id) => clearTimeout(id as ReturnType<typeof setTimeout>),
 };
 
-export const BLOCKED_GRACE_MS = 700;
+const BLOCKED_GRACE_MS = 700;
 
 export class AudioGate {
   private state: ContextState = "none";

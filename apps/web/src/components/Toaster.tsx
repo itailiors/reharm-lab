@@ -28,7 +28,7 @@ export function toast(text: string, { tone = "info", ttl = 7000 }: { tone?: Toas
   emit();
 }
 
-export function dismissToast(id: number) {
+function dismissToast(id: number) {
   toasts = toasts.filter((t) => t.id !== id);
   emit();
 }

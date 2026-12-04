@@ -17,7 +17,7 @@ const STORE = "reharm.catcher";
 let enabled = readItem(STORE) === "on"; // blocked storage: off
 const subs = new Set<() => void>();
 
-export const catcherPref = {
+const catcherPref = {
   get: () => enabled,
   subscribe(fn: () => void) {
     subs.add(fn);
@@ -30,10 +30,10 @@ export const catcherPref = {
   },
 };
 
-export const useCatcherEnabled = () => useSyncExternalStore(catcherPref.subscribe, catcherPref.get);
+const useCatcherEnabled = () => useSyncExternalStore(catcherPref.subscribe, catcherPref.get);
 
 /** The stamp's words: "🕵️ Caught: Backdoor ii–V · bar 10, in F". */
-export const catchText = (c: Catch) => `🕵️ Caught: ${c.title} · bar ${c.bar}, in ${prettyNote(c.keyTonic)}`;
+const catchText = (c: Catch) => `🕵️ Caught: ${c.title} · bar ${c.bar}, in ${prettyNote(c.keyTonic)}`;
 
 /** The settle window `useChordStrikes` waits before a strike is reported: the strike began this long before. */
 const SETTLE_MS = 45;

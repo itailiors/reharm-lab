@@ -8,7 +8,7 @@ const STRAIGHT_STYLES: readonly BandStyle[] = ["ballad", "bossa", "straight8"];
 const pct = (r: number) => Math.round(r * 100);
 
 /** Words for a ratio, the way a player would say it. */
-export function swingWord(r: number): string {
+function swingWord(r: number): string {
   const p = pct(r);
   if (p <= 52) return "straight";
   if (p < 62) return "light";
@@ -16,7 +16,7 @@ export function swingWord(r: number): string {
   return "hard";
 }
 
-export const useBandFeel = () => useSyncExternalStore(subscribeBandFeel, getBandFeel);
+const useBandFeel = () => useSyncExternalStore(subscribeBandFeel, getBandFeel);
 
 /** True when swing or style is off its default (the mixer button shows it). */
 export function useBandFeelChanged(): boolean {
