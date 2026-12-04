@@ -79,15 +79,14 @@ export function MelodyPanel({ tune, shownIn, onHomeKey, onSave }: Props) {
   const onFile = async (f: File | undefined) => {
     if (!f) return;
     try {
-      const bytes = new Uint8Array(await f.arrayBuffer());
-      const kind = pageKindOf(bytes);
+      const kind = pageKindOf(new Uint8Array(await f.slice(0, 16).arrayBuffer()));
       if (kind) {
-        // a PDF or a photo isn't read for notes: it sits beside the boxes to copy from
-        setPage({ kind, name: f.name, bytes });
+        // a PDF or a photo isn't read for notes: it sits beside the boxes to copy from (the file itself, never loaded whole)
+        setPage({ kind, name: f.name, file: f });
         setFileError(null);
         setLoaded(null);
       } else {
-        apply({ name: f.name, src: await sourceOf(bytes), pickup: 0, intoKey: true });
+        apply({ name: f.name, src: await sourceOf(new Uint8Array(await f.arrayBuffer())), pickup: 0, intoKey: true });
       }
     } catch (e) {
       setFileError(e instanceof Error ? e.message : "Couldn't read that file.");

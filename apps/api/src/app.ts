@@ -75,6 +75,7 @@ export async function createApp(opts: AppOptions) {
     app.put("/tunes/:id/melody", async (c) => {
       const tune = getTune(c.req.param("id"));
       if (!tune) return c.json({ error: "not found" }, 404);
+      if (tune.rights?.kind === "original") return c.json({ error: "this tune's melody is part of the app and can't be replaced" }, 403);
       const body = melodyBody.safeParse(await c.req.json().catch(() => null));
       if (!body.success) return c.json({ error: issues(body.error) }, 400);
       const next = withMelody(tune, body.data.notes);

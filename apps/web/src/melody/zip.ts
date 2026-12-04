@@ -32,6 +32,7 @@ export async function unzip(bytes: Uint8Array): Promise<Map<string, Uint8Array>>
     if (u32(bytes, p) !== 0x02014b50) throw bad();
     const method = u16(bytes, p + 10);
     const size = u32(bytes, p + 20);
+    if (u32(bytes, p + 24) > 50_000_000) throw new Error("That compressed file is too big to be a score.");
     const nameLen = u16(bytes, p + 28);
     const extraLen = u16(bytes, p + 30);
     const commentLen = u16(bytes, p + 32);

@@ -10,7 +10,8 @@ import { useEffect, useRef, useState } from "react";
 export interface PageSource {
   kind: "pdf" | "image";
   name: string;
-  bytes: Uint8Array;
+  /** Kept as the File itself: read by URL, never copied into memory. */
+  file: File;
 }
 
 // Safari stops drawing a canvas past ~16.7M pixels, so a page is rendered under this
@@ -18,12 +19,12 @@ const MAX_PIXELS = 12_000_000;
 
 type Opened = Awaited<ReturnType<typeof openPdf>>;
 type PdfDoc = Opened["doc"];
-async function openPdf(bytes: Uint8Array) {
+async function openPdf(url: string) {
   // the legacy build runs on the older Safari an iPad may still have
   const [pdfjs, worker] = await Promise.all([import("pdfjs-dist/legacy/build/pdf.mjs"), import("pdfjs-dist/legacy/build/pdf.worker.min.mjs?url")]);
   pdfjs.GlobalWorkerOptions.workerSrc = worker.default;
-  // a copy: pdf.js transfers the buffer to its worker, and the same file may be opened again
-  const task = pdfjs.getDocument({ data: bytes.slice() });
+  // by URL, so pdf.js reads the file in ranges and a 100 MB book is never copied into memory
+  const task = pdfjs.getDocument({ url });
   return { task, doc: await task.promise };
 }
 
@@ -39,13 +40,25 @@ export function ScorePage({ source, onClose }: { source: PageSource; onClose: ()
   const [busy, setBusy] = useState(source.kind === "pdf");
   const box = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
+  // the box's width, kept current (an iPad turned sideways re-fits the page)
+  const [width, setWidth] = useState(0);
+  useEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    setWidth(Math.round(el.clientWidth));
+    const ro = new ResizeObserver(() => setWidth(Math.round(el.clientWidth)));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  // a render on the canvas must finish (or finish cancelling) before the next one starts on it
+  const drawing = useRef<Promise<unknown>>(Promise.resolve());
 
   // a photo is decoded once, then drawn on the same canvas as a PDF page (so it can turn, and stays under Safari's canvas limit)
   const [img, setImg] = useState<HTMLImageElement | null>(null);
   useEffect(() => {
     if (source.kind !== "image") return;
     let live = true;
-    const url = URL.createObjectURL(new Blob([source.bytes.slice()]));
+    const url = URL.createObjectURL(source.file);
     const el = new Image();
     el.onload = () => live && (setImg(el), setBusy(false));
     el.onerror = () => live && (setBusy(false), setError("This browser can't show that picture. Try a JPEG or PNG."));
@@ -60,10 +73,10 @@ export function ScorePage({ source, onClose }: { source: PageSource; onClose: ()
   }, [source]);
 
   useEffect(() => {
-    if (!img || !canvas.current || !box.current) return;
+    if (!img || !canvas.current || width === 0) return;
     const quarter = turn % 2 === 1;
     const [w, h] = quarter ? [img.naturalHeight, img.naturalWidth] : [img.naturalWidth, img.naturalHeight];
-    const cssWidth = Math.max(240, box.current.clientWidth) * zoom;
+    const cssWidth = Math.max(240, width) * zoom;
     const scale = Math.min((cssWidth / w) * Math.min(window.devicePixelRatio || 1, 2), Math.sqrt(MAX_PIXELS / (w * h)), 1);
     const c = canvas.current;
     c.width = Math.max(1, Math.floor(w * scale));
@@ -76,15 +89,16 @@ export function ScorePage({ source, onClose }: { source: PageSource; onClose: ()
     g.rotate((turn * Math.PI) / 2);
     g.scale(scale, scale);
     g.drawImage(img, -img.naturalWidth / 2, -img.naturalHeight / 2);
-  }, [img, zoom, turn]);
+  }, [img, zoom, turn, width]);
 
   useEffect(() => {
     if (source.kind !== "pdf") return;
     let live = true;
     let opened: Opened | null = null;
+    const url = URL.createObjectURL(source.file);
     setBusy(true);
     setError(null);
-    openPdf(source.bytes).then(
+    openPdf(url).then(
       (d) => {
         if (!live) return void d.task.destroy();
         opened = d;
@@ -101,22 +115,25 @@ export function ScorePage({ source, onClose }: { source: PageSource; onClose: ()
     return () => {
       live = false;
       void opened?.task.destroy();
+      URL.revokeObjectURL(url);
       setDoc(null);
     };
   }, [source]);
 
   // one page at a time, drawn to fit the width of the box at the chosen zoom
   useEffect(() => {
-    if (!doc || !canvas.current || !box.current) return;
+    if (!doc || !canvas.current || width === 0) return;
     let live = true;
     let task: { cancel(): void; promise: Promise<unknown> } | null = null;
     setBusy(true);
     void (async () => {
       try {
         const p = await doc.getPage(page);
+        await drawing.current; // the previous render has let go of the canvas
         if (!live) return;
+        setError(null);
         const base = p.getViewport({ scale: 1, rotation: (p.rotate + turn * 90) % 360 });
-        const cssWidth = Math.max(240, box.current!.clientWidth) * zoom;
+        const cssWidth = Math.max(240, width) * zoom;
         let scale = (cssWidth / base.width) * Math.min(window.devicePixelRatio || 1, 2);
         scale = Math.min(scale, Math.sqrt(MAX_PIXELS / (base.width * base.height)));
         const viewport = p.getViewport({ scale, rotation: (p.rotate + turn * 90) % 360 });
@@ -126,6 +143,7 @@ export function ScorePage({ source, onClose }: { source: PageSource; onClose: ()
         c.style.width = `${cssWidth}px`;
         c.style.height = `${(cssWidth * viewport.height) / viewport.width}px`;
         task = p.render({ canvasContext: c.getContext("2d")!, canvas: c, viewport });
+        drawing.current = task.promise.catch(() => {});
         await task.promise;
         if (live) setBusy(false);
       } catch (e) {
@@ -139,7 +157,7 @@ export function ScorePage({ source, onClose }: { source: PageSource; onClose: ()
       live = false;
       task?.cancel();
     };
-  }, [doc, page, zoom, turn]);
+  }, [doc, page, zoom, turn, width]);
 
   const pages = doc?.numPages ?? 1;
   const go = (n: number) => setPage(Math.min(pages, Math.max(1, Math.round(n) || 1)));

@@ -98,7 +98,7 @@ export const saveMelody = (id: string, notes: NoteEvent[]): Promise<Tune> =>
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ notes }),
       });
-export const importIReal =(url: string): Promise<ImportResult> =>
+export const importIReal = (url: string): Promise<ImportResult> =>
   DEMO
     ? Promise.resolve().then(async () => {
         if (!url.trim()) throw new LibraryError("Paste an iReal Pro link first.", 400);

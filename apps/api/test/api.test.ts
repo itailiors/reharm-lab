@@ -178,6 +178,8 @@ describe("library mode: import + practice history", () => {
     expect(cleared.body).toMatchObject({ melody: [], melodyCoverage: "none" });
     // bad input and unknown tunes
     expect((await call(app, `/api/tunes/${id}/melody`, json("PUT", { notes: [{ at: { bar: 1, beat: 1 }, beats: 1, pitch: "H9" }] }))).status).toBe(400);
+    // the app's own original tune keeps its melody
+    expect((await call(app, `/api/tunes/${referenceTune.id}/melody`, json("PUT", { notes: [] }))).status).toBe(403);
     expect((await call(app, `/api/tunes/${id}/melody`, json("PUT", {}))).status).toBe(400);
     expect((await call(app, "/api/tunes/nope/melody", json("PUT", head))).status).toBe(404);
     // a bundled tune can take a melody too (it is stored on first save)

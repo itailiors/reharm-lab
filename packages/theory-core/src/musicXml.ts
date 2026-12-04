@@ -169,7 +169,7 @@ function readPart(part: XNode, names: Map<string, string>): PartRead {
           measure.times = Number.parseInt(rep.attrs.times ?? "2", 10) || 2;
         }
         const end = kid(el, "ending");
-        if (end?.attrs.type === "start") ending = end.attrs.number.split(/[,\s]+/).map(Number).filter(Number.isFinite);
+        if (end?.attrs.type === "start") ending = (end.attrs.number ?? "").split(/[,\s]+/).map(Number).filter(Number.isFinite);
         if (end && end.attrs.type !== "start") measure.endings = ending ?? measure.endings; // the closing bar still belongs to it
         if (end && end.attrs.type !== "start") ending = undefined;
       }
