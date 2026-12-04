@@ -12,13 +12,15 @@ Make the first minutes of the app hook people: a way to add the melody to any tu
 - Scheduled task `reharm-public-domain-new-year` runs each 1 January and lists newly public-domain standards (the 2027 batch is the 1931 publications).
 - Earlier this month: steps 1 to 3 of the cleanup (#38, #39 and the archive move), Catcher 7e/7f (#34), iReal in the demo (#33). See `git log`.
 
+- 2026-12-04, import flow: after importing one iReal chart, the Setlist drawer offers "Add the melody" (`LibraryDrawer` `onAddMelody`, handled in `App.tsx`); it opens that tune in Study with the melody entry open. e2e test in `e2e/moves.spec.ts`. The lead sheet already had its own "Add the melody" button.
+
 ## In progress
-- Nothing half done. This local branch is already merged: start the next task from a fresh branch off `main`.
+- Nothing half done. Start the next task from a fresh branch off `main`.
 
 ## Next 3 steps
 1. Try it on a real iPad: pick a real Real Book PDF (100 MB or more) and a phone photo; check memory, the render of a full page, and rotating the iPad. This was never tested on hardware.
-2. Optional melody extras, only if people stall: a crop on the PDF page, and a short "how to add a melody" hint on the lead sheet. Automatic note reading (OMR) stays last and always behind a bar-by-bar check.
-3. Resume the cleanup: step 4 (drop `/practice/due`), step 5 (`storage.ts` for the raw `localStorage` calls), then step 6 (split `App.tsx`, now 1,170 lines; do it after step 4 so it doesn't collide with melody edits).
+2. Clean the knip findings (about 17 unused exported types, about 10 unused exports, one duplicate export), then make the knip CI job blocking. It is red on every run today but advisory.
+3. Resume the cleanup: step 4 (drop `/practice/due`), step 5 (`storage.ts`), then step 6 (split `App.tsx`). Melody extras (PDF crop, in-browser OMR as a pre-fill behind a bar-by-bar check) and the v1 plan (`docs/plans/v1-focus.md`) are the other open tracks.
 
 ## Decisions and why
 - No melodies for copyrighted tunes are hosted or bundled; they come from files the user supplies, read on the device only. Melodies are copyrightable, chords largely are not. Bundle melodies only for tunes public domain in both the US and life+70 regions.

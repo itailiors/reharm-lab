@@ -610,6 +610,19 @@ export function App() {
         <LibraryDrawer
           currentId={baseTune.id}
           onLoad={loadTune}
+          onAddMelody={async (id) => {
+            await loadTune(id);
+            void setMode("study");
+            setMelodyOpen(true);
+            // the panel mounts once the tune has rendered in Study, so wait for it
+            let tries = 0;
+            const scroll = () => {
+              const el = document.getElementById("melody-panel");
+              if (el) el.scrollIntoView({ block: "nearest", behavior: prefersReducedMotion() ? "auto" : "smooth" });
+              else if (tries++ < 20) setTimeout(scroll, 50);
+            };
+            scroll();
+          }}
           onClose={() => setLibraryOpen(false)}
           onDeleted={(id, title) => {
             if (id === baseTune.id) backToReference(`Deleted “${title}”, which was on the stand, so here's ${referenceTune.title}.`);

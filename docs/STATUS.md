@@ -8,6 +8,7 @@ urgent: []
 autonomous:
   - Scheduled task reharm-public-domain-new-year runs on 2027-01-01 (lists newly public-domain tunes)
   - Cleanup steps 4 to 6 in docs/reviews/code-quality-2026-12-02.md
+  - Clean knip findings so the advisory CI job goes green
 missing:
   - Cropping a PDF page and automatic note reading from a page (OMR)
   - apps/api explain test times out at 30 s (slow on main too)
