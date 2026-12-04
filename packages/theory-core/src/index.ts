@@ -5,6 +5,8 @@ export * from "./harmonyCatcher";
 export * from "./catchSummary";
 export * from "./time";
 export * from "./melody";
+export * from "./melodyInput";
+export { melodyFromMusicXml, type MusicXmlMelody, type MusicXmlOptions, type MusicXmlPart } from "./musicXml";
 export * from "./voiceLeading";
 export * from "./hiddenLine";
 export * from "./scales";

@@ -61,6 +61,7 @@ describe("read-only demo mode", () => {
   it("refuses every write", async () => {
     expect((await call(app, "/api/import/ireal", json("POST", { url: PLAYLIST }))).status).toBe(403);
     expect((await call(app, `/api/tunes/${referenceTune.id}`, json("DELETE"))).status).toBe(403);
+    expect((await call(app, `/api/tunes/${referenceTune.id}/melody`, json("PUT", { notes: [] }))).status).toBe(403);
     expect((await call(app, "/api/practice/sessions", json("POST", { mode: "coach" }))).status).toBe(403);
     expect((await call(app, "/api/practice/progress")).status).toBe(404);
     const stamp = { moveId: "modal.backdoorTwoFive@10.1", ruleId: "modal.backdoorTwoFive", keyTonic: "F", level: 3, bar: 10, beat: 1 };
@@ -155,6 +156,34 @@ describe("library mode: import + practice history", () => {
     expect((await call(app, "/api/import/ireal", json("POST", { url: "not a link" }))).status).toBe(422);
     const sets = await call(app, "/api/setlists");
     expect(sets.body).toEqual([{ id: 1, name: "Test Set", tuneIds: ["test-one-itai-lior", "test-two-itai-lior"] }]);
+  });
+
+  it("saves an entered melody, keeps it through a re-import, and clears it", async () => {
+    const id = "test-one-itai-lior";
+    const head = { notes: [{ at: { bar: 1, beat: 1 }, beats: 4, pitch: "E5" }] };
+    const partial = await call(app, `/api/tunes/${id}/melody`, json("PUT", head));
+    expect(partial.status).toBe(200);
+    expect(partial.body.melodyCoverage).toBe("anchors");
+    const full = await call(app, `/api/tunes/${id}/melody`, json("PUT", { notes: [{ at: { bar: 1, beat: 1 }, beats: 32, pitch: "G5" }] }));
+    expect(full.body.melodyCoverage).toBe("full");
+    expect((await call(app, `/api/tunes/${id}`)).body.melody).toHaveLength(1);
+    // the chords, style and setlist survive
+    expect(full.body.harmony).toHaveLength(partial.body.harmony.length);
+    expect((await call(app, "/api/setlists")).body[0].tuneIds).toContain(id);
+    // a re-import refreshes the chart but keeps the melody
+    await call(app, "/api/import/ireal", json("POST", { url: PLAYLIST }));
+    expect((await call(app, `/api/tunes/${id}`)).body.melodyCoverage).toBe("full");
+    // an empty list clears it
+    const cleared = await call(app, `/api/tunes/${id}/melody`, json("PUT", { notes: [] }));
+    expect(cleared.body).toMatchObject({ melody: [], melodyCoverage: "none" });
+    // bad input and unknown tunes
+    expect((await call(app, `/api/tunes/${id}/melody`, json("PUT", { notes: [{ at: { bar: 1, beat: 1 }, beats: 1, pitch: "H9" }] }))).status).toBe(400);
+    // the app's own original tune keeps its melody
+    expect((await call(app, `/api/tunes/${referenceTune.id}/melody`, json("PUT", { notes: [] }))).status).toBe(403);
+    expect((await call(app, `/api/tunes/${id}/melody`, json("PUT", {}))).status).toBe(400);
+    expect((await call(app, "/api/tunes/nope/melody", json("PUT", head))).status).toBe(404);
+    // a bundled tune can take a melody too (it is stored on first save)
+    expect((await call(app, `/api/tunes/${BUNDLED_TUNES[1].id}/melody`, json("PUT", head))).status).toBe(200);
   });
 
   it("validates practice payloads", async () => {

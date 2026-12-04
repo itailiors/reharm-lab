@@ -1,7 +1,7 @@
-import { BUNDLED_TUNES, bundledTuneSummary, type Tune, type TuneSummary } from "@reharm/theory-core";
+import { BUNDLED_TUNES, bundledTuneSummary, withMelody, type NoteEvent, type Tune, type TuneSummary } from "@reharm/theory-core";
 import { DEMO } from "../demo";
 import { apiFetch, reportApiUnreachable } from "./apiStatus";
-import { importedSetlists, importedTune, importedTunes, importLocally, removeImported } from "./demoImports";
+import { importedMelody, importedSetlists, importedTune, importedTunes, importLocally, removeImported, saveLocalMelody } from "./demoImports";
 
 export type { TuneSummary };
 
@@ -49,7 +49,8 @@ const summary = (t: Tune): TuneSummary => bundledTuneSummary(t, [DEMO_SETLIST]);
 async function bundled(id: string): Promise<Tune> {
   const t = BUNDLED_TUNES.find((x) => x.id === id) ?? (await importedTune(id));
   if (!t) throw new LibraryError(`“${id}” isn't in the demo library.`, 404);
-  return t;
+  const melody = await importedMelody(id); // a melody the visitor entered, kept in this browser
+  return melody ? withMelody(t, melody) : t;
 }
 
 // TODO(demo-ireal-import): the demo's on-device iReal imports (see demoImports.ts); keep or remove before v1.0.0.
@@ -82,6 +83,21 @@ export const deleteTune = (id: string) =>
         return { ok: true as const };
       })
     : call<{ ok: true }>(`/tunes/${encodeURIComponent(id)}`, { method: "DELETE" });
+/**
+ * Save the melody a player entered on a tune (an empty list clears it) and get the tune back with its
+ * coverage recomputed. The demo keeps it in this browser; the library saves it in its database.
+ */
+export const saveMelody = (id: string, notes: NoteEvent[]): Promise<Tune> =>
+  DEMO
+    ? Promise.resolve().then(async () => {
+        await saveLocalMelody(id, notes);
+        return bundled(id);
+      })
+    : call<Tune>(`/tunes/${encodeURIComponent(id)}/melody`, {
+        method: "PUT",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ notes }),
+      });
 export const importIReal = (url: string): Promise<ImportResult> =>
   DEMO
     ? Promise.resolve().then(async () => {

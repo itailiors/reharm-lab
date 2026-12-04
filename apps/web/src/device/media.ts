@@ -22,6 +22,10 @@ export function useMediaQuery(query: string): boolean {
 export const NARROW = "(max-width: 639.98px)";
 export const useNarrow = () => useMediaQuery(NARROW);
 
+/** A tablet in portrait (or a narrow window): the moves sit beside the lead sheet, which gets about half the width. */
+export const SQUEEZED = "(min-width: 768px) and (max-width: 1023.98px)";
+export const useSqueezed = () => useMediaQuery(SQUEEZED);
+
 /**
  * Touch-first: no precise pointer anywhere (a phone, or an iPad without a trackpad). On these
  * there's no QWERTY keyboard to play, hovers don't exist and the player is probably at an

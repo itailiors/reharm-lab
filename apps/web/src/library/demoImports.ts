@@ -1,4 +1,4 @@
-import { formBars, parseIRealUrl, type Tune } from "@reharm/theory-core";
+import { formBars, parseIRealUrl, type NoteEvent, type Tune } from "@reharm/theory-core";
 
 /*
  * iReal Pro imports in the static demo, kept in this browser only (IndexedDB, or memory when it's
@@ -19,6 +19,8 @@ export interface StoredImport {
 }
 export interface ImportStore {
   tunes: Record<string, StoredImport>;
+  /** Melodies the visitor entered, by tune id (bundled tunes included): laid over the tune when it opens. */
+  melodies?: Record<string, NoteEvent[]>;
   /** playlist name → tune ids, in playlist order */
   setlists: Record<string, string[]>;
 }
@@ -76,6 +78,15 @@ export const importedTunes = async (): Promise<StoredImport[]> => Object.values(
 export const importedTune = async (id: string): Promise<Tune | undefined> => (await load()).tunes[id]?.tune;
 export const importedSetlists = async (): Promise<Record<string, string[]>> => (await load()).setlists;
 
+export const importedMelody = async (id: string): Promise<NoteEvent[] | undefined> => (await load()).melodies?.[id];
+
+/** Keep (or, with no notes, forget) the melody the visitor entered for a tune. Stays in this browser. */
+export async function saveLocalMelody(id: string, notes: NoteEvent[]): Promise<void> {
+  const store = await load();
+  const { [id]: _old, ...rest } = store.melodies ?? {};
+  await save({ ...store, melodies: notes.length > 0 ? { ...rest, [id]: notes } : rest });
+}
+
 /** Parse an irealb:// link on the device and keep its songs. Same result shape as the API's import. */
 export async function importLocally(url: string, reservedIds: ReadonlySet<string>) {
   const parsed = parseIRealUrl(url); // throws IRealParseError with a readable message
@@ -106,7 +117,8 @@ export async function removeImported(id: string): Promise<boolean> {
       .map(([name, ids]) => [name, ids.filter((x) => x !== id)] as const)
       .filter(([, ids]) => ids.length > 0),
   );
-  await save({ tunes, setlists });
+  const { [id]: _melody, ...melodies } = store.melodies ?? {};
+  await save({ tunes, setlists, melodies });
   return true;
 }
 

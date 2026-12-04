@@ -1,6 +1,6 @@
-import { chroma, referenceTune, transposeTune, type Tune } from "@reharm/theory-core";
+import { chroma, referenceTune, transposeTune, type NoteEvent, type Tune } from "@reharm/theory-core";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { fetchTune, LibraryError } from "./library/api";
+import { fetchTune, LibraryError, saveMelody } from "./library/api";
 import { checkApi, onceOnline } from "./library/apiStatus";
 import { toast } from "./components/Toaster";
 import { DEMO } from "./demo";
@@ -57,6 +57,13 @@ export function useTuneOnStand(initialLink: DeepLink | null) {
     writeItem(LAST_TUNE, id);
     writeItem(LAST_TITLE, t.title);
   }, []);
+  /** Save the melody the player entered on this chart and put the tune back on the stand with it. */
+  const setMelody = useCallback(
+    async (notes: NoteEvent[]) => {
+      setTune(await saveMelody(baseTune.id, notes));
+    },
+    [baseTune.id],
+  );
   const backToReference = useCallback((note: string) => {
     setTune(referenceTune);
     writeItem(LAST_TUNE, referenceTune.id);
@@ -95,5 +102,5 @@ export function useTuneOnStand(initialLink: DeepLink | null) {
     };
   }, [loadTune, backToReference, initialLink]);
 
-  return { baseTune, tune, keyTonic, changeKey, showInKey, loadTune, backToReference, pendingLink, linkApplied };
+  return { baseTune, tune, keyTonic, changeKey, showInKey, loadTune, setMelody, backToReference, pendingLink, linkApplied };
 }

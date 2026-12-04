@@ -48,6 +48,8 @@ import { OriginalStamp } from "./components/OriginalStamp";
 import { usePedalLevel } from "./midi/pedal";
 import { usePathwayEditor } from "./usePathwayEditor";
 import { MoveCard } from "./components/MoveCard";
+import { MovePager } from "./components/MovePager";
+import { MelodyPanel } from "./components/MelodyPanel";
 import { useExplainSetting } from "./learn/explainDepth";
 import { useOwnProgress } from "./learn/usePathStates";
 import { readLessonFlags } from "./learn/lessonFlags";
@@ -59,7 +61,7 @@ import { GlossText } from "./components/learn/GlossText";
 import { Reveal, useRevealState } from "./components/Reveal";
 import { countOpen } from "./usage/panelOpens";
 import { SideRail } from "./components/SideRail";
-import { prefersReducedMotion, useNarrow, useTouchFirst } from "./device/media";
+import { prefersReducedMotion, useNarrow, useSqueezed, useTouchFirst } from "./device/media";
 import { FOLD_BARS, foldable, forcedOpen, lastShownBar } from "./leadSheetFold";
 import { useWakeLock } from "./device/wakeLock";
 import { SketchBox, SketchFilters, SketchRule } from "./design/rough";
@@ -105,7 +107,7 @@ export function App() {
   const [returnPill, setReturnPill] = useState(bridge.from !== undefined);
   const daily = useDailyStatus();
   // ── the tune on the stand, its key, and the link still waiting to be applied ──
-  const { baseTune, tune, keyTonic, changeKey, showInKey, loadTune, backToReference, pendingLink, linkApplied } =
+  const { baseTune, tune, keyTonic, changeKey, showInKey, loadTune, setMelody, backToReference, pendingLink, linkApplied } =
     useTuneOnStand(initialLink);
   const [libraryOpen, setLibraryOpen] = useState(false);
   const bars = formBars(tune);
@@ -164,6 +166,12 @@ export function App() {
   const [chordsOpen, setChordsOpen] = useRevealState("study.chordByChord");
   const [soloOpen, setSoloOpen] = useRevealState("study.solo");
   const [rejectedOpen, setRejectedOpen] = useRevealState("study.rejected");
+  // the right panel shows one move at a time (the selected one); "Show all" lists them like before
+  const [allMoves, setAllMoves] = useRevealState("study.allMoves");
+  // the melody editor: any tune but an original one (its head is the demo's, written out) can take a melody
+  const [melodyOpen, setMelodyOpen] = useRevealState("study.melody");
+  const canEditMelody = baseTune.rights?.kind !== "original";
+  const needsMelody = canEditMelody && baseTune.melodyCoverage !== "full";
   const stepChordBy = (dir: 1 | -1) => {
     const next = stepChord(original, pathway, chordCursor, selectedId, dir);
     if (!next) return;
@@ -209,6 +217,9 @@ export function App() {
   // the phone on the music stand mustn't sleep mid-chorus (any mode: Study, Practice, Coach)
   useWakeLock(playback.status === "playing");
   const narrow = useNarrow();
+  // two bars a line on a phone, and on a tablet in portrait where the moves take the right-hand third
+  const squeezed = useSqueezed();
+  const barsPerLine = narrow || squeezed ? 2 : 4;
   // phones: the lead sheet folds to bars 1–4, so the first move card is closer (leadSheetFold.ts)
   const [sheetOpen, setSheetOpen] = useState(false);
   const fold = {
@@ -741,7 +752,7 @@ export function App() {
                 document.getElementById("tricks-h")?.scrollIntoView({ block: "start" });
                 document.querySelector<HTMLElement>("[data-move-id] button")?.focus({ preventScroll: true });
               }}
-              className="tap-lg rounded-full border-2 border-ink bg-paper-light px-3 font-marker lg:hidden"
+              className="tap-lg rounded-full border-2 border-ink bg-paper-light px-3 font-marker md:hidden"
             >
               {pathway.length} move{pathway.length === 1 ? "" : "s"} ↓
             </a>
@@ -761,7 +772,7 @@ export function App() {
           </div>
         </div>
 
-        <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_420px]">
+        <div className="grid grid-cols-1 items-start gap-6 md:grid-cols-[minmax(0,1fr)_320px] lg:grid-cols-[minmax(0,1fr)_420px]">
           {/* ── left: the living lead sheet ── */}
           <section aria-labelledby="lead-sheet-h">
             <SketchBox seed={21} strokeWidth={1.8} style={{ viewTransitionName: "lead-sheet" }}>
@@ -785,12 +796,12 @@ export function App() {
                     countIn={{ bars: playback.countInBars, onChange: playback.setCountIn }}
                   />
                 </div>
-                {/* [hidden-line] */}<HiddenLineSlot tune={tune} original={original} chords={shownChords} moves={pathway} level={level} view={view} perSystem={narrow ? 2 : 4} lastBar={sheetLastBar} playhead={playback.position} playing={playback.status === "playing"} narrow={narrow} touchFirst={touchFirst} />
+                {/* [hidden-line] */}<HiddenLineSlot tune={tune} original={original} chords={shownChords} moves={pathway} level={level} view={view} perSystem={barsPerLine} lastBar={sheetLastBar} playhead={playback.position} playing={playback.status === "playing"} narrow={narrow} touchFirst={touchFirst} />
                 {/* phones get two bars a line rather than a sideways-scrolling page */}
                 <div className="mt-2">
                   <div id="lead-sheet-bars">
                     <LeadSheet
-                      perSystem={narrow ? 2 : 4}
+                      perSystem={barsPerLine}
                       tune={tune}
                       chords={shownChords}
                       moves={pathway}
@@ -831,17 +842,46 @@ export function App() {
                 <div className="mt-3 flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
                   <p className="min-w-[16rem] flex-1 text-xs text-ink-faint">
                     {tune.melodyCoverage === "anchors"
-                      ? "Melody: only a few anchor notes are entered. Slashes mean no melody yet. "
+                      ? "Melody: only part of it is entered. Slashes mean no melody yet. "
                       : tune.melodyCoverage === "none"
                         ? tune.rights?.kind === "public-domain"
                           ? `${tune.rights.note} No melody, so moves aren't melody-checked. `
                           : "No melody on this chart (iReal charts carry chords only), so moves aren't melody-checked. "
                         : ""}
+                    {needsMelody && (
+                      <button
+                        type="button"
+                        data-add-melody
+                        onClick={() => {
+                          setMelodyOpen(true);
+                          requestAnimationFrame(() => document.getElementById("melody-panel")?.scrollIntoView({ block: "nearest", behavior: prefersReducedMotion() ? "auto" : "smooth" }));
+                        }}
+                        className="cursor-pointer rounded-full border-2 border-ink bg-paper-light px-3 py-0.5 font-marker text-sm text-ink hover:-rotate-1 hover:bg-paper-shade"
+                      >
+                        🎵 {tune.melodyCoverage === "none" ? "Add the melody" : "Finish the melody"}
+                      </button>
+                    )}
                   </p>
                   {tune.rights?.kind === "original" && <OriginalStamp rights={tune.rights} className="ml-auto" />}
                 </div>
               </div>
             </SketchBox>
+
+            {canEditMelody && (
+              <Reveal label={baseTune.melody.length > 0 ? "🎵 Edit the melody" : "🎵 Add the melody"} open={melodyOpen} onToggle={setMelodyOpen} className="mt-6">
+                <SketchBox seed={seedOf("melody")} fill={paper.light} className="mt-3">
+                  <div id="melody-panel" className="p-3 sm:p-4">
+                    <MelodyPanel
+                      key={baseTune.id}
+                      tune={baseTune}
+                      shownIn={tune.key.tonic !== baseTune.key.tonic ? tune.key.tonic : null}
+                      onHomeKey={() => changeKey(baseTune.key.tonic)}
+                      onSave={setMelody}
+                    />
+                  </div>
+                </SketchBox>
+              </Reveal>
+            )}
 
             {accepted.length > 0 && (
               <Reveal label="Edit chord by chord" open={chordsOpen} onToggle={setChordsOpen} className="mt-6">
@@ -897,11 +937,12 @@ export function App() {
               </div>
             </Reveal>
 
-            {bareFacts && <div className="mt-6 lg:hidden">{bareFacts}</div>}
+            {bareFacts && <div className="mt-6 md:hidden">{bareFacts}</div>}
           </section>
 
           {/* ── right: reharm & tricks ── */}
-          <aside aria-labelledby="tricks-h" className="space-y-5">
+          {/* on a wide screen the panel stays in view while the lead sheet scrolls: stepping moves never means scrolling */}
+          <aside aria-labelledby="tricks-h" className="space-y-4 md:sticky md:top-2 md:max-h-[calc(100dvh-1rem)] md:overflow-y-auto md:p-1">
             <div>
               <h2 id="tricks-h" className="ink-wobble font-marker text-2xl font-bold uppercase md:text-3xl">
                 Reharm &amp; tricks
@@ -917,13 +958,15 @@ export function App() {
 
             {!DEMO && pathway.length > 0 && <FirstRunHint screen="study" />}
 
-            {bareFacts && <div className="hidden lg:block">{bareFacts}</div>}
+            {bareFacts && <div className="hidden md:block">{bareFacts}</div>}
 
             {pathway.length === 0 && (
               <p className="text-ink-soft">Level 0 shows the tune as written. Turn the dial up to let the engine reharmonize.</p>
             )}
 
-            {pathway.map((m) => (
+            {pathway.length > 0 && <MovePager moves={byPosition} selectedId={selected?.id} onSelect={setSelectedId} showAll={allMoves} onShowAll={setAllMoves} />}
+
+            {(allMoves || !selected ? pathway : [selected]).map((m) => (
               <MoveCard
                 key={m.id}
                 tuneId={tune.id}
