@@ -1,4 +1,4 @@
-import { referenceTune } from "@reharm/theory-core";
+import { referenceTune, scramble } from "@reharm/theory-core";
 import { expect, test } from "./fixtures";
 
 // a fresh browser: Study shows one move at a time
@@ -55,7 +55,20 @@ test("a tune with no melody: the lead sheet offers to add one, and a saved melod
   await expect(page.getByText(/only part of it is entered/)).toBeVisible();
 });
 
-const FILE_XML = `<?xml version="1.0"?><score-partwise><work><work-title>Test head</work-title></work><part-list><score-part id="P1"><part-name>Melody</part-name></score-part></part-list><part id="P1"><measure number="1"><attributes><divisions>1</divisions><key><fifths>-2</fifths></key><time><beats>4</beats><beat-type>4</beat-type></time></attributes><note><pitch><step>D</step><octave>5</octave></pitch><duration>2</duration></note><note><pitch><step>F</step><octave>5</octave></pitch><duration>2</duration></note></measure><measure number="2"><note><pitch><step>B</step><alter>-1</alter><octave>4</octave></pitch><duration>4</duration></note></measure></part></score-partwise>`;
+test("importing a chart offers to add its melody, and opens the melody entry on that tune", async ({ page }) => {
+  // an original, made-up chart (no copyrighted songs in the suite)
+  const chart = ["Import Test", "Lior Itai", "", "Medium Swing", "C", "", "1r34LbKcu7" + scramble("[T44C^7 |D-7 G7 |C^7 Z"), "", "0", "3"].join("=");
+  await page.goto("/");
+  await page.getByRole("button", { name: /Setlist \(library/ }).click();
+  await page.getByPlaceholder(/Paste an irealb/).fill("irealb://" + encodeURIComponent(chart));
+  await page.getByRole("button", { name: "Import", exact: true }).click();
+  await expect(page.getByText(/iReal charts carry chords only. Add the melody/)).toBeVisible();
+  await page.locator("[data-add-melody-after-import]").click();
+  await expect(page.getByRole("heading", { level: 1, name: "Import Test" })).toBeVisible();
+  await expect(page.locator("#melody-panel")).toBeVisible();
+});
+
+const FILE_XML =`<?xml version="1.0"?><score-partwise><work><work-title>Test head</work-title></work><part-list><score-part id="P1"><part-name>Melody</part-name></score-part></part-list><part id="P1"><measure number="1"><attributes><divisions>1</divisions><key><fifths>-2</fifths></key><time><beats>4</beats><beat-type>4</beat-type></time></attributes><note><pitch><step>D</step><octave>5</octave></pitch><duration>2</duration></note><note><pitch><step>F</step><octave>5</octave></pitch><duration>2</duration></note></measure><measure number="2"><note><pitch><step>B</step><alter>-1</alter><octave>4</octave></pitch><duration>4</duration></note></measure></part></score-partwise>`;
 
 test("a MusicXML file: choose it, see it on the staff against the chords, then save", async ({ page }) => {
   await page.goto("/?tune=i-got-rhythm&level=2");

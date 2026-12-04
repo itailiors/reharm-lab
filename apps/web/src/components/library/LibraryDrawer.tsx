@@ -11,10 +11,12 @@ interface Props {
   onClose: () => void;
   /** Called after a tune is deleted, so the app can step off it if it was the one open. */
   onDeleted?: (id: string, title: string) => void;
+  /** Put a tune on the stand with its melody entry open (offered right after an import: iReal charts carry chords only). */
+  onAddMelody?: (id: string) => Promise<void>;
 }
 
 /** The setlist drawer: your saved tunes, setlists from iReal playlists, and the import box. */
-export function LibraryDrawer({ currentId, onLoad, onClose, onDeleted }: Props) {
+export function LibraryDrawer({ currentId, onLoad, onClose, onDeleted, onAddMelody }: Props) {
   const [tunes, setTunes] = useState<TuneSummary[] | null>(null);
   const [lists, setLists] = useState<Setlist[]>([]);
   const [error, setError] = useState<string | null>(null);
@@ -77,6 +79,18 @@ export function LibraryDrawer({ currentId, onLoad, onClose, onDeleted }: Props) 
     setLoadingId(id);
     try {
       await onLoad(id);
+      onClose();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setLoadingId(null);
+    }
+  };
+
+  const addMelody = async (id: string) => {
+    setLoadingId(id);
+    try {
+      await onAddMelody?.(id);
       onClose();
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
@@ -170,6 +184,24 @@ export function LibraryDrawer({ currentId, onLoad, onClose, onDeleted }: Props) 
                         {s.title}: {s.warnings.join(" ")}
                       </p>
                     ))}
+                  {onAddMelody && result.imported.length === 1 && !result.imported[0].updated && (
+                    <div className="space-y-1 pt-1">
+                      <p className="text-sm">iReal charts carry chords only. Add the melody so every move is checked against it.</p>
+                      <button
+                        type="button"
+                        data-add-melody-after-import
+                        onClick={() => void addMelody(result.imported[0].id)}
+                        disabled={loadingId === result.imported[0].id}
+                        className="cursor-pointer rounded-full border-2 border-ink bg-paper-light px-3 py-0.5 text-ink hover:-rotate-1 hover:bg-paper-shade disabled:opacity-50"
+                      >
+                        🎵 Add the melody
+                      </button>
+                      <p className="text-xs text-ink-faint">From a MusicXML or MIDI file, a PDF or photo to copy from, or typed in. It stays on this device.</p>
+                    </div>
+                  )}
+                  {onAddMelody && result.imported.length > 1 && (
+                    <p className="text-sm">Open a song, then use “Add the melody” under its chart to add a melody.</p>
+                  )}
                 </div>
               )}
             </section>
