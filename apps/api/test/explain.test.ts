@@ -66,13 +66,15 @@ describe("buildFacts", () => {
     for (const tune of BUNDLED_TUNES)
       for (const k of KEYS) {
         const t = transposeTune(tune, k);
-        for (const m of generateMoves(t).accepted) {
+        const { accepted } = generateMoves(t);
+        for (const m of accepted) {
           const text = JSON.stringify(buildFacts(t, m));
           expect(text, `${tune.id} in ${k}: ${m.id}`).not.toMatch(/(?<![\p{L}])[A-G][b#](?![a-ln-z])|#/u);
         }
-        expect(buildFacts(t, generateMoves(t).accepted[0]).tune.key).toBe(`${prettyNote(t.key.tonic)} ${t.key.mode}`);
+        expect(buildFacts(t, accepted[0]).tune.key).toBe(`${prettyNote(t.key.tonic)} ${t.key.mode}`);
       }
-  }, 30_000); // every move of every bundled tune, 12 times: ~12 s alone
+    // every move of every bundled tune, 12 times: ~25 s alone, slower while the root `npm test` runs all workspaces at once
+  }, 90_000);
 
   it("prettifies a whole-string chord symbol, never an English word that starts with A–G", () => {
     const move = generateMoves(referenceTune).accepted.find((m) => m.id === TRITONE_SUB)!;

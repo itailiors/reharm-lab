@@ -137,17 +137,23 @@ describe("flag off: Study renders exactly as before", () => {
     }
   });
 
-  it("App.tsx mentions the feature on exactly three lines, all marked [hidden-line]", () => {
-    const lines = app.split("\n").filter((l) => /HiddenLine|hidden-line|components\/line\/|withLineFlag/.test(l));
-    expect(lines).toHaveLength(3);
+  it("App.tsx and useShareableLink.ts mention the feature on four lines in all, each marked [hidden-line]", () => {
+    const marked = (src: string) => src.split("\n").filter((l) => /HiddenLine|hidden-line|components\/line\/|withLineFlag/.test(l));
+    const lines = marked(app);
+    expect(lines).toHaveLength(2);
     for (const l of lines) expect(l).toMatch(/\[hidden-line\]/);
-    expect(app.match(/\[hidden-line\]/g)).toHaveLength(3);
-    expect(lines[0]).toMatch(/^import \{ HiddenLineSlot, withLineFlag \} from "\.\/components\/line\/HiddenLineSlot"; \/\/ \[hidden-line\]$/);
-    // the address rewrite keeps ?line=1; the share-link builder is untouched
-    expect(lines[1].trim()).toBe("const next = withLineFlag(writeDeepLink(linkState)); // [hidden-line]");
-    expect(app).toContain("const url = origin + pathname + writeDeepLink({ ...linkState, play: true });");
+    expect(app.match(/\[hidden-line\]/g)).toHaveLength(2);
+    expect(lines[0]).toMatch(/^import \{ HiddenLineSlot \} from "\.\/components\/line\/HiddenLineSlot"; \/\/ \[hidden-line\]$/);
     // a JSX comment right against the element: no whitespace text node is added next to it
-    expect(lines[2].trim()).toMatch(/^\{\/\* \[hidden-line\] \*\/\}<HiddenLineSlot [^>]*\/>$/);
+    expect(lines[1].trim()).toMatch(/^\{\/\* \[hidden-line\] \*\/\}<HiddenLineSlot [^>]*\/>$/);
+    // the address rewrite (App's link hook) keeps ?line=1; the share-link builder is untouched
+    const link = read("../../useShareableLink.ts");
+    const linkLines = marked(link);
+    expect(linkLines).toHaveLength(2);
+    expect(link.match(/\[hidden-line\]/g)).toHaveLength(2);
+    expect(linkLines[0]).toBe('import { withLineFlag } from "./components/line/HiddenLineSlot"; // [hidden-line]');
+    expect(linkLines[1].trim()).toBe("const next = withLineFlag(writeDeepLink(linkState)); // [hidden-line]");
+    expect(link).toContain("const url = origin + pathname + writeDeepLink({ ...linkState, play: true });");
   });
 
   it("the slot sits inside the lead sheet's box, right under the transport row and before the bars", () => {
