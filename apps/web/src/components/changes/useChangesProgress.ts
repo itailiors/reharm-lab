@@ -23,7 +23,7 @@ export interface ChangesProgress {
 /** The lowest level that teaches a motion: where its reviews are played. */
 export const levelFor = (m: EarMotionId): LevelId => LEVELS.find((l) => l.motions.includes(m))!.id;
 
-export function progressFrom(sessions: ChangesSessionRecord[], due: DueItem[]): ChangesProgress {
+function progressFrom(sessions: ChangesSessionRecord[], due: DueItem[]): ChangesProgress {
   const mastery = Object.fromEntries(
     LEVELS.map((l) => [l.id, masteryProgress(l.id, sessions.filter((s) => s.level === l.id).flatMap((s) => s.answers), l.keys)]),
   ) as Record<LevelId, Mastery>;

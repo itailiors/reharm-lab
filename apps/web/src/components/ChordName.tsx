@@ -1,7 +1,7 @@
 import { prettySymbol } from "@reharm/theory-core";
 
 /** Split "B♭7(♭9)" into a big root and a raised suffix, the way a jazz chart is written. */
-export function splitSymbol(sym: string): { root: string; suffix: string; slash: boolean } {
+function splitSymbol(sym: string): { root: string; suffix: string; slash: boolean } {
   const pretty = prettySymbol(sym);
   const m = /^([A-G][♭♯]*)(.*)$/.exec(pretty);
   if (!m) return { root: pretty, suffix: "", slash: false };

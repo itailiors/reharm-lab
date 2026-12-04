@@ -10,7 +10,7 @@ import {
   hatBeats,
   humanizeWalk,
   RIDE_BACKBEAT,
-  SWING_SKIP,
+  DEFAULT_SWING,
   walkingAccent,
   rideOffsets,
   twoFeelBass,
@@ -241,7 +241,7 @@ describe("drum dynamics", () => {
     fc.assert(
       fc.property(fc.constantFrom(3, 4), fc.integer({ min: 1, max: 32 }), fc.string(), (bpb, bars, seed) => {
         for (const s of drumPattern("swing", bpb, bars, seed).filter((h) => h.voice === "snare")) {
-          expect(s.beat % 1).toBeCloseTo(SWING_SKIP);
+          expect(s.beat % 1).toBeCloseTo(DEFAULT_SWING);
           expect(s.vel).toBeLessThan(0.3);
         }
       }),

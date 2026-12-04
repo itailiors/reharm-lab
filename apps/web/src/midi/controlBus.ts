@@ -1,5 +1,3 @@
-import { useEffect, useRef } from "react";
-
 /** A MIDI Continuous Controller message: mod wheel (CC1), expression pedal (CC11), and so on. */
 export interface ControlMsg {
   cc: number;
@@ -27,12 +25,3 @@ export const controlBus = {
     return () => void listeners.delete(fn);
   },
 };
-
-export function useControlBus(fn: Listener, active = true) {
-  const ref = useRef(fn);
-  ref.current = fn;
-  useEffect(() => {
-    if (!active) return;
-    return controlBus.on((m) => ref.current(m));
-  }, [active]);
-}

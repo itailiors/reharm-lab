@@ -28,12 +28,12 @@ import { validateExplanation, type CheckFailure } from "./validateExplain";
 
 export const MODEL = process.env.EXPLAIN_MODEL || "claude-opus-5-5";
 
-export const ExplanationSchema = z.object({
+const ExplanationSchema = z.object({
   summary: z.string(),
   deepDive: z.string(),
   recreateRule: z.string(),
 });
-export type Explanation = z.infer<typeof ExplanationSchema>;
+type Explanation = z.infer<typeof ExplanationSchema>;
 
 export class ExplainError extends Error {
   constructor(
@@ -150,7 +150,7 @@ const fileCache: ExplainCache = {
  * make a cached Deep Dive wrong, so it doesn't buy a new call. The move's own words (the draft and
  * the lesson's steps) stay in: the answer must not repeat steps the player now reads differently.
  */
-export function cacheFacts(facts: ReturnType<typeof buildFacts>) {
+function cacheFacts(facts: ReturnType<typeof buildFacts>) {
   const { glossary: _glossary, pedagogy: _pedagogy, prereqs: _prereqs, ...rest } = facts;
   return rest;
 }

@@ -46,7 +46,7 @@ const FIELDS = new Set(["input", "textarea", "select"]);
 const CONTROLS = new Set(["button", "a", "summary"]);
 
 /** A focused control that answers Space/Enter itself. */
-export const onControl = (e: Pick<StepperKeyEvent, "tag" | "role">) => CONTROLS.has(e.tag) || e.role === "button" || e.role === "link";
+const onControl = (e: Pick<StepperKeyEvent, "tag" | "role">) => CONTROLS.has(e.tag) || e.role === "button" || e.role === "link";
 
 /** What a key does in the stepper, or null to leave it alone. Pure. */
 export function stepperKey(e: StepperKeyEvent, s: StepperKeyState): StepperAction | null {

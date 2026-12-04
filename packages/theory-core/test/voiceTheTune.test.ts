@@ -5,7 +5,7 @@ import { absBeat } from "../src/time";
 import { KEYS, transposeTune } from "../src/transpose";
 import { VOICING_STYLES } from "../src/voicing";
 import { HEAD_MAX_TEMPO, headScore, structuralTops, voiceTheTune } from "../src/voiceTheTune";
-import { SWING_HARD, SWING_SKIP, swingTime } from "../src/band";
+import { SWING_HARD, DEFAULT_SWING, swingTime } from "../src/band";
 
 const STYLES = VOICING_STYLES.map((s) => s.id);
 const BPB = coopBlues.meter[0];
@@ -75,13 +75,13 @@ describe("headScore", () => {
   const spb = 60 / Math.min(coopBlues.tempo, HEAD_MAX_TEMPO);
 
   it("comps each chord at its attack under the melody, and the melody note isn't doubled in the voicing", () => {
-    const { comp, line, steps } = headScore(coopBlues, path, SWING_SKIP);
+    const { comp, line, steps } = headScore(coopBlues, path, DEFAULT_SWING);
     const tops = structuralTops(coopBlues);
     expect(comp).toHaveLength(coopBlues.harmony.length);
     expect(line).toHaveLength(coopBlues.melody.length);
     expect(steps).toEqual(comp.map((c) => c.at));
     comp.forEach((c, i) => {
-      expect(c.at).toBeCloseTo(swingTime(absBeat(coopBlues.harmony[i].at, BPB), SWING_SKIP) * spb);
+      expect(c.at).toBeCloseTo(swingTime(absBeat(coopBlues.harmony[i].at, BPB), DEFAULT_SWING) * spb);
       const voiced = path[i].notes.map((n) => n.midi);
       expect(c.midis).toEqual(tops[i] === undefined ? voiced : voiced.slice(0, -1)); // the top is the melody's
     });
@@ -102,8 +102,8 @@ describe("headScore", () => {
   });
 
   it("is played at a practice tempo: never faster than HEAD_MAX_TEMPO", () => {
-    const fast = headScore({ ...coopBlues, tempo: 300 }, path, SWING_SKIP);
-    const at = headScore({ ...coopBlues, tempo: HEAD_MAX_TEMPO }, path, SWING_SKIP);
+    const fast = headScore({ ...coopBlues, tempo: 300 }, path, DEFAULT_SWING);
+    const at = headScore({ ...coopBlues, tempo: HEAD_MAX_TEMPO }, path, DEFAULT_SWING);
     expect(fast.comp.map((c) => c.at)).toEqual(at.comp.map((c) => c.at));
   });
 });

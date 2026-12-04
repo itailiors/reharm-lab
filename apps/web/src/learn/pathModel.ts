@@ -7,7 +7,7 @@ import type { OwnProgress } from "./pathStates";
  * `usePathStates` (this browser's own runs and lesson flags, never the demo's sample: rule 11).
  */
 
-export const TIER_HEADING: Record<Tier, string> = {
+const TIER_HEADING: Record<Tier, string> = {
   0: "Foundations",
   1: "First moves",
   2: "Core colours",
@@ -63,7 +63,7 @@ export function chipFor(s: ConceptStatus | undefined): { kind: ChipKind; text: s
 const ms = (t: string | number | Date) => new Date(t).getTime();
 
 /** The keys of a concept due for review now, from the player's OWN runs (engine spelling). */
-export function dueKeys(own: OwnProgress, conceptId: string, now: number): string[] {
+function dueKeys(own: OwnProgress, conceptId: string, now: number): string[] {
   return own.concepts.filter((r) => r.ruleId === conceptId && ms(r.dueAt) <= now).map((r) => r.keyTonic);
 }
 

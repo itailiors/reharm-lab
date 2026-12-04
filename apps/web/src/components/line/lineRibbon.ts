@@ -42,7 +42,7 @@ export function ribbonSystems(chords: readonly { at: TimePos }[], perSystem: 2 |
 }
 
 /** A bar of the ribbon: where it starts and how wide it is (in the ribbon's own units). */
-export interface RibbonBar {
+interface RibbonBar {
   bar: number;
   x: number;
   w: number;

@@ -40,7 +40,7 @@ import { GlossText } from "../learn/GlossText";
 export type KeyFlow = "fourths" | "fifths" | "hold";
 
 /** The drill's stages: the ladder's Learn never mounts it (grader isolation). */
-export type DrillStage = Exclude<LessonStage, "learn">;
+type DrillStage = Exclude<LessonStage, "learn">;
 
 interface Props {
   /** Study it, Self-check or Play it: what the drill grades (`modeForStage`). */
@@ -79,7 +79,7 @@ const sameMidi = (played: number[], step: { target: { bass: number; upper: numbe
   !!step && JSON.stringify([...played].sort((a, b) => a - b)) === JSON.stringify([step.target.bass, ...step.target.upper].sort((a, b) => a - b));
 
 /** "back in 10 minutes", "next review tomorrow", "next review in 6 days". */
-export function nextReview(intervalDays: number) {
+function nextReview(intervalDays: number) {
   if (intervalDays < 1) return `back in ${Math.max(1, Math.round(intervalDays * 24 * 60))} minutes`;
   if (intervalDays < 1.5) return "next review tomorrow";
   return `next review in ${Math.round(intervalDays)} days`;

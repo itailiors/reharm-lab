@@ -7,7 +7,7 @@ const W = 210;
 const STATION = (i: number) => 14 + i * ((W - 28) / 2);
 const MARK: Record<LoadState, string> = { idle: "", loading: "…", ready: "✓", fallback: "~" };
 
-export function useLoadProgress() {
+function useLoadProgress() {
   return useSyncExternalStore(
     (cb) => player.onProgress(cb),
     () => player.progress,

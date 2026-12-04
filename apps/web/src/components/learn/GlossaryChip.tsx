@@ -32,7 +32,7 @@ interface Props {
 }
 
 /** How long the mouse rests on a chip before its note opens. */
-export const HOVER_MS = 300;
+const HOVER_MS = 300;
 /** The note's width on a desktop, px. */
 const NOTE_W = 256;
 
@@ -69,7 +69,7 @@ export function placeNote(chip: Box, noteH: number, view: { w: number; h: number
 }
 
 /** The default "Learn it →": Coach on that concept, through the `#coach/<conceptId>` deep link App listens for. */
-export const learnByLink = (conceptId: string) => {
+const learnByLink = (conceptId: string) => {
   window.location.hash = `coach/${conceptId}`;
 };
 

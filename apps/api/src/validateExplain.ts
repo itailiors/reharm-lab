@@ -26,15 +26,15 @@ export interface CheckFailure {
   message: string;
 }
 
-export const SUMMARY_MAX_WORDS = 20;
-export const SENTENCE_MAX_WORDS = 25;
-export const DEEP_DIVE_WORDS = [100, 180] as const;
-export const DEEP_DIVE_PARAGRAPHS = [2, 3] as const;
+const SUMMARY_MAX_WORDS = 20;
+const SENTENCE_MAX_WORDS = 25;
+const DEEP_DIVE_WORDS = [100, 180] as const;
+const DEEP_DIVE_PARAGRAPHS = [2, 3] as const;
 /** A run of this many words shared with a lesson step counts as restating it. */
-export const SHARED_RUN = 8;
+const SHARED_RUN = 8;
 
 export const words = (s: string) => s.split(/\s+/).filter((w) => /[\p{L}\p{N}]/u.test(w)).length;
-export const sentences = (s: string) =>
+const sentences = (s: string) =>
   s
     .split(/\n\s*\n/)
     .flatMap((p) => p.trim().split(/(?<=[.!?])\s+/))
@@ -62,7 +62,7 @@ export function noteTokens(text: string): string[] {
 }
 
 /** Every note name the facts spell, anywhere in them (chord roots, scale notes, motions, prose). */
-export function factNotes(facts: unknown): Set<string> {
+function factNotes(facts: unknown): Set<string> {
   const notes = new Set<string>();
   const walk = (v: unknown): void => {
     if (typeof v === "string") noteTokens(v).forEach((n) => notes.add(n));

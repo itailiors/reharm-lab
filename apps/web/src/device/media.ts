@@ -23,7 +23,7 @@ export const NARROW = "(max-width: 639.98px)";
 export const useNarrow = () => useMediaQuery(NARROW);
 
 /** A tablet in portrait (or a narrow window): the moves sit beside the lead sheet, which gets about half the width. */
-export const SQUEEZED = "(min-width: 768px) and (max-width: 1023.98px)";
+const SQUEEZED = "(min-width: 768px) and (max-width: 1023.98px)";
 export const useSqueezed = () => useMediaQuery(SQUEEZED);
 
 /**
@@ -31,7 +31,7 @@ export const useSqueezed = () => useMediaQuery(SQUEEZED);
  * there's no QWERTY keyboard to play, hovers don't exist and the player is probably at an
  * acoustic piano, so the Coach checks itself instead of listening.
  */
-export const TOUCH_FIRST = "not (any-pointer: fine)";
+const TOUCH_FIRST = "not (any-pointer: fine)";
 export const useTouchFirst = () => useMediaQuery(TOUCH_FIRST);
 
 /** The user asked the OS for less motion (read at the moment of animating, so it follows a change). */

@@ -8,14 +8,13 @@ urgent: []
 autonomous:
   - Scheduled task reharm-public-domain-new-year runs on 2027-01-01 (lists newly public-domain tunes)
   - Cleanup steps 4 to 6 in docs/reviews/code-quality-2026-12-02.md
-  - Clean knip findings so the advisory CI job goes green
 missing:
   - Cropping a PDF page and automatic note reading from a page (OMR)
-  - apps/api explain test times out at 30 s (slow on main too)
+  - Heavy theory-core property tests time out at 5 s when the PC is low on RAM
 assets_pending: []
 analytics: ""
 next_optimize: ""
 links:
   - https://itailiors.github.io/reharm-lab/
 ---
-Melody import (file, PDF/photo page, typed) and the one-move-at-a-time panel shipped in PR #53.
+Melody import (file, PDF/photo page, typed) and the one-move-at-a-time panel shipped in PR #53. Knip is clean and now blocks merges (CI "Typecheck, test, build").

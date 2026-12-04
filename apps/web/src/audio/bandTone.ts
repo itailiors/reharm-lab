@@ -39,7 +39,7 @@ const FLAT: Stage = {
   trim: 0,
 };
 
-export const TONES: Record<BandTone, ToneSettings> = {
+const TONES: Record<BandTone, ToneSettings> = {
   clean: {
     piano: FLAT,
     bass: FLAT,

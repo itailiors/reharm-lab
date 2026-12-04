@@ -10,7 +10,6 @@ import {
   drumPattern,
   rideOffsets,
   SWING_HARD,
-  SWING_SKIP,
   SWING_STRAIGHT,
   swingTime,
 } from "../src/band";
@@ -22,7 +21,7 @@ const ratio = fc.double({ min: SWING_STRAIGHT, max: SWING_HARD, noNaN: true });
 
 describe("swing ratio", () => {
   it("defaults to the triplet 2:1, so the default band is unchanged", () => {
-    expect(DEFAULT_SWING).toBe(SWING_SKIP);
+    expect(DEFAULT_SWING).toBe(2 / 3);
     expect(drumPattern("swing", 4, 12, "x", DEFAULT_SWING)).toEqual(drumPattern("swing", 4, 12, "x"));
   });
 

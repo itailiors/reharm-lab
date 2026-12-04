@@ -28,7 +28,7 @@ const ATTEMPTS = "coachAttempts"; // auto-increment
 const IMPROV = "improvRuns"; // auto-increment
 const CHANGES = "changesSessions"; // key: id (auto-increment)
 
-export type ImprovRunData = Omit<ImprovRunRecord, "id" | "createdAt">;
+type ImprovRunData = Omit<ImprovRunRecord, "id" | "createdAt">;
 
 /**
  * One session of Make the Changes, as played. Kept in this browser in every build (the API has

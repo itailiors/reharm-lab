@@ -49,7 +49,7 @@ export const DEFAULT_THEME: ThemeId = "ink";
 /** Also read by the inline script in index.html (before first paint); keep the two in step. */
 export const THEME_KEY = "reharm.theme";
 
-export function isThemeId(v: unknown): v is ThemeId {
+function isThemeId(v: unknown): v is ThemeId {
   return THEMES.some((t) => t.id === v);
 }
 

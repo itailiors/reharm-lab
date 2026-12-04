@@ -21,7 +21,7 @@ import { OUTCOME_COLOR, OUTCOME_WORD, OutcomeGlyph } from "./OutcomeGlyph";
  */
 
 /** "bII7" → "♭II7", "viiø7" stays as it is. */
-export const prettyNumeral = (n: string) => n.replace(/^b/, "♭").replace(/^#/, "♯");
+const prettyNumeral = (n: string) => n.replace(/^b/, "♭").replace(/^#/, "♯");
 
 // ── the chord you're on ──
 

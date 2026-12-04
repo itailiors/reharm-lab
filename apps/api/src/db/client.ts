@@ -33,6 +33,7 @@ export async function openDb(file = DB_FILE): Promise<DB> {
   return db;
 }
 
+/** @public used by app.ts through a dynamic import, which knip can't follow */
 export const currentDbFile = () => openedFile;
 
 /** Write the in-memory database to disk (temp file + rename, so a crash never leaves half a file). */

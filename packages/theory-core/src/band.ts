@@ -263,19 +263,16 @@ export interface DrumHit {
   dur: number;
 }
 
-/** The swung "a" of "ding-a": two-thirds of the way through the beat. */
-export const SWING_SKIP = 2 / 3;
-
 // ── swing ratio ──────────────────────────────────────────────────────────
 
 /**
  * Where the swung offbeat eighth falls, as a fraction of the beat. 0.5 is straight, 2/3 the
- * triplet 2:1 (the default, SWING_SKIP), 0.75 a hard dotted-eighth/sixteenth lilt. Fast
+ * triplet 2:1 (the default, the swung "a" of "ding-a"), 0.75 a hard dotted-eighth/sixteenth lilt. Fast
  * tempos flatten toward straight; shuffles and slow grooves push toward 0.75.
  */
 export const SWING_STRAIGHT = 0.5;
 export const SWING_HARD = 0.75;
-export const DEFAULT_SWING = SWING_SKIP;
+export const DEFAULT_SWING = 2 / 3;
 
 export function clampSwing(ratio: number): number {
   return Number.isFinite(ratio) ? Math.min(SWING_HARD, Math.max(SWING_STRAIGHT, ratio)) : DEFAULT_SWING;

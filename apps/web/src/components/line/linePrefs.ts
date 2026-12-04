@@ -24,7 +24,7 @@ export const DEFAULT_PREFS: LinePrefs = { shown: false, tourDone: false, hintSee
 export type PrefStore = Pick<Storage, "getItem" | "setItem">;
 
 /** The page's storage, or undefined where there is none or touching it throws. */
-export function pageStore(): PrefStore | undefined {
+function pageStore(): PrefStore | undefined {
   try {
     return typeof window === "undefined" ? undefined : (window.localStorage ?? undefined);
   } catch {

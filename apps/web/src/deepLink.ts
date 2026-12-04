@@ -28,7 +28,7 @@ export interface DeepLink {
   play: boolean;
 }
 
-export const TEMPO_RANGE = [40, 320] as const;
+const TEMPO_RANGE = [40, 320] as const;
 const KNOWN = ["tune", "key", "level", "move", "pick", "keep", "tempo", "play"];
 
 const list = (v: string | null) =>
@@ -74,7 +74,7 @@ export const BRIDGE_MOVES: Readonly<Record<string, string>> = {
 };
 
 /** Where a Reharm Daily link came from, for the "← Reharm Daily" pill. */
-export type BridgeSource = "reharm-daily" | "reharm";
+type BridgeSource = "reharm-daily" | "reharm";
 
 /**
  * The Reharm Daily side of a URL: `?mode=changes`, `?move=<slug>`, `?from=…`. Read alongside
