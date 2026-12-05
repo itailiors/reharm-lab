@@ -46,7 +46,7 @@ test("first viewport: one line says what the demo is; on a phone one tap reaches
   await expect(page.getByRole("heading", { level: 1, name: referenceTune.title })).toBeVisible();
   const hint = page.locator('[data-first-run-hint="study"]');
   await expect(hint).toBeInViewport();
-  await expect(hint).toContainText("each card teaches one move");
+  await expect(hint).toContainText("reharmonized one move at a time");
   // Study shows one hint line, not two
   await expect(page.locator("[data-first-run-hint]")).toHaveCount(1);
   const card = tricks(page).locator("[data-move-id]").first();
