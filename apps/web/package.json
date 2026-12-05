@@ -15,6 +15,7 @@
   "dependencies": {
     "@reharm/theory-core": "*",
     "fast-check": "^4.10.2",
+    "onnxruntime-web": "1.27.0",
     "pdfjs-dist": "^6.5.438",
     "react": "^19.1.0",
     "react-dom": "^19.1.0",

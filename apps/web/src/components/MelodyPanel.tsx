@@ -1,7 +1,8 @@
-import { formatMelody, formBars, parseMelody, prettyNote, spellForKey, withMelody, type NoteEvent, type Tune } from "@reharm/theory-core";
+import { formatMelody, formBars, keySignature, parseMelody, prettyNote, spellForKey, withMelody, type NoteEvent, type Tune } from "@reharm/theory-core";
 import { useMemo, useRef, useState, type DragEvent } from "react";
 import { pageKindOf, readSource, sourceOf, type FileMelody, type MelodySource } from "../melody/melodyFile";
 import { useNoteBus } from "../midi/noteBus";
+import { tidyScan, type ScanBar } from "../omr/tidyScan";
 import { LeadSheet } from "./LeadSheet";
 import { ScorePage, type PageSource } from "./ScorePage";
 import { toast } from "./Toaster";
@@ -57,6 +58,9 @@ export function MelodyPanel({ tune, shownIn, onHomeKey, onSave }: Props) {
   const [fileError, setFileError] = useState<string | null>(null);
   const [over, setOver] = useState(false);
   const [page, setPage] = useState<PageSource | null>(null);
+  // a melody read off a page by the music reader is a first draft: bars that don't hold the bar length
+  // must each be looked at (and confirmed) before it can be saved
+  const [scan, setScan] = useState<{ bars: number; flagged: ScanBar[]; confirmed: number[]; pickup: number } | null>(null);
   const file = useRef<HTMLInputElement>(null);
   const inHome = !shownIn;
 
@@ -76,8 +80,16 @@ export function MelodyPanel({ tune, shownIn, onHomeKey, onSave }: Props) {
       setFileError(e instanceof Error ? e.message : "Couldn't read that file.");
     }
   };
+  /** The music reader's draft: tidy the bars, then through the same path as any MusicXML file. */
+  const onScanRead = async (xml: string, name: string) => {
+    const t = tidyScan(xml, bpb, bars);
+    if (t.bars.length === 0) return void setFileError("No notes were found on that page. Frame one line of music (▭) and try again.");
+    apply({ name: `${name}, read from the page`, src: await sourceOf(new TextEncoder().encode(t.xml)), pickup: 0, intoKey: true });
+    setScan({ bars: t.bars.length, flagged: t.flagged, confirmed: [], pickup: t.pickup });
+  };
   const onFile = async (f: File | undefined) => {
     if (!f) return;
+    setScan(null);
     try {
       const kind = pageKindOf(new Uint8Array(await f.slice(0, 16).arrayBuffer()));
       if (kind) {
@@ -128,6 +140,7 @@ export function MelodyPanel({ tune, shownIn, onHomeKey, onSave }: Props) {
       await onSave(notes);
       setText(formatMelody({ meter: tune.meter, melody: notes }));
       setLoaded(null);
+      setScan(null);
       toast(done);
     } catch (e) {
       toast(e instanceof Error ? e.message : "Couldn't save the melody.", { tone: "warn" });
@@ -159,11 +172,13 @@ export function MelodyPanel({ tune, shownIn, onHomeKey, onSave }: Props) {
   }
 
   const read = loaded?.read;
+  const unchecked = scan ? scan.flagged.filter((b) => !scan.confirmed.includes(b.bar)) : [];
+  const beatsText = (b: number) => `${Number.isInteger(b) ? b : +b.toFixed(2)}`;
   return (
     <div className={page ? "grid gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]" : undefined} data-melody-panel>
       {page && (
         <div className="min-w-0 lg:sticky lg:top-2 lg:self-start">
-          <ScorePage source={page} onClose={() => setPage(null)} />
+          <ScorePage source={page} onClose={() => setPage(null)} onRead={(xml, name) => void onScanRead(xml, name)} keyFifths={keySignature(tune.key.tonic, tune.key.mode)} />
         </div>
       )}
       <div className="min-w-0 space-y-3">
@@ -190,7 +205,7 @@ export function MelodyPanel({ tune, shownIn, onHomeKey, onSave }: Props) {
         )}
         {!page && (
           <p className="text-sm text-ink-soft">
-            Only have a <b>PDF</b> (a fake book, a score) or a <b>photo</b> of the page? Choose that instead: the page opens beside the note boxes and you copy the melody from it, hearing each note as you go.
+            Only have a <b>PDF</b> (a fake book, a score) or a <b>photo</b> of the page? Choose that instead: the page opens beside the note boxes. Press <b>🎼 Read the notes</b> to have it read on this device (frame one line with ▭ first for a sharper read; the first use downloads a 16 MB reader), then check every bar. Or copy the melody from it by hand, hearing each note as you go.
           </p>
         )}
         {fileError && (
@@ -244,14 +259,51 @@ export function MelodyPanel({ tune, shownIn, onHomeKey, onSave }: Props) {
         )}
       </section>
 
+      {/* 1b: a melody read off a page is a draft: the bars to look at first */}
+      {scan && (
+        <section aria-label="Check the read" data-scan-check className="space-y-1.5 rounded-lg border-2 border-ink p-3 text-sm">
+          <p className="font-marker">Read from the page: a first draft. Compare every bar with the page before you save.</p>
+          {scan.bars !== bars && (
+            <p role="status" style={{ color: "var(--color-wash-brick)" }}>
+              The reader found {scan.bars} bars and this chart has {bars}, so bars may sit in the wrong place. Find the first wrong bar and fix the text from there.
+            </p>
+          )}
+          {scan.pickup > 0 && <p className="text-ink-soft">A {beatsText(scan.pickup)}-beat pickup before bar 1 was left out: a chart's bar 1 starts on its downbeat.</p>}
+          {scan.flagged.length === 0 ? (
+            <p className="text-ink-soft">Every bar holds {bpb} beats. That doesn't mean every note is right: still compare against the page.</p>
+          ) : (
+            <>
+              <p className="text-ink-soft">
+                These bars don't hold {bpb} beats, so something in them was misread (a missed note, a tie run into the next bar, a wrong length). Fix each in the text, or confirm it as written:
+              </p>
+              <ul className="space-y-1">
+                {scan.flagged.map((b) => {
+                  const ok = scan.confirmed.includes(b.bar);
+                  return (
+                    <li key={b.bar} className="flex flex-wrap items-center gap-2">
+                      <span className={ok ? "text-ink-faint line-through" : ""}>
+                        Bar {b.bar} holds {beatsText(b.beats)} of {bpb} beats
+                      </span>
+                      <button type="button" className={chip} aria-pressed={ok} onClick={() => setScan({ ...scan, confirmed: ok ? scan.confirmed.filter((x) => x !== b.bar) : [...scan.confirmed, b.bar] })}>
+                        {ok ? "✓ Looks right" : "Looks right"}
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            </>
+          )}
+        </section>
+      )}
+
       {/* 2: see it before it is saved */}
       {parsed.notes.length > 0 && (
         <section aria-label="Preview" data-melody-preview>
           <p className="font-marker text-sm uppercase tracking-wide text-ink-soft">
-            Check it against the chords{bars > 8 ? " (first 8 bars)" : ""}
+            Check it against the chords{bars > 8 && !scan ? " (first 8 bars)" : ""}
           </p>
           <div className="mt-1 overflow-x-auto">
-            <LeadSheet tune={entered} chords={tune.harmony} moves={[]} onSelect={noop} showWashes={false} perSystem={2} lastBar={Math.min(bars, 8)} fit />
+            <LeadSheet tune={entered} chords={tune.harmony} moves={[]} onSelect={noop} showWashes={false} perSystem={2} lastBar={scan ? bars : Math.min(bars, 8)} fit />
           </div>
         </section>
       )}
@@ -262,14 +314,15 @@ export function MelodyPanel({ tune, shownIn, onHomeKey, onSave }: Props) {
       <div className="flex flex-wrap items-center gap-2">
         <button
           type="button"
-          disabled={busy || parsed.errors.length > 0 || parsed.notes.length === 0 || !dirty}
+          disabled={busy || parsed.errors.length > 0 || parsed.notes.length === 0 || !dirty || unchecked.length > 0}
+          title={unchecked.length > 0 ? `Confirm or fix ${unchecked.length} flagged bar${unchecked.length === 1 ? "" : "s"} first` : undefined}
           onClick={() => void save(parsed.notes, `Melody saved on ${tune.title}: ${parsed.notes.length} notes.`)}
           className="tap-lg cursor-pointer rounded-full border-2 border-ink bg-ink px-5 font-marker text-paper-light hover:-rotate-1 disabled:cursor-default disabled:border-ink-faint disabled:bg-transparent disabled:text-ink-faint disabled:hover:rotate-0"
         >
           {busy ? "Saving…" : "Save melody"}
         </button>
         {dirty && (
-          <button type="button" onClick={() => (setText(saved), setLoaded(null), setFileError(null))} className={chip}>
+          <button type="button" onClick={() => (setText(saved), setLoaded(null), setFileError(null), setScan(null))} className={chip}>
             Revert
           </button>
         )}

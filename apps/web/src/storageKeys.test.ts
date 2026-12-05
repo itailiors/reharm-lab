@@ -28,6 +28,7 @@ const KEYS = [
   "reharm.midiMonitor",
   "reharm.mixer",
   "reharm.mode",
+  "reharm.pageCrop:", // + file name, size, page, turn: the frame round one line on a melody page
   "reharm.panelOpens",
   "reharm.pedal",
   "reharm.qwerty",
