@@ -2,14 +2,15 @@
 updated: 2026-12-05
 project: TheWoodshed
 waiting_on_me:
-  - Try melody import with a real Real Book PDF and a photo on an iPad
+  - Try melody import and "Read the notes" with a Real Book PDF and a photo on an iPad
   - Decide the Warm club A/B (exp/warm-band-tone) and check the ⚙ counters
   - Pick the current-state file (PLAN.md or STATE_OF_THE_UNION.md); decide the Hidden Line's future
 urgent: []
 autonomous:
   - Scheduled task reharm-public-domain-new-year runs on 2027-01-01 (lists newly public-domain tunes)
 missing:
-  - Cropping a PDF page and automatic note reading from a page (OMR)
+  - iPad Safari check of the in-browser music reader (memory, speed, the 13 MB wasm)
+  - Mirror the reader's model files (16 MB on Hugging Face) to a repo you control
   - Heavy property tests and e2e specs time out under the full suite when the PC is low on RAM
 assets_pending: []
 analytics: ""
@@ -17,4 +18,4 @@ next_optimize: ""
 links:
   - https://itailiors.github.io/reharm-lab/
 ---
-Code-quality cleanup steps 1 to 7 are done (the last split: App.tsx, motif.ts, explain.ts). Melody import shipped in #53 and #56.
+PDF/photo crop and in-browser OMR (copista-2m) are built; see docs/HANDOFF.md. Status-app task a71a8d917700 stays open until the iPad test.

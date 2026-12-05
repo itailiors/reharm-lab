@@ -1,34 +1,35 @@
-# Handoff (2026-12-05, cleanup plan finished)
+# Handoff (2026-12-05, PDF crop and in-browser OMR)
 
 ## Goal
-The code-quality cleanup (`docs/reviews/code-quality-2026-12-02.md`) is finished. The next work is the product: melody import on real hardware, then the v1 plan (`docs/plans/v1-focus.md`).
+Melody import from a PDF or photo: frame one line, read the notes on the device, check every bar. Next is the v1 plan (`docs/plans/v1-focus.md`).
 
 ## Done
-- This branch (cac04e7 plus the handoff), the last cleanup split, no behaviour change:
-  - `App.tsx` 1033 → 870 lines: `useCoachRouting.ts` (Coach target, the place the player left, passport reviews, the `#coach/<id>` link), `useShareableLink.ts` (opening link, address bar, Share), `components/RejectedMoves.tsx`.
-  - theory-core `motif.ts` split into `motif/extract.ts`, `motif/pitch.ts`, `motif/swing.ts`; `motif.ts` re-exports what it exported before.
-  - api `explain.ts` split into `explain/client.ts` (the model call) and `explain/cache.ts` (file cache, `keyOf`); `explain.ts` re-exports `MODEL`, `keyOf` and the types.
-  - The Hidden Line's marked lines are now 2 in App and 2 in `useShareableLink.ts`; DESIGN.md §1 and `lineFlag.test.ts` say so.
-- Earlier cleanup: steps 1 to 3 (#38, #39, archive), step 4 (#41), step 5 (#42), step 6 (#43–#47), step 7 knip blocking (#57).
-- Melody import and the one-move-at-a-time panel (#53, #56).
+- Branch `claude/melody-pdf-crop-omr-8442cd` (see git log, one commit), built after a spike on a real Real Book page (p.426):
+  - Crop: "▭ Frame a line" on `ScorePage.tsx` shows only the framed line; frame saved per file, page and turn in `reharm.pageCrop:` (pinned in `storageKeys.test.ts`).
+  - OMR: "🎼 Read the notes" captures the frame (or page), sends it to a Web Worker (`src/omr/`), gets MusicXML back, and feeds the existing MusicXML path into the melody boxes.
+  - Bar check in `MelodyPanel.tsx`: bars that don't hold the bar length are listed, and Save stays off until each is fixed or confirmed. `src/omr/tidyScan.ts` (with tests) drops empty measures and finds the pickup.
+- Spike result: clean engraving 29/29 notes; the Real Book page about 29 of 32 bars right once clef and key were forced.
 
 ## In progress
-- Nothing. Start the next task from a fresh branch off `main`.
+- Nothing in code. Status-app task a71a8d917700 is not marked done until the iPad test.
 
 ## Next 3 steps
-1. Try melody import on a real iPad: a Real Book PDF (100 MB or more) and a phone photo; check memory, full-page render and rotation (Itai).
-2. The v1 plan (`docs/plans/v1-focus.md`): pick its first item.
-3. Melody extras: PDF crop, then in-browser OMR as a pre-fill behind a bar-by-bar check.
+1. Try "Read the notes" on an iPad (Itai): a Real Book PDF and a phone photo; check memory, speed, the 13 MB wasm, and that the first download works over cellular or wifi.
+2. Mirror the three model files and `copista-meta.json` to a repo you control and change `BASE` in `src/omr/reader.ts` (the SHA-256s stay valid).
+3. The v1 plan (`docs/plans/v1-focus.md`): pick its first item.
 
 ## Decisions and why
-- `useCoachRouting` clears a move-pinned Coach target in its own `[baseTune]` effect (it used to live in App's new-tune reset): same timing, fewer things App has to know.
-- Knip default mode, not `--production`: production mode flags test seams that are legitimate exports.
-- No melodies for copyrighted tunes are hosted or bundled; they come from files the user supplies, read on the device only.
-- Omit `accept` on the melody file input: iPad Safari greys out `.mxl`. The file kind comes from its bytes.
+- Engine: copista-2m on onnxruntime-web, WASM only, one thread. WebGPU and threads left out: unproven on iPad Safari, and a static host can't send the COOP/COEP headers threads need.
+- Every staff is read as treble in the tune's key (`setForcedReading` in vendored `write.js`): a fake book prints clef and key on line 1 only, and the model guessed bass clef or percussion for later lines.
+- Models come from Hugging Face `pauldubois98/musicocr-models`, pinned to a commit and checked by SHA-256, cached in the Cache API. Not bundled (16 MB).
+- Small scans are read at 2x (3x was worse); big photos as they are; huge ones scaled to 2400 px wide.
+- Chord symbols are never read: they come from the iReal import. Rests are not stored in the melody, so the bar check can't see a missed note inside a bar that still adds up.
+- `src/omr/engine.ts` was renamed `reader.ts`: `toneIsolation.test.ts` flags any import of a file named `engine.ts`.
 
 ## Gotchas
+- Vendored `src/omr/copisteria/` (about 6,900 lines, Apache-2.0 and MIT, see `src/omr/NOTICE.md`) is ignored by knip and has only `index.d.ts` for types. Don't refactor it.
 - Local `main` can lag `origin/main`; diff against `origin/main` when reviewing a branch.
-- Under the full `npm test` or full e2e run, heavy tests time out (harmonyCatcher.catch at 5 s, explain's 12-key test, a Coach e2e spec at 30 s). Each passes alone; close Ableton/Unity and rerun.
-- A new export that only its own file uses fails CI (knip): drop the `export`, or tag `/** @public */` if it's reached dynamically.
-- The e2e suite runs against `dist-demo`: run `npm run build:demo` before `npx playwright test`.
+- The e2e suite runs against `dist-demo`: run `npm run build:demo` before `npx playwright test`. CI never runs a real read (the model download would make it flaky).
+- Under the full `npm test` or e2e run, heavy tests can time out when RAM is low; each passes alone.
+- A fresh worktree needs `npm ci` before typecheck (pdfjs-dist was missing).
 - Still open with Itai: the Warm club A/B (`exp/warm-band-tone`), the ⚙ counters, PLAN.md vs STATE_OF_THE_UNION as the current-state file.

@@ -108,6 +108,26 @@ test("a PDF opens one page at a time beside the note boxes; a photo does too", a
   await expect(score.getByRole("button", { name: "Next page" })).toBeDisabled();
   // the entry box is open next to it
   await expect(page.getByRole("textbox", { name: "The melody" })).toBeVisible();
+  // the page can be read for notes on the device (the read itself downloads a model: not run in CI)
+  await expect(score.locator("[data-read-notes]")).toBeEnabled();
+  // frame one line: only that part is shown, the frame is remembered for this page, and "Whole page" lets go of it
+  await score.getByRole("button", { name: /Frame a line/ }).click();
+  const overlay = score.locator("[data-crop-overlay]");
+  const r = (await overlay.boundingBox())!;
+  await page.mouse.move(r.x + r.width * 0.1, r.y + r.height * 0.2);
+  await page.mouse.down();
+  await page.mouse.move(r.x + r.width * 0.6, r.y + r.height * 0.5, { steps: 4 });
+  await page.mouse.up();
+  const view = score.locator("[data-crop-view]");
+  await expect(view).toBeVisible();
+  const frame = JSON.parse((await page.evaluate(() => Object.entries(localStorage).find(([k]) => k.startsWith("reharm.pageCrop:"))?.[1])) ?? "null");
+  expect(frame.w).toBeCloseTo(0.5, 1);
+  await score.getByRole("button", { name: "Previous page" }).click(); // another page has its own (no) frame
+  await expect(view).toHaveCount(0);
+  await score.getByRole("button", { name: "Next page" }).click();
+  await expect(view).toBeVisible();
+  await score.getByRole("button", { name: "Whole page" }).click();
+  await expect(view).toHaveCount(0);
   await score.getByRole("button", { name: "Close page" }).click();
   await expect(score).toHaveCount(0);
 

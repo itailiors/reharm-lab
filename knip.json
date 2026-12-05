@@ -10,7 +10,8 @@
       "entry": ["scripts/*.ts"]
     },
     "apps/web": {
-      "entry": ["scripts/*.ts", "src/learn/testStorage.ts"]
+      "entry": ["scripts/*.ts", "src/learn/testStorage.ts"],
+      "ignore": ["src/omr/copisteria/**"]
     },
     "packages/theory-core": {}
   }
