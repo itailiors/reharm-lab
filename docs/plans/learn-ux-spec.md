@@ -286,7 +286,7 @@ Also check that `borrowed`, `appoggiatura`, `tonicize`, `constant structure`, `u
 
 | Screen | Hint |
 |---|---|
-| study | "Each card leads with what you'll hear. Press ▶ Before / After, then open the steps." |
+| study | "Drag the dial while the band plays to hear each move. ▶ Before / After on a card is the quick A/B." (v1-focus item 1, 2026-12-05) |
 | coach | "Pick a concept. New ones start with a short lesson; nothing is saved until Self-check." |
 | path | "Recommended first is advice, not a lock: every concept opens." |
 | voicings | "Start with Shells: the 3rd and 7th that every other shape builds on." |

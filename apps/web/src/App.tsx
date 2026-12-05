@@ -826,7 +826,7 @@ export function App() {
               {level > 0 && (
                 <p className="mt-1 text-sm text-ink-soft">
                   {pathway.length} move{pathway.length === 1 ? "" : "s"} · {densityLabel(level)}
-                  {level < 4 && accepted.length > pathway.length && ` (turn the dial up for more, or swap one in from “Also works here”)`}
+                  {level < 4 && accepted.length > pathway.length && ` (drag the dial up for more, or swap one in from “Also works here”)`}
                 </p>
               )}
             </div>
@@ -836,7 +836,7 @@ export function App() {
             {bareFacts && <div className="hidden md:block">{bareFacts}</div>}
 
             {pathway.length === 0 && (
-              <p className="text-ink-soft">Level 0 shows the tune as written. Turn the dial up to let the engine reharmonize.</p>
+              <p className="text-ink-soft">Level 0 shows the tune as written. Drag the dial up to let the engine reharmonize.</p>
             )}
 
             {pathway.length > 0 && <MovePager moves={byPosition} selectedId={selected?.id} onSelect={setSelectedId} showAll={allMoves} onShowAll={setAllMoves} />}
