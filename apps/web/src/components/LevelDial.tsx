@@ -1,5 +1,5 @@
 import { densityLabel } from "@reharm/theory-core";
-import { useLayoutEffect, useRef } from "react";
+import { type PointerEvent as ReactPointerEvent, useLayoutEffect, useRef } from "react";
 import { useRough } from "../design/rough";
 import { ink, LEVELS, seedOf } from "../design/tokens";
 import { pedal, usePedal } from "../midi/pedal";
@@ -51,9 +51,41 @@ export function LevelDial({
     el.style.transform = `translateX(${b.offsetLeft + frac * b.offsetWidth}px)`;
   }, [live, p.value]);
 
+  // Drag the dial: press on any stop and slide across the others (mouse, pen or finger). Each
+  // stop the pointer crosses sets the level, so you hear L0 → L4 as you sweep. A plain click is
+  // still a click. Window listeners rather than pointer capture, so the buttons keep their clicks.
+  const current = useRef(level);
+  current.current = level;
+  const startDrag = (e: ReactPointerEvent) => {
+    if (e.button !== 0) return;
+    const move = (ev: PointerEvent) => {
+      const el = document.elementFromPoint(ev.clientX, ev.clientY)?.closest<HTMLElement>("[data-dial-level]");
+      const l = el ? Number(el.dataset.dialLevel) : NaN;
+      if (Number.isFinite(l) && l !== current.current) {
+        current.current = l;
+        onChange(l);
+      }
+    };
+    const end = () => {
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", end);
+      window.removeEventListener("pointercancel", end);
+    };
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", end);
+    window.addEventListener("pointercancel", end);
+  };
+
   return (
     <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-      <div role="radiogroup" aria-label="Reharm level" className="relative flex flex-wrap items-center gap-1 pb-1">
+      <div
+        role="radiogroup"
+        aria-label="Reharm level"
+        title="Drag across the dial, or click a level"
+        onPointerDown={startDrag}
+        // horizontal drags belong to the dial; vertical swipes still scroll the page
+        className="relative flex touch-pan-y select-none flex-wrap items-center gap-1 pb-1"
+      >
         {LEVELS.map((l, i) => {
           const on = l.level === level;
           return (
@@ -63,6 +95,7 @@ export function LevelDial({
                 buttons.current[i] = el;
               }}
               type="button"
+              data-dial-level={l.level}
               role="radio"
               aria-checked={on}
               onClick={() => onChange(l.level)}

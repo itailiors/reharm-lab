@@ -7,7 +7,7 @@
 
 ### ▶ [Try it in your browser](https://itailiors.github.io/reharm-lab/)
 
-No install, no account, no MIDI keyboard needed (press **M** to play with your computer keyboard). Press **Play**, then turn the dial from **L0** to **L4** while the band plays.
+No install, no account, no MIDI keyboard needed (press **M** to play with your computer keyboard). Press **Play**, then **drag the dial** from **L0** to **L4** while the band plays. Each move's **▶ Before / After** is the quick A/B.
 
 Or start mid-groove: [*Co-op Blues* in B♭, dial at L4](https://itailiors.github.io/reharm-lab/?tune=coop-blues&key=Bb&level=4&play=1). One tap on ▶ and the band is in.
 
@@ -76,7 +76,7 @@ The goal isn't a chord-substitution generator. It's a practice partner that teac
 - Moves show on the lead sheet as watercolour washes, coloured by category. Click one to open its card; swap in any alternative that fits the same bars.
 - **Playback:** a Tone.js arrangement in the tune's feel (swing, waltz, bossa, ballad) on a sampled grand piano (Salamander), with a synth fallback: voice-led comping with the melody on top, over the backing band below.
 - **Voice-led voicings:** each chord is voiced in the inversion that moves least from the previous one, so you hear the half-step motion the engine describes (Fm9 → B♭7(♭9) → E♭maj7 plays as 60 63 67 68 → 59 62 65 68 → 58 62 65 67).
-- **Ghost A/B:** flip Original/Reharm or turn the dial *while it plays*. The new chords take over on the next beat. Loop just the selected move, change the tempo, and follow the pencil playhead.
+- **Ghost A/B:** flip Original/Reharm or drag the dial *while it plays*. The new chords take over on the next beat. Loop just the selected move, change the tempo, and follow the pencil playhead.
 - **🦶 The dial under your foot:** click **Link to mod wheel / pedal** and an expression pedal (MIDI CC 11) or mod wheel (CC 1) drives the dial while the band plays: heel down is the original changes, toe down is L4. A red ink needle under the dial follows the controller continuously, and the pen circle snaps from stop to stop, so you can see where your foot is and which harmony you're hearing.
   - It's opt-in, so a jittery wheel can't change the harmony on its own. Whichever controller moved last is in charge.
   - The mapping (`pedalToLevel` in `theory-core`) has hysteresis: to leave a level the value has to travel 6 units past the band edge. Property tests guarantee that 0 is always L0 and 127 always L4, that a slow sweep visits every level once in order, and that jitter inside any 12-unit window changes the level at most once.

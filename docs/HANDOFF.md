@@ -1,34 +1,33 @@
-# Handoff (2026-12-05, cleanup plan finished)
+# Handoff (2026-12-05, v1 item 1: "Drag the dial")
 
 ## Goal
-The code-quality cleanup (`docs/reviews/code-quality-2026-12-02.md`) is finished. The next work is the product: melody import on real hardware, then the v1 plan (`docs/plans/v1-focus.md`).
+Work through the v1 plan (`docs/plans/v1-focus.md`) in order: make the reharm dial the hook. Melody import on real hardware is still waiting on Itai.
 
 ## Done
-- This branch (cac04e7 plus the handoff), the last cleanup split, no behaviour change:
-  - `App.tsx` 1033 → 870 lines: `useCoachRouting.ts` (Coach target, the place the player left, passport reviews, the `#coach/<id>` link), `useShareableLink.ts` (opening link, address bar, Share), `components/RejectedMoves.tsx`.
-  - theory-core `motif.ts` split into `motif/extract.ts`, `motif/pitch.ts`, `motif/swing.ts`; `motif.ts` re-exports what it exported before.
-  - api `explain.ts` split into `explain/client.ts` (the model call) and `explain/cache.ts` (file cache, `keyOf`); `explain.ts` re-exports `MODEL`, `keyOf` and the types.
-  - The Hidden Line's marked lines are now 2 in App and 2 in `useShareableLink.ts`; DESIGN.md §1 and `lineFlag.test.ts` say so.
-- Earlier cleanup: steps 1 to 3 (#38, #39, archive), step 4 (#41), step 5 (#42), step 6 (#43–#47), step 7 knip blocking (#57).
-- Melody import and the one-move-at-a-time panel (#53, #56).
+- This branch (see git log): v1 item 1, one call to action.
+  - `LevelDial.tsx`: the dial is draggable. Pointer down on any stop, slide across the others; each stop crossed sets the level. Window listeners (no pointer capture), so a plain click still works; `touch-pan-y` keeps vertical page scroll on phones.
+  - Copy says "drag the dial" everywhere: Study and demo first-run hints (`learn/hints.ts`), README, meta/OG/Twitter descriptions in `apps/web/index.html` (OG now leads with what you hear), the two dial lines in App's Study panel. Before / After is named as the second control.
+  - `learn-ux-spec.md` hint table and `v1-focus.md` item 1 updated.
+- Earlier: code-quality cleanup steps 1 to 7 (#38–#47, #57, #58); melody import and the one-move-at-a-time panel (#53, #56).
 
 ## In progress
-- Nothing. Start the next task from a fresh branch off `main`.
+- Nothing. The queue's earlier attempt (`_queue-worktrees/TheWoodshed-8e4d09366a28`) is superseded; discard it.
 
 ## Next 3 steps
-1. Try melody import on a real iPad: a Real Book PDF (100 MB or more) and a phone photo; check memory, full-page render and rotation (Itai).
-2. The v1 plan (`docs/plans/v1-focus.md`): pick its first item.
-3. Melody extras: PDF crop, then in-browser OMR as a pre-fill behind a bar-by-bar check.
+1. v1 item 2, progressive disclosure: first run shows Study and Coach only; the rest under "More tools" after the first completed reharm (decide the returning-user affordance with Itai).
+2. v1 item 3, hero demo: tritone-sub ii-V-I with its chromatic bass, auto A/B (tune and key still to choose).
+3. Try melody import on a real iPad: a Real Book PDF (100 MB or more) and a phone photo (Itai).
 
 ## Decisions and why
-- `useCoachRouting` clears a move-pinned Coach target in its own `[baseTune]` effect (it used to live in App's new-tune reset): same timing, fewer things App has to know.
-- Knip default mode, not `--production`: production mode flags test seams that are legitimate exports.
+- Made the dial draggable rather than writing "Turn the dial": the plan's copy must be true, and dragging is what the research's first-15-seconds flow asks for.
+- The Study first-run hint is the "coach mark" of item 1; no separate coach-mark component exists. The OG image is unchanged.
 - No melodies for copyrighted tunes are hosted or bundled; they come from files the user supplies, read on the device only.
-- Omit `accept` on the melody file input: iPad Safari greys out `.mxl`. The file kind comes from its bytes.
+- Omit `accept` on the melody file input: iPad Safari greys out `.mxl`.
 
 ## Gotchas
+- First-run hints are capped at 22 words (`chipText.test.ts`); that is what failed the queue run.
 - Local `main` can lag `origin/main`; diff against `origin/main` when reviewing a branch.
-- Under the full `npm test` or full e2e run, heavy tests time out (harmonyCatcher.catch at 5 s, explain's 12-key test, a Coach e2e spec at 30 s). Each passes alone; close Ableton/Unity and rerun.
-- A new export that only its own file uses fails CI (knip): drop the `export`, or tag `/** @public */` if it's reached dynamically.
-- The e2e suite runs against `dist-demo`: run `npm run build:demo` before `npx playwright test`.
-- Still open with Itai: the Warm club A/B (`exp/warm-band-tone`), the ⚙ counters, PLAN.md vs STATE_OF_THE_UNION as the current-state file.
+- Under the full `npm test` or e2e run, heavy tests can time out; each passes alone. Close Ableton/Unity and rerun.
+- A new export only its own file uses fails CI (knip).
+- The e2e suite runs against `dist-demo`: `npm run build:demo` first.
+- Still open with Itai: the Warm club A/B (`exp/warm-band-tone`), the ⚙ counters, PLAN.md vs STATE_OF_THE_UNION.

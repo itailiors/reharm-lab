@@ -17,4 +17,5 @@ next_optimize: ""
 links:
   - https://itailiors.github.io/reharm-lab/
 ---
-Code-quality cleanup steps 1 to 7 are done (the last split: App.tsx, motif.ts, explain.ts). Melody import shipped in #53 and #56.
+v1 plan item 1 done: the dial is draggable and all copy says "drag the dial". Next: item 2, progressive disclosure.
+Code-quality cleanup steps 1 to 7 are done. Melody import shipped in #53 and #56.

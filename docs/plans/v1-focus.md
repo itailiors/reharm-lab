@@ -12,7 +12,7 @@ Decided 2026-12-04 (Itai, in a grilling session on `docs/research/core-feature-f
 
 ## In scope for v1 (in this order)
 
-1. **One call to action.** Unify the in-app hint, README, OG card and coach mark on "Drag the dial"; Before/After is the secondary control.
+1. **One call to action.** Unify the in-app hint, README, OG card and coach mark on "Drag the dial"; Before/After is the secondary control. *Done 2026-12-05: the dial is now draggable (pointer sweep across the stops), and the Study and demo hints, README, meta/OG/Twitter descriptions and dial copy say "drag the dial". The Study first-run hint is the coach mark; the OG image itself is unchanged.*
 2. **Progressive disclosure.** First run shows Study and Coach only. Practice, Voicings, Changes, X-ray/Proof and Heatmap sit under "More tools" and appear after the first completed reharm. Nothing deleted, nothing locked.
 3. **Hero demo.** Build the first-run ii-V-I around the existing tritone sub, with its audible chromatic bass line. Original, then reharm, auto A/B. Existing rules only.
 4. **iReal import in the first 60 seconds** ("Try it on a tune you know"), chords only, kept in the browser. Settles `mvp-release.md` item 11b: the demo import stays. Say plainly that melody checking applies where a melody exists.
