@@ -1,5 +1,7 @@
 # PLAN: Reharm Lab learning UX, from gap-close to persona review
 
+> **Reference and history.** The current state is [`docs/HANDOFF.md`](docs/HANDOFF.md). The current plans are [`docs/plans/mvp-release.md`](docs/plans/mvp-release.md) and [`docs/plans/v1-focus.md`](docs/plans/v1-focus.md).
+
 **Goal.** Finish the learning-UX plan in `docs/archive/reports/Reharm Lab learning UX plan.md`. Every move is taught as 3–5 atomic steps in the order hear, see on the keys, name, then the rule. Those steps come from one deterministic lesson layer in theory-core, which feeds the move card, the Coach, the Deep Dive prompt and the demo. A prerequisite graph recommends an order but never locks anything. Every screen shows one headline, and everything else is one click away.
 
 **Current track (2026-11-25): the MVP release.** Its checklist, decisions and order are in [`docs/plans/mvp-release.md`](docs/plans/mvp-release.md).

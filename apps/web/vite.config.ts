@@ -5,6 +5,9 @@ import { defineConfig } from "vite";
 // GoatCounter (demo build only) is loaded from src/visitCounter.ts once the page has settled.
 export default defineConfig({
   plugins: [react(), tailwindcss()],
+  // the music-reading worker (src/omr) loads its runtime with a dynamic import, so it must be an ES module worker
+  worker: { format: "es" },
+  optimizeDeps: { exclude: ["onnxruntime-web"] },
   build: {
     rollupOptions: {
       output: {

@@ -1,10 +1,12 @@
 # Reharm Lab: State of the Union
 
+> **Reference and history.** The current state is [`docs/HANDOFF.md`](HANDOFF.md). The current plans are [`docs/plans/mvp-release.md`](plans/mvp-release.md) and [`docs/plans/v1-focus.md`](plans/v1-focus.md).
+
 > Reference doc: file tree, design system, what works, commands. No need to paste it anymore: the working rules (§0) and architectural rules (§2) now live in the root `CLAUDE.md`, and the latest session handoff is `docs/HANDOFF.md`, loaded automatically at session start.
 > Updated 2026-11-11, end of the "Co-op Blues + Expression Pedal" session.
 > **Learning-UX update, 2026-11-20** (phases 2–5 of `PLAN.md`, merged to `main` as PR #1; per-commit log in `docs/archive/PROGRESS.md`): §1 lists the lesson layer and its UI, §4 opens with "The learning system", §5 opens with what's left of that plan. Older sections below are kept as they were.
 >
-> **Housekeeping, 2026-11-23:** `PLAN.md` is complete through Phase 6 (PRs #10, #13). Everything on `main` is committed; the only other branch is `exp/warm-band-tone` (see §5). For the latest state read `docs/HANDOFF.md` and `git log --oneline -5`.
+> **Housekeeping, 2026-11-23:** `PLAN.md` is complete through Phase 6 (PRs #10, #13). Everything on `main` is committed; the only other branch was `exp/warm-band-tone` (the Warm club, merged as an opt-in; see §5). For the latest state read `docs/HANDOFF.md` and `git log --oneline -5`.
 >
 > **Reharm Lab** is a jazz-piano reharmonization and practice app. It is the flagship portfolio piece of **ITAI LIOR // SOFTWARE & JAZZ CO-OP**: a genuine practice tool for advanced players, and a showcase of full-stack engineering. The goal of the current phase is a **public portfolio launch** aimed at **hiring managers at top-tier tech and music-tech companies**. The message is *"a product-minded full-stack builder who writes rigorous, edge-case-proof code."* It stands alone as its own link, inside the Software & Jazz Co-op brand. Only the **static, read-only demo** ships publicly, so there are no API costs.
 >
@@ -269,7 +271,7 @@ Moved to the root `CLAUDE.md` (loaded automatically in every session): the archi
 
 1. ~~**Phase 6:** the five-persona review~~ **Done:** `0012323` (#10, engineer items), `ff9e242` (deferred calls), `0a402df` (#13, beginner wording).
 2. **Read the ⚙ counters** after a week of real use, from about 2026-11-27 (`learn.finish`, `prereq.continueAnyway / prereq.view`, `why.open`). If Continue anyway is ≥ 50%, build 3f ("I know this" test-out, parked).
-3. **Waiting on Itai:** A/B the experimental "Warm club" band sound on `exp/warm-band-tone` (no PR yet); ~~Claude-written demo Deep Dives~~ (done 2026-11-23); ~~the og-card re-render~~ (done 2026-11-25: it now says 17 rules / 9 claims).
+3. ~~**Waiting on Itai:** A/B the experimental "Warm club" band sound on `exp/warm-band-tone` (no PR yet)~~ **Done (2026-12-05):** merged as an opt-in "Band sound" option; Clean is the default. ~~Claude-written demo Deep Dives~~ (done 2026-11-23); ~~the og-card re-render~~ (done 2026-11-25: it now says 17 rules / 9 claims).
 
 **The launch track now lives in `docs/plans/mvp-release.md` (the MVP checklist). Follow that; the section "Next: the launch track" below is background.**
 4. **Decided (Itai, 2026-11-23): readable spellings stay.** Some rule chords in flat keys are spelled enharmonically, e.g. ♭VI–♭VII in G♭ reads Dmaj7 → E6/9, not E𝄫maj7 → F♭6/9. Not a gap; don't "fix" it to strict letter spelling.
