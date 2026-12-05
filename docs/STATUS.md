@@ -3,8 +3,8 @@ updated: 2026-12-05
 project: TheWoodshed
 waiting_on_me:
   - Try melody import and "Read the notes" with a Real Book PDF and a photo on an iPad
-  - Decide the Warm club A/B (exp/warm-band-tone) and check the ⚙ counters
-  - Pick the current-state file (PLAN.md or STATE_OF_THE_UNION.md); decide the Hidden Line's future
+  - Check the ⚙ counters
+  - Decide the Hidden Line's future
 urgent: []
 autonomous:
   - Scheduled task reharm-public-domain-new-year runs on 2027-01-01 (lists newly public-domain tunes)

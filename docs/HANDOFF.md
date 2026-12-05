@@ -8,6 +8,7 @@ Melody import from a PDF or photo: frame one line, read the notes on the device,
   - Crop: "▭ Frame a line" on `ScorePage.tsx` shows only the framed line; frame saved per file, page and turn in `reharm.pageCrop:` (pinned in `storageKeys.test.ts`).
   - OMR: "🎼 Read the notes" captures the frame (or page), sends it to a Web Worker (`src/omr/`), gets MusicXML back, and feeds the existing MusicXML path into the melody boxes.
   - Bar check in `MelodyPanel.tsx`: bars that don't hold the bar length are listed, and Save stays off until each is fixed or confirmed. `src/omr/tidyScan.ts` (with tests) drops empty measures and finds the pickup.
+- Docs: this file is now the current-state file; `PLAN.md` and `docs/STATE_OF_THE_UNION.md` carry a reference header; the Warm club A/B is closed (opt-in "Band sound", Clean default).
 - Spike result: clean engraving 29/29 notes; the Real Book page about 29 of 32 bars right once clef and key were forced.
 
 ## In progress
@@ -32,4 +33,5 @@ Melody import from a PDF or photo: frame one line, read the notes on the device,
 - The e2e suite runs against `dist-demo`: run `npm run build:demo` before `npx playwright test`. CI never runs a real read (the model download would make it flaky).
 - Under the full `npm test` or e2e run, heavy tests can time out when RAM is low; each passes alone.
 - A fresh worktree needs `npm ci` before typecheck (pdfjs-dist was missing).
-- Still open with Itai: the Warm club A/B (`exp/warm-band-tone`), the ⚙ counters, PLAN.md vs STATE_OF_THE_UNION as the current-state file.
+- Still open with Itai: the ⚙ counters.
+- This file is the current-state file. `PLAN.md` and `docs/STATE_OF_THE_UNION.md` are reference and history; the plans are `docs/plans/mvp-release.md` and `docs/plans/v1-focus.md`.
