@@ -19,7 +19,7 @@ import {
   type ReharmMove,
 } from "@reharm/theory-core";
 import { Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { prefetchAudio } from "./audio/player";
+import { player, prefetchAudio } from "./audio/player";
 import { OfflineBanner } from "./components/OfflineBanner";
 import { Toaster } from "./components/Toaster";
 import { DEMO } from "./demo";
@@ -37,6 +37,8 @@ import { HiddenLineSlot } from "./components/line/HiddenLineSlot"; // [hidden-li
 import { LevelDial, PedalLink } from "./components/LevelDial";
 import { MoreItem } from "./components/MoreMenu";
 import { markReharmHeard, useMoreToolsStage } from "./learn/moreTools";
+import { findHeroMove, heroDone, heroStep, linkSkipsHero, markHeroDone, type HeroRun } from "./learn/heroDemo";
+import { HeroDemoCard } from "./components/learn/HeroDemoCard";
 import { FirstRunHint } from "./components/learn/FirstRunHint";
 import { DEMO_STUDY_HINT } from "./components/learn/hints";
 import { OriginalStamp } from "./components/OriginalStamp";
@@ -230,10 +232,129 @@ export function App() {
     } else if (playheadBar === loop.endBar) markReharmHeard();
   }, [toolsStage, hearing, view, playheadBar, loop]);
   const shownView = useRef(view);
+  /** The hero demo flips the view itself; those flips aren't yours (it marks "heard" when it finishes). */
+  const heroActive = useRef(false);
   useEffect(() => {
-    if (shownView.current !== view && hearing) markReharmHeard();
+    if (shownView.current !== view && hearing && !heroActive.current) markReharmHeard();
     shownView.current = view;
   }, [view, hearing]);
+
+  // ── the hero demo (v1-focus item 3): a first visit hears the reference tune's last ii–V–I as
+  // written, then with the tritone sub, twice, before touching anything (learn/heroDemo.ts).
+  const hero = useMemo(() => (baseTune.id === referenceTune.id ? findHeroMove(tune, accepted) : null), [baseTune.id, tune, accepted]);
+  const [heroOffer, setHeroOffer] = useState(() => toolsStage === "new" && !heroDone() && !linkSkipsHero(initialLink, referenceTune.id));
+  const [heroRun, setHeroRun] = useState<HeroRun | null>(null);
+  const [heroFinished, setHeroFinished] = useState(false);
+  /** The dial level the run started on, and whether the band has started for it (count-in done). */
+  const heroStart = useRef<{ level: number; started: boolean } | null>(null);
+  heroActive.current = heroRun !== null;
+  /** Stop asked for while the samples were still loading: the band is stopped the moment it starts. */
+  const stopWhenPlaying = useRef(false);
+  const haltBand = () => {
+    if (playback.status === "playing") player.stop();
+    else if (playback.status === "loading") stopWhenPlaying.current = true;
+  };
+  useEffect(() => {
+    if (!stopWhenPlaying.current) return;
+    // player.stop(), not toggle(): just after a start the transport can still read "stopped" (its
+    // start is scheduled a hair ahead), and toggle would take that as "not playing" and start again.
+    // The stop reports a null position, which sets the status back to idle.
+    if (playback.status === "playing") player.stop();
+    if (playback.status !== "loading") stopWhenPlaying.current = false;
+  }, [playback.status]);
+  const startHero = async () => {
+    if (!hero) return;
+    stopWhenPlaying.current = false;
+    if (!pathway.some((m) => m.id === hero.move.id)) edit({ type: "pick", id: hero.move.id });
+    setSelectedId(hero.move.id);
+    setLoopSelection(true); // one bar of run-up (the ii) through the bar it resolves into (the I)
+    setView("original");
+    setHeroFinished(false);
+    setHeroRun({ pass: 0 });
+    heroStart.current = { level, started: false };
+    // a band already playing would jump in mid-loop: restart it so pass 1 is whole, after the count-in
+    if (playback.status === "playing") await playback.toggle();
+    void playback.play(); // the tap is the user gesture that lets the audio start
+  };
+  const endHero = (finished: boolean) => {
+    setHeroRun(null);
+    heroStart.current = null;
+    setLoopSelection(false);
+    setView("reharm");
+    if (finished) {
+      setHeroFinished(true);
+      markHeroDone();
+      markReharmHeard();
+    }
+  };
+  const stopHero = () => {
+    haltBand();
+    endHero(false);
+  };
+  // Each beat the band reports (through Tone.Draw, on the audio clock): on the loop's last beat the
+  // next pass's chords go in, landing on the next downbeat. After the last pass the band stops on
+  // that downbeat, so the I chord rings out its bar. It listens to the player itself, not to
+  // `playback.position`: when frames drop, React renders only the last of several beats, and the
+  // loop's last beat must never be skipped.
+  const heroLive = useRef({ run: heroRun, loop, bpb: tune.meter[0], end: endHero });
+  heroLive.current = { run: heroRun, loop, bpb: tune.meter[0], end: endHero };
+  const heroRunning = heroRun !== null;
+  useEffect(() => {
+    if (!heroRunning) return;
+    let stopAtTop = false;
+    const off = player.onPosition((pos) => {
+      const live = heroLive.current;
+      if (!pos || !live.run) return;
+      if (stopAtTop) {
+        if (pos.bar === live.loop.startBar && pos.beat === 1) {
+          stopAtTop = false;
+          player.stop();
+          live.end(true);
+        }
+        return;
+      }
+      const step = heroStep(live.run, pos, live.loop, live.bpb);
+      if (!step.next) return;
+      if (step.next === "done") stopAtTop = true;
+      else {
+        live.run = step.run; // a second beat in the same frame sees the new pass
+        setHeroRun(step.run);
+        setView(step.next);
+      }
+    });
+    return () => {
+      off();
+    };
+  }, [heroRunning]);
+  // Anything else the player does ends the demo cleanly: Stop, the dial, another move, the loop off.
+  useEffect(() => {
+    const s = heroStart.current;
+    if (!heroRun || !s) return;
+    if (playback.status === "playing") s.started = true;
+    const stopped = s.started && playback.status !== "playing";
+    // `!hero`: another tune went on the stand
+    if (!hero || stopped || playback.status === "error" || level !== s.level || selectedId !== hero.move.id || !loopSelection) {
+      haltBand();
+      endHero(false);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- endHero only sets state
+  }, [heroRun, hero, playback.status, level, selectedId, loopSelection]);
+  const heroCard = heroOffer && hero && (
+    <HeroDemoCard
+      hero={hero}
+      pass={heroRun ? heroRun.pass : null}
+      sounding={view}
+      finished={heroFinished}
+      starting={!!heroRun && playback.status === "loading"}
+      onPlay={() => void startHero()}
+      onStop={stopHero}
+      onDismiss={() => {
+        if (heroRun) stopHero();
+        markHeroDone();
+        setHeroOffer(false);
+      }}
+    />
+  );
   const narrow = useNarrow();
   // two bars a line on a phone, and on a tablet in portrait where the moves take the right-hand third
   const squeezed = useSqueezed();
@@ -560,7 +681,8 @@ export function App() {
         </SketchBox>
 
         {/* the demo is a portfolio link: one line says what this is, before any control (one hint per view) */}
-        {DEMO && <FirstRunHint screen="study" text={DEMO_STUDY_HINT} className="-mt-3 mb-3 text-base" />}
+        {/* a first visit opens on one move heard A/B; the demo's one-line hint waits until it's closed */}
+        {heroCard || (DEMO && <FirstRunHint screen="study" text={DEMO_STUDY_HINT} className="-mt-3 mb-3 text-base" />)}
 
         {/* ── toolbar ── */}
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">

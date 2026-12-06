@@ -35,6 +35,41 @@ test("Study shows one move at a time; ‹ › and the arrow keys step, and Show 
   await expect(cards).toHaveCount(1);
 });
 
+test("a first visit opens on the hero ii–V–I: as written, then the tritone sub, twice, then the dial", async ({ page }) => {
+  test.setTimeout(90_000);
+  await page.goto("/");
+  const card = page.locator("[data-hero-demo]");
+  await expect(card).toContainText("Hear one move first");
+  // the demo's one-line hint waits while the card is up
+  await expect(page.locator('[data-first-run-hint="study"]')).toHaveCount(0);
+  await card.getByRole("button", { name: /Hear the tritone sub/ }).click();
+  const sounding = card.locator("[data-hero-sounding]");
+  await expect(sounding).toHaveAttribute("data-hero-sounding", "original", { timeout: 15_000 });
+  await expect(sounding).toHaveAttribute("data-hero-sounding", "reharm", { timeout: 15_000 });
+  await expect(card).toContainText("G♭");
+  // the demo's own flips don't count as yours: the extra tools wait until it finishes
+  expect(await page.evaluate(() => localStorage.getItem("reharm.moreTools"))).toBeNull();
+  await expect(card.getByRole("heading")).toHaveText(/half-step in the bass is the tritone sub/, { timeout: 45_000 });
+  expect(await page.evaluate(() => [localStorage.getItem("reharm.hero"), localStorage.getItem("reharm.moreTools")])).toEqual(["done", "heard"]);
+  // the band stopped and the sheet is back to the whole tune, reharmonized
+  await expect(page.getByRole("button", { name: "Reharm", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await card.getByRole("button", { name: /Close/ }).click();
+  await expect(card).toHaveCount(0);
+  await page.reload();
+  await expect(page.locator("[data-hero-demo]")).toHaveCount(0);
+});
+
+test("the hero demo ends cleanly when the dial moves", async ({ page }) => {
+  await page.goto("/");
+  const card = page.locator("[data-hero-demo]");
+  await card.getByRole("button", { name: /Hear the tritone sub/ }).click();
+  await expect(card.locator("[data-hero-sounding]")).toHaveAttribute("data-hero-sounding", "original", { timeout: 15_000 });
+  await page.getByRole("radiogroup", { name: "Reharm level" }).getByRole("radio", { name: /L3/ }).click();
+  await expect(card.getByRole("button", { name: /Hear the tritone sub/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Reharm", exact: true })).toHaveAttribute("aria-pressed", "true");
+  expect(await page.evaluate(() => localStorage.getItem("reharm.hero"))).toBeNull();
+});
+
 test("a first visit has two tabs, Study and Coach; the other tools wait under More tools, none locked", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByRole("heading", { level: 1, name: referenceTune.title })).toBeVisible();
