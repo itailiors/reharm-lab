@@ -18,7 +18,7 @@ import {
   sortedHarmony,
   type ReharmMove,
 } from "@reharm/theory-core";
-import { Suspense, useEffect, useMemo, useState, type ReactNode } from "react";
+import { Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { prefetchAudio } from "./audio/player";
 import { OfflineBanner } from "./components/OfflineBanner";
 import { Toaster } from "./components/Toaster";
@@ -35,7 +35,8 @@ import { KeyPicker } from "./components/KeyPicker";
 import { LeadSheet } from "./components/LeadSheet";
 import { HiddenLineSlot } from "./components/line/HiddenLineSlot"; // [hidden-line]
 import { LevelDial, PedalLink } from "./components/LevelDial";
-import { MoreMenu } from "./components/MoreMenu";
+import { MoreItem } from "./components/MoreMenu";
+import { markReharmHeard, useMoreToolsStage } from "./learn/moreTools";
 import { FirstRunHint } from "./components/learn/FirstRunHint";
 import { DEMO_STUDY_HINT } from "./components/learn/hints";
 import { OriginalStamp } from "./components/OriginalStamp";
@@ -159,6 +160,8 @@ export function App() {
   // Study's secondary panels fold away (one click each); see Reveal for why folded means unmounted
   const [chordsOpen, setChordsOpen] = useRevealState("study.chordByChord");
   const [soloOpen, setSoloOpen] = useRevealState("study.solo");
+  // once the heatmap panel is on the page (opened from More tools), it stays there, folded or not
+  const [soloShown, setSoloShown] = useState(soloOpen);
   const [rejectedOpen, setRejectedOpen] = useRevealState("study.rejected");
   // the right panel shows one move at a time (the selected one); "Show all" lists them like before
   const [allMoves, setAllMoves] = useRevealState("study.allMoves");
@@ -210,6 +213,27 @@ export function App() {
   const playback = usePlayback(arrangement, tempo);
   // the phone on the music stand mustn't sleep mid-chorus (any mode: Study, Practice, Coach)
   useWakeLock(playback.status === "playing");
+
+  // ── the first reharm you hear (v1-focus item 2): one full pass of the loop with moves on it,
+  // or Before / After flipped while it plays. That brings the extra tools forward (learn/moreTools.ts).
+  const toolsStage = useMoreToolsStage();
+  const hearing = playback.status === "playing" && pathway.length > 0;
+  const playheadBar = playback.position?.bar ?? null;
+  const passFrom = useRef<number | null>(null);
+  useEffect(() => {
+    if (toolsStage !== "new" || !hearing || view !== "reharm" || playheadBar === null) {
+      passFrom.current = null;
+      return;
+    }
+    if (passFrom.current === null) {
+      if (playheadBar === loop.startBar) passFrom.current = playheadBar;
+    } else if (playheadBar === loop.endBar) markReharmHeard();
+  }, [toolsStage, hearing, view, playheadBar, loop]);
+  const shownView = useRef(view);
+  useEffect(() => {
+    if (shownView.current !== view && hearing) markReharmHeard();
+    shownView.current = view;
+  }, [view, hearing]);
   const narrow = useNarrow();
   // two bars a line on a phone, and on a tablet in portrait where the moves take the right-hand third
   const squeezed = useSqueezed();
@@ -567,34 +591,42 @@ export function App() {
               📒 Progress
             </button>
             <DailyPill status={daily} />
-            <ModeSwitch mode="study" onMode={setMode} />
-            {/* the occasional tools wait behind one pill, so the first view leads with the dial and the moves */}
-            <MoreMenu>
-              {(close) => (
+            {/* Study and Coach as tabs; the rest, and the occasional tools, wait behind "More tools" (v1-focus item 2) */}
+            <ModeSwitch
+              mode="study"
+              onMode={setMode}
+              more={(close) => (
                 <>
-                  <button
-                    type="button"
+                  <MoreItem
+                    icon="🔬"
+                    label="Engine X-ray & Proof"
+                    hint="How the engine decided, bar by bar, and its proofs run live"
                     onClick={() => {
                       close();
                       openDrawer("xray");
                     }}
                     onPointerEnter={() => void EngineXRay.preload().catch(() => {})}
-                    className="cursor-pointer rounded-full border-2 border-dashed border-ink px-3 py-0.5 font-marker hover:-rotate-1 hover:bg-paper-shade pointer-coarse:min-h-11"
-                    title="See how the engine decided, bar by bar, and run its proofs live"
-                  >
-                    🔬 Engine X-ray
-                  </button>
-                  <button
-                    type="button"
+                  />
+                  <MoreItem
+                    icon="🌡"
+                    label="Solo heatmap"
+                    hint="Which notes work over each chord, and what you played"
+                    onClick={() => {
+                      close();
+                      setSoloShown(true);
+                      setSoloOpen(true);
+                      requestAnimationFrame(() => document.getElementById("solo-panel")?.scrollIntoView({ block: "nearest", behavior: prefersReducedMotion() ? "auto" : "smooth" }));
+                    }}
+                  />
+                  <MoreItem
+                    icon="🔗"
+                    label="Share"
+                    hint="Copy a link to this reharm (tune, key, dial and your picks). It opens ready to play."
                     onClick={() => {
                       close();
                       void shareLink();
                     }}
-                    className="cursor-pointer rounded-full border-2 border-ink px-3 py-0.5 font-marker hover:-rotate-1 hover:bg-paper-shade pointer-coarse:min-h-11"
-                    title="Copy a link to this reharm: the tune, key, dial level and your picks. It opens ready to play."
-                  >
-                    🔗 Share
-                  </button>
+                  />
                   {!touchFirst && (
                     <button
                       type="button"
@@ -613,7 +645,7 @@ export function App() {
                   {!touchFirst && <PedalLink />}
                 </>
               )}
-            </MoreMenu>
+            />
             <KeyPicker {...keyControl} />
             <LevelDial level={level} onChange={changeLevel} pedalLink={false} />
           </div>
@@ -785,6 +817,9 @@ export function App() {
               </Reveal>
             )}
 
+            {/* a first visit meets the heatmap through More tools; it joins the page once a reharm has been heard */}
+            {(toolsStage !== "new" || soloShown) && (
+            <div id="solo-panel">
             <Reveal label="🎹 Solo over it" open={soloOpen} onToggle={setSoloOpen} className="mt-4">
               {/* the scale card is for soloing, so it waits in here with the heatmap rather than crowding first load */}
               {!bareFacts && selected && improvForSelected.length > 0 && (
@@ -811,6 +846,8 @@ export function App() {
                 </PanelBoundary>
               </div>
             </Reveal>
+            </div>
+            )}
 
             {bareFacts && <div className="mt-6 md:hidden">{bareFacts}</div>}
           </section>

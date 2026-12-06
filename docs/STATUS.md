@@ -1,5 +1,5 @@
 ---
-updated: 2026-12-05
+updated: 2026-12-06
 project: TheWoodshed
 waiting_on_me:
   - Try melody import and "Read the notes" with a Real Book PDF and a photo on an iPad
@@ -18,5 +18,5 @@ next_optimize: ""
 links:
   - https://itailiors.github.io/reharm-lab/
 ---
-v1 plan item 1 done: the dial is draggable and all copy says "drag the dial". Next: item 2, progressive disclosure.
+v1 plan items 1-2 done: draggable dial; first run shows Study | Coach with the rest under "⋯ More tools". Next: item 3, the hero demo (Co-op Blues bars 9-11 in F, tritone sub).
 PDF/photo crop and in-browser OMR (copista-2m) shipped in #60; status-app task a71a8d917700 stays open until the iPad test. See docs/HANDOFF.md.

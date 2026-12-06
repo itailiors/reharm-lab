@@ -35,6 +35,29 @@ test("Study shows one move at a time; ‹ › and the arrow keys step, and Show 
   await expect(cards).toHaveCount(1);
 });
 
+test("a first visit has two tabs, Study and Coach; the other tools wait under More tools, none locked", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByRole("heading", { level: 1, name: referenceTune.title })).toBeVisible();
+  const tabs = page.getByRole("tablist", { name: "Mode" }).getByRole("tab");
+  await expect(tabs).toHaveText(["Study", "Coach"]);
+  // the heatmap panel joins Study after the first reharm you hear; until then it's a More tools item
+  await expect(page.getByRole("button", { name: /Solo over it/ })).toHaveCount(0);
+  await page.getByRole("button", { name: /More tools/ }).click();
+  const menu = page.getByRole("group", { name: "More tools" });
+  for (const tool of [/^Practice/, /^Voicings/, /^Changes/, /^Engine X-ray/, /^Solo heatmap/]) await expect(menu.getByRole("button", { name: tool })).toBeVisible();
+  await menu.getByRole("button", { name: /^Solo heatmap/ }).click();
+  const solo = page.getByRole("button", { name: /Solo over it/ });
+  await expect(solo).toHaveAttribute("aria-expanded", "true");
+  // once it's on the page, folding it keeps it there
+  await solo.click();
+  await expect(solo).toHaveAttribute("aria-expanded", "false");
+  // a page from More tools shows as a third tab while you're on it
+  await page.getByRole("button", { name: /More tools/ }).click();
+  await menu.getByRole("button", { name: /^Changes/ }).click();
+  await expect(tabs).toHaveText(["Study", "Coach", "Changes"]);
+  await expect(page.getByRole("tab", { name: "Changes" })).toHaveAttribute("aria-selected", "true");
+});
+
 test("a tune with no melody: the lead sheet offers to add one, and a saved melody stays in the browser (no API)", async ({ page }) => {
   await page.goto("/?tune=i-got-rhythm&level=2");
   await expect(page.getByRole("heading", { level: 1, name: "I Got Rhythm" })).toBeVisible();
