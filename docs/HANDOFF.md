@@ -1,35 +1,35 @@
-# Handoff (2026-12-06, v1 item 2: progressive disclosure)
+# Handoff (2026-12-07, v1 item 3: hero demo)
 
 ## Goal
 Work through the v1 plan (`docs/plans/v1-focus.md`) in order: make the reharm dial the hook. Melody import on real hardware is still waiting on Itai.
 
 ## Done
-- This branch (see git log): v1 item 2, progressive disclosure.
-  - `ModeSwitch.tsx`: the tabs are Study | Coach, plus the page you're on if it came from More tools. "⋯ More tools" (`MoreMenu.tsx`, `MoreItem`) is on every page and absorbed the old "⋯ More": Practice, Voicings, Changes, then Study's X-ray & Proof, Solo heatmap, Share, shortcuts, pedal link.
-  - `learn/moreTools.ts`: stage new → heard → seen in `reharm.moreTools`. App marks "heard" after one full pass of the band's loop with moves on the sheet, or a Before/After flip while playing. Heard brings Study's folded "Solo over it" back and puts a one-time dot on More tools. Browsers with any earlier `reharm.` key start at "seen".
-  - The popover slides left to stay on screen on a phone and closes on a width change.
-  - e2e: `openTool(page, name)` in `e2e/fixtures.ts` replaces tab clicks for Practice/Voicings/Changes; new first-visit test in `moves.spec.ts`.
-  - The decisions (hero tune, affordance, trigger) are written into `v1-focus.md` "Open items".
-- v1 item 1, "Drag the dial" (#59); PDF crop and in-browser OMR (#60); research notes (#61); docs reshuffle (#62).
+- This branch (see git log): v1 item 3, the hero demo.
+  - `learn/heroDemo.ts`: `findHeroMove` derives the hero from the engine's accepted moves (first tritone sub whose V follows its ii and resolves to the tonic: Co-op Blues `dominant.tritoneSub@10.1`, bars 9–11); `heroStep` sequences the A/B (as written, reharm, twice); `linkSkipsHero`; `reharm.hero` = "done".
+  - `components/learn/HeroDemoCard.tsx`: "Hear one move first" card above the toolbar in Study (it replaces the demo's one-line hint while shown). Live pill, the three bars with the V bar washed when reharmed, and the bass line.
+  - `App.tsx`: start picks/selects the move, loops it, view "original", plays (restarting a band already playing). Swaps on the loop's last beat via `player.onPosition` (every Tone.Draw beat; React state would drop batched beats). After the last pass it stops on the next downbeat, marks heard (item 2) and done. Stop, Skip, the dial, another move or tune ends it; a stop during sample loading is honoured once the band starts.
+  - e2e: two hero tests in `moves.spec.ts` (full A/B; the dial cancels it).
+- v1 item 2, More tools (#64); item 1, "Drag the dial" (#59); PDF crop and OMR (#60); research notes (#61).
 
 ## In progress
-- Nothing on this branch. The queue's earlier attempt (`_queue-worktrees/TheWoodshed-8e4d09366a28`) is superseded; discard it. Status-app task a71a8d917700 stays open until the iPad test.
+- Nothing. Status-app task a71a8d917700 stays open until the iPad test.
 
 ## Next 3 steps
-1. v1 item 3, hero demo: first run plays Co-op Blues bars 9–11 in F, Gm7 | C7 | F6 then Gm7 | G♭7 | F6 (move `dominant.tritoneSub@10.1`, already in the L2 pathway), auto A/B. Existing rules only. Its finished A/B should count as "heard" for item 2.
-2. v1 item 4, iReal import in the first 60 seconds (chords only, in the browser).
+1. v1 item 4: iReal import in the first 60 seconds ("Try it on a tune you know"), chords only, kept in the browser; say plainly that melody checking applies where a melody exists.
+2. v1 item 5: "Today's reharm" pill (date-seeded move, deep link into Study with Play ready; reuse `localPuzzleNumber` and the epoch in `dailyStatus.ts`).
 3. Try "Read the notes" on an iPad (Itai), then mirror the model files and change `BASE` in `src/omr/reader.ts`.
 
 ## Decisions and why
-- Hero demo: Co-op Blues 9–11 in F (Itai, 2026-12-06): a whole bar per chord at 168 makes the G–G♭–F bass slide audible, the move passes the melody filter, and the tune is original.
-- More tools always visible, not hidden until the first reharm: a returning player on a new device still finds Practice. The tab bar never grows back to five; the dot is the "appear" signal.
-- Trigger is hearing a reharm, not moving the dial: the hook is the sound.
+- The hero is found, not hard-coded: rule 0 (never hard-code the reference tune's ids in the app); the unit test pins it to @10.1.
+- The hero's own view flips don't count as "heard" (item 2's trigger skips them); it marks heard when the A/B finishes.
+- A shared link (play, move, picks, keep, key, other tune) skips the hero; the app's own `?tune=&level=` address bar doesn't, so a reload still offers it.
 
 ## Gotchas
-- `storageKeys.test.ts` scans source for any quote or backtick followed by `reharm.`/`reharm:`, comments included. Use a regex literal for a prefix check.
-- First-run hints are capped at 22 words (`chipText.test.ts`); changing hint copy also means updating `e2e/learn.spec.ts`.
-- Heavy property tests time out under the full `npm test` on this PC (harmonyCatcher.catch, rules.property, voicingForms, api explain); each passes alone or with `--testTimeout 60000`.
-- The e2e fixture seeds `reharm.reveal.study.allMoves`, so most specs run as a returning browser (stage "seen"); `moves.spec.ts` (`allMoves: false`) is the true first visit.
-- A new export only its own file uses fails CI (knip). The e2e suite runs against `dist-demo`: `npm run build:demo` first.
-- Local `main` can lag `origin/main`; diff against `origin/main`.
+- Just after a start, Tone's transport can read "stopped" (start scheduled a hair ahead), so `playback.toggle()` can restart instead of stopping. Use `player.stop()` for programmatic stops.
+- `playback.position` is React state: several Draw beats in one frame render once. Anything that must see every beat subscribes to `player.onPosition`.
+- `storageKeys.test.ts` scans source for a quote or backtick followed by `reharm.`/`reharm:`, comments included.
+- First-run hints are capped at 22 words (`chipText.test.ts`); hint copy changes also mean updating `e2e/learn.spec.ts`.
+- Heavy property tests and the Coach phone e2e can time out under a full run on this PC; each passes alone.
+- The e2e fixture seeds a key, so most specs are a returning browser; `moves.spec.ts` (`allMoves: false`) is a true first visit.
+- A new export only its own file uses fails CI (knip). e2e runs against `dist-demo`: `npm run build:demo` first.
 - Still open with Itai: the ⚙ counters.

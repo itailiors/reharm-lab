@@ -17,6 +17,7 @@ const KEYS = [
   "reharm.channelVolumes",
   "reharm.countIn",
   "reharm.explain",
+  "reharm.hero",
   "reharm.improvOctaves",
   "reharm.improvView",
   "reharm.key:", // + tune id: the key each tune was last in
