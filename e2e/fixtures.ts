@@ -29,6 +29,12 @@ export const test = base.extend<{ apiRequests: string[]; allMoves: boolean }>({
 
 export { expect };
 
+/** Practice, Voicings and Changes live under "⋯ More tools" (Study and Coach are the tabs). */
+export async function openTool(page: import("@playwright/test").Page, name: "Practice" | "Voicings" | "Changes") {
+  await page.getByRole("button", { name: /More tools/ }).click();
+  await page.getByRole("group", { name: "More tools" }).getByRole("button", { name: new RegExp(`^${name}`) }).click();
+}
+
 /** The handle `installFakeMidi` leaves on `window`, for `page.evaluate`. */
 export interface FakeMidi {
   /** Deliver raw MIDI bytes from the fake keyboard. */

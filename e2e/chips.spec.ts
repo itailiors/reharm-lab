@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { chroma, decodeSymbol, generateMoves, glossaryEntry, lessonForMove, referenceTune, transpose, type Lesson } from "@reharm/theory-core";
 import type { Locator, Page } from "@playwright/test";
-import { expect, test } from "./fixtures";
+import { expect, openTool, test } from "./fixtures";
 
 /*
  * Glossary chips, the chord-symbol decoder and first-run hints (3h), on a desktop and (the
@@ -91,14 +91,14 @@ test("the chord-symbol decoder: tapping a symbol in a lesson explains its parts 
 test("a first-run hint dismisses with ✕ Got it and stays dismissed after a reload", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByRole("heading", { level: 1, name: referenceTune.title })).toBeVisible();
-  await page.getByRole("tablist", { name: "Mode" }).getByRole("tab", { name: "Voicings" }).click();
+  await openTool(page, "Voicings");
   const hint = page.locator('[data-first-run-hint="voicings"]');
   await expect(hint).toContainText("Start with Shells");
   await hint.getByRole("button", { name: /Got it/ }).click();
   await expect(hint).toHaveCount(0);
   expect(await page.evaluate(() => localStorage.getItem("reharm.reveal.hint.voicings"))).toBe("1");
   await page.reload();
-  await page.getByRole("tablist", { name: "Mode" }).getByRole("tab", { name: "Voicings" }).click();
+  await openTool(page, "Voicings");
   await expect(page.getByRole("radiogroup", { name: "Voicing shape" })).toBeVisible();
   await expect(page.locator('[data-first-run-hint="voicings"]')).toHaveCount(0);
 });
@@ -106,7 +106,7 @@ test("a first-run hint dismisses with ✕ Got it and stays dismissed after a rel
 test("Voicings: a rootless shape points back at Shells, and its glossary chips open", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByRole("heading", { level: 1, name: referenceTune.title })).toBeVisible();
-  await page.getByRole("tablist", { name: "Mode" }).getByRole("tab", { name: "Voicings" }).click();
+  await openTool(page, "Voicings");
   const shapes = page.getByRole("radiogroup", { name: "Voicing shape" });
   await shapes.getByRole("radio", { name: /Close \(rootless\)/ }).click();
   const chip = page.locator('button[data-chip="term"]', { hasText: "Close (rootless)" });
@@ -121,7 +121,7 @@ test("Voicings: a rootless shape points back at Shells, and its glossary chips o
 test("Changes: a tritone-sub answer is a real jazz move, and Learn the tritone sub → opens it in Coach", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByRole("heading", { level: 1, name: referenceTune.title })).toBeVisible();
-  await page.getByRole("tablist", { name: "Mode" }).getByRole("tab", { name: "Changes" }).click();
+  await openTool(page, "Changes");
   await expect(page.locator('[data-first-run-hint="changes"]')).toBeVisible();
   await page.getByRole("button", { name: "Start", exact: true }).click();
   // Level 1 is the landing (V → I): from V, the ♭II root is the tritone sub

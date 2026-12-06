@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { BUNDLED_TUNES, prettyNote, referenceTune } from "@reharm/theory-core";
-import { expect, installFakeMidi, test, type FakeMidi } from "./fixtures";
+import { expect, installFakeMidi, openTool, test, type FakeMidi } from "./fixtures";
 
 /*
  * Golden paths through the static demo build. Every test also fails if the page made any
@@ -172,7 +172,7 @@ test("Fake MIDI: a chord is registered, released, and an unplug leaves no stuck 
 
 test("Changes: a Guided round asks where the chord goes and answers a pick", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("tablist", { name: "Mode" }).getByRole("tab", { name: "Changes" }).click();
+  await openTool(page, "Changes");
   await expect(page.getByRole("heading", { level: 1, name: /Make the Changes/ })).toBeVisible();
 
   await page.getByRole("group", { name: "How much help" }).getByRole("button", { name: "Guided" }).click();

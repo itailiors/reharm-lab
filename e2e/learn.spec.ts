@@ -58,8 +58,8 @@ test("first viewport: one line says what the demo is; on a phone one tap reaches
   }
   await expect(card.getByRole("heading", { level: 3 })).toBeInViewport();
   await expect(card.getByRole("button", { name: /^▶?\s*Before$/ })).toBeInViewport();
-  // the occasional tools wait behind "⋯ More"
-  await page.getByRole("button", { name: /More$/ }).click();
+  // the other tabs and the occasional tools wait behind "⋯ More tools"
+  await page.getByRole("button", { name: /More tools/ }).click();
   await expect(page.getByRole("group", { name: "More tools" }).getByRole("button", { name: /Share/ })).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(page.getByRole("group", { name: "More tools" })).toBeHidden();

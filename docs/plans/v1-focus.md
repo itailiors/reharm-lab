@@ -13,7 +13,7 @@ Decided 2026-12-04 (Itai, in a grilling session on `docs/research/core-feature-f
 ## In scope for v1 (in this order)
 
 1. **One call to action.** Unify the in-app hint, README, OG card and coach mark on "Drag the dial"; Before/After is the secondary control. *Done 2026-12-05: the dial is now draggable (pointer sweep across the stops), and the Study and demo hints, README, meta/OG/Twitter descriptions and dial copy say "drag the dial". The Study first-run hint is the coach mark; the OG image itself is unchanged.*
-2. **Progressive disclosure.** First run shows Study and Coach only. Practice, Voicings, Changes, X-ray/Proof and Heatmap sit under "More tools" and appear after the first completed reharm. Nothing deleted, nothing locked.
+2. **Progressive disclosure.** First run shows Study and Coach only. Practice, Voicings, Changes, X-ray/Proof and Heatmap sit under "More tools" and appear after the first completed reharm. Nothing deleted, nothing locked. *Done 2026-12-06: the tabs are Study | Coach (plus the page you're on, if it came from More tools); "⋯ More tools" is always visible and absorbed the old "⋯ More" (Practice, Voicings, Changes, then X-ray & Proof, Solo heatmap, Share, shortcuts, pedal). The first reharm you hear (`learn/moreTools.ts`) brings the folded "Solo over it" panel back to Study and puts a one-time dot on More tools. Returning browsers start past it.*
 3. **Hero demo.** Build the first-run ii-V-I around the existing tritone sub, with its audible chromatic bass line. Original, then reharm, auto A/B. Existing rules only.
 4. **iReal import in the first 60 seconds** ("Try it on a tune you know"), chords only, kept in the browser. Settles `mvp-release.md` item 11b: the demo import stays. Say plainly that melody checking applies where a melody exists.
 5. **Daily, minimal.** A "Today's reharm" pill in the Lab: one date-seeded move from theory-core, deep-linked into Study with Play ready (reuse `localPuzzleNumber` and the epoch in `dailyStatus.ts`). The separate Reharm Daily hub stays a one-way bridge.
@@ -34,6 +34,7 @@ Then the P0 hygiene in `mvp-release.md` (licences and credits, Catcher beta labe
 ## Open items
 
 - Which Daily URL is canonical in code (`dailyStatus.ts` uses `reharm-daily`; fixed in doc by item 9).
-- Hero demo tune and key for the tritone-sub ii-V-I are not chosen.
-- Whether the 2-tab first run needs a visible "More tools" affordance for returning users: decide in the build, check with Itai.
+- ~~Hero demo tune and key~~ Decided 2026-12-06 (Itai): **Co-op Blues bars 9–11 in F**, Gm7 | C7 | F6 → Gm7 | G♭7 | F6. The bass slides G–G♭–F a whole bar each at 168, the move passes the melody filter against the real head, it is already in the L2 pathway, and the tune is original (no rights caveat). Rejected: Sunny Side bars 14–15 in C (two beats a chord, no melody) and I Got Rhythm bars 2–3 (184 bpm, the slide flies by).
+- ~~"More tools" affordance~~ Decided 2026-12-06 (Itai): **always visible, quiet pill**, so a returning player on a new device still finds Practice; after the first reharm it carries a one-time dot. Rejected: hiding the tools entirely until the first reharm.
+- ~~What counts as the first completed reharm~~ Decided 2026-12-06 (Itai): **you heard one**: one full pass of the band's loop with moves on the sheet, or Before/After flipped while it plays.
 - Sources: the research notes themselves flag weak evidence (no jazz-practice retention data; Hook Model critiques; the "wow" ranking is inference). Treat the plan as hypotheses to test with the events above.

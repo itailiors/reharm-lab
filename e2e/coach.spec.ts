@@ -16,7 +16,7 @@ import {
   type Lesson,
 } from "@reharm/theory-core";
 import type { Page } from "@playwright/test";
-import { expect, installFakeMidi, test, type FakeMidi } from "./fixtures";
+import { expect, installFakeMidi, openTool, test, type FakeMidi } from "./fixtures";
 
 /*
  * Coach's stage ladder (3d): Learn → Study it → Self-check → Play it, on a desktop and (the
@@ -231,8 +231,9 @@ test("a later Coach visit reopens on the concept the player left, not where the 
   await pickConcept(page, TRITONE_SUB);
   await expect(learnStage(page)).toHaveAttribute("data-coach-learn", TRITONE_SUB);
   const modes = page.getByRole("tablist", { name: "Mode" });
-  for (const away of ["Study", "Voicings"]) {
-    await modes.getByRole("tab", { name: away }).click();
+  for (const away of ["Study", "Voicings"] as const) {
+    if (away === "Study") await modes.getByRole("tab", { name: away }).click();
+    else await openTool(page, away);
     await expect(page.getByRole("heading", { level: 1, name: /Comping coach/i })).toHaveCount(0);
     await modes.getByRole("tab", { name: "Coach" }).click();
     await expect(page.getByRole("heading", { level: 1, name: /Comping coach/i })).toBeVisible();
