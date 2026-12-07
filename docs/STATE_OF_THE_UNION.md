@@ -44,7 +44,7 @@ packages/theory-core/             THE ENGINE: pure, deterministic TypeScript, no
   src/rules.ts                    CORE_RULES: secondary ii–V (+ "add the related ii", L1), secondary dominant, tritone sub, upper structures ♭VI and II, gospel turnaround, rootless ii–V–I
   src/rulesAdvanced.ts            ADVANCED_RULES: backdoor ii–V, mediant dominant, ♭VI–♭VII–I, borrowed iv, passing °7, common-tone °7, Coltrane, constant structure, minor line cliché
   src/rulesOneNote.ts             one note on top (L4)
-  src/ruleset.ts                  RULES = [...CORE_RULES, ...ADVANCED_RULES, oneNoteOnTop]   (17 rules, L1–L4)
+  src/ruleset.ts                  RULES = [...CORE_RULES, ...ADVANCED_RULES, oneNoteOnTop, ...RESEARCH_RULES]   (22 rules: 7 core, 9 advanced, 1 one-note, 5 research; L1–L4)
   src/engine.ts                   generateMovesTraced → generateMoves is a thin wrapper
   src/pathway.ts                  DENSITY caps; buildPathwayTraced → buildPathway wraps it; realize()
   src/pathwayEditor.ts            editPathway: dial click vs pedal, picks, kept chords, open move, links; editorPathway
@@ -60,17 +60,17 @@ packages/theory-core/             THE ENGINE: pure, deterministic TypeScript, no
   src/control.ts                ★ DIAL_CONTROLLERS {modWheel: 1, expression: 11}, pedalToLevel (hysteresis, PEDAL_MARGIN 6)
   src/testing/arbitraries.ts      fast-check generators
   src/learn/                      the lesson layer (no pitches of its own; formats facts.learn), exported from the package root
-    graph.ts                      27 concepts (17 rules + 10 basics), hard/soft prerequisite edges, conceptStates, nextUp, LESSON_STAGES
+    graph.ts                      32 concepts (22 rules + 10 basics), hard/soft prerequisite edges, conceptStates, nextUp, LESSON_STAGES
     glossary.ts                   ≤ 8-word glosses: rule terms, categories, dial levels L0–L4, roman numerals, "Self-check"
     lesson.ts  facts.ts           Lesson/LessonStep types, display helpers, BANNED_PHRASES; the *Learn fields each rule's propose() fills
     ruleLesson.ts                 barrel-free lessonForMove/hasRuleLesson (engine.ts imports this one: MoveText = the lesson)
-    lessons/rules.ts              all 17 rule lessons, 3–5 steps: hear → see on the keys → name → the rule (+ one predict-then-reveal ask)
+    lessons/rules.ts              all 22 rule lessons, 3–5 steps: hear → see on the keys → name → the rule (+ one predict-then-reveal ask)
     lessons/basics.ts             10 basics lessons (7th chords, tritone, numerals, guide tones, resolution, ii–V–I, extensions, parallel minor, dim7, major-3rd cycles)
     canonical.ts                  canonical progressions/moves per rule (anyLesson, canonicalLesson, canonicalDrill): Coach's Learn stage
     decoder.ts                    parseSymbol/decodeSymbol: the chord-symbol chip (root, quality, extensions, alterations, bass)
     index.ts                      barrel: graph, glossary, lessons, decoder (never import it from engine.ts/ruleKit.ts: cycle)
   src/explainTemplate.ts          templateDeepDive(move): demo/fallback Deep Dive from the lesson's deeper line, never its steps
-  src/testing/proofs.ts           PROOFS: 9 claims as executable properties (incl. "Lessons are the engine"), run by CI AND by the app's Proof tab
+  src/testing/proofs.ts           PROOFS: 10 claims as executable properties (incl. "Lessons are the engine"), run by CI AND by the app's Proof tab
   src/testing/index.ts
   test/*.test.ts                  pitch, rules.property, advancedRules, someday.golden, coopBlues.golden, control, voicing, practice, ireal, band, proofs,
                                   learn.* (copy budgets + jargon scan, asks, canonical, decoder, graph), moveCopy (one name per chord), engineHelpers
@@ -211,13 +211,13 @@ Moved to the root `CLAUDE.md` (loaded automatically in every session): the archi
 - **Engine:** `packages/theory-core/src/harmonyCatcher.ts`. `matchChord` (guide tones required, per-quality tension table, slash basses required), `catchMoves` / `catchMovesTraced`, and voicing moves caught by their own grips. A move is caught only when the original chord can't explain the strike.
 - **Live stamps in Practice:** `apps/web/src/practice/catcherSession.ts` (pure, 6 tests) and the `useHarmonyCatcher` hook (`apps/web/src/practice/useHarmonyCatcher.ts`, mounted in `PracticeMode.tsx`). The "🕵️ Catcher" toggle in the Practice header is off by default and persisted in `reharm.catcher`. Verified in the demo build with fake MIDI: B♭m7 → E♭9 in bar 10 stamped "Backdoor ii–V · bar 10, in F"; the band's own tritone sub was not stamped.
 - **Not built (post-MVP):** 7e (a `catches` table, `POST /api/catches`, a seeded sample for the demo) and 7f (a "Your vocabulary" panel, plus a proof that the written changes are never caught). Catches feed the fingerprint only, never SM-2. Spec: `docs/plans/harmony-catcher.md`.
-- **Counts from the code (2026-11-25):** 17 rules in `RULES` (L1–L4; L0 is the original changes, so 5 dial stops) and 9 `PROOFS`. Tests: 1211 theory-core + 54 API + 231 web.
+- **Counts from the code (2026-12-06):** 22 rules in `RULES` (L1–L4; L0 is the original changes, so 5 dial stops) and 10 `PROOFS`. Test totals below are from 2026-11-25 and weren't re-run: 1211 theory-core + 54 API + 231 web.
 
 ### The learning system (2026-11-20)
 
-- **One lesson source.** Every rule (17) and basics node (10) has a 3–5-step lesson in theory-core, in all 12 keys. A move's card text *is* its lesson (`buildMove`), the Coach cues read the same facts, and the Deep Dive prompt gets the lesson as prose. The `lessons-honest` proof checks every note a lesson names is the engine's.
+- **One lesson source.** Every rule (22) and basics node (10) has a 3–5-step lesson in theory-core, in all 12 keys. A move's card text *is* its lesson (`buildMove`), the Coach cues read the same facts, and the Deep Dive prompt gets the lesson as prose. The `lessons-honest` proof checks every note a lesson names is the engine's.
 - **Study:** "Why it works (n steps)" walks the lesson inline (▶ per step, keys lit and labelled, one predict-then-reveal ask). ⚙ "Explanations": Step by step (default) or Just the rule; fading waits for a clean graded key.
-- **Coach:** a ladder per concept, Learn → Study it → Self-check → Play it. Learn mounts no grader. A rail shows Your path, Next up and all 27 concepts. Prerequisites recommend, never lock ("Learn that first" / "Continue anyway").
+- **Coach:** a ladder per concept, Learn → Study it → Self-check → Play it. Learn mounts no grader. A rail shows Your path, Next up and all 32 concepts. Prerequisites recommend, never lock ("Learn that first" / "Continue anyway").
 - **Path tab** in the passport: five tiers, state chips, `#coach/<id>` deep links. It ignores the seeded sample.
 - **Glossary chips** on every screen, a chord-symbol decoder chip, and one dismissible first-run hint per screen.
 - **Copy is held to the style guide by tests:** word budgets, banned hype, one name per chord across every move in 12 keys, and no undeclared jargon in lesson steps.

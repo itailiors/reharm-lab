@@ -33,7 +33,7 @@ Maintained by the shared SEO expert (`claude-projects/SEO`, run `/seo-audit Wood
 7. **Meta description too long.** Trim to about 155 characters, lead with "jazz reharmonization". Effort S.
 8. **GitHub repo.** Add description and topics (jazz, reharmonization, music-theory, web-audio, midi). Effort S.
 9. **Content for search.** One page or post per concept people search ("tritone substitution", "backdoor ii-V", "Coltrane changes"). Effort L.
-10. **Sibling site.** itailiors.github.io/reharm/ (daily reharm game) is separate: cross-link both, and decide which is the main brand. Effort S.
+10. **Sibling site.** itailiors.github.io/reharm-daily/ (daily reharm game) is separate: cross-link both, and decide which is the main brand. Effort S.
 
 ## Could not check
 - Core Web Vitals (no Lighthouse run), Search Console data, rankings, competitors, backlinks.

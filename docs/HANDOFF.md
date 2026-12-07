@@ -9,10 +9,13 @@ Work through the v1 plan (`docs/plans/v1-focus.md`) in order: make the reharm di
   - `components/learn/HeroDemoCard.tsx`: "Hear one move first" card above the toolbar in Study (it replaces the demo's one-line hint while shown). Live pill, the three bars with the V bar washed when reharmed, and the bass line.
   - `App.tsx`: start picks/selects the move, loops it, view "original", plays (restarting a band already playing). Swaps on the loop's last beat via `player.onPosition` (every Tone.Draw beat; React state would drop batched beats). After the last pass it stops on the next downbeat, marks heard (item 2) and done. Stop, Skip, the dial, another move or tune ends it; a stop during sample loading is honoured once the band starts.
   - e2e: two hero tests in `moves.spec.ts` (full A/B; the dial cancels it).
+- v1 item 9, doc fixes: `docs/SEO.md` sibling link is `reharm-daily/`; `STATE_OF_THE_UNION.md` counts are 22 rules, 32 concepts, 10 claims (checked against `ruleset.ts` and `proofs.ts`); its test totals are marked not re-run.
+- v1 item 6, "Drill it in 12 keys" (#63).
 - v1 item 2, More tools (#64); item 1, "Drag the dial" (#59); PDF crop and OMR (#60); research notes (#61).
 
 ## In progress
-- Nothing. Status-app task a71a8d917700 stays open until the iPad test.
+- v1 item 7 (analytics events): the queue left a working, uncommitted attempt in `_queue-worktrees/TheWoodshed-770c1ff702c8` (`analytics.ts` plus five small edits; typecheck and tests pass, knip not yet run). Reuse it, then run `npm run knip`.
+- Status-app task a71a8d917700 stays open until the iPad test.
 
 ## Next 3 steps
 1. v1 item 4: iReal import in the first 60 seconds ("Try it on a tune you know"), chords only, kept in the browser; say plainly that melody checking applies where a melody exists.
