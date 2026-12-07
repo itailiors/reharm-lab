@@ -43,6 +43,13 @@ export { iGotRhythm, sunnySide } from "./fixtures/standards";
 import { iGotRhythm, sunnySide } from "./fixtures/standards";
 /** Tunes bundled with the app: the reference tune first, then public-domain standards (chord changes only). */
 export const BUNDLED_TUNES = [coopBlues, sunnySide, iGotRhythm];
+export { SUBSHEET_TUNES } from "./fixtures/subsheetTunes";
+import { SUBSHEET_TUNES } from "./fixtures/subsheetTunes";
+/**
+ * A tune by id among the bundled ones and the SUB SHEET daily charts. The SUB SHEET charts are
+ * reachable by link (`?tune=subsheet-0001`) but are not in `BUNDLED_TUNES`, so they never seed or list in a library.
+ */
+export const findBundledTune = (id: string) => [...BUNDLED_TUNES, ...SUBSHEET_TUNES].find((t) => t.id === id);
 export * from "./control";
 export * from "./srs";
 export * from "./ears";

@@ -71,10 +71,13 @@ export const BRIDGE_MOVES: Readonly<Record<string, string>> = {
   "upper-structure": "voicing.upperStructureBVI",
   "diminished-pivot": "chromatic.passingDiminished",
   "lydian-sharp4": "voicing.upperStructureII",
+  // SUB SHEET's finale links (its `secondary-dominant` and `coltrane-changes` slugs)
+  "secondary-dominant": "functional.secondaryDominant",
+  "coltrane-changes": "symmetric.coltraneSubstitution",
 };
 
 /** Where a Reharm Daily link came from, for the "← Reharm Daily" pill. */
-type BridgeSource = "reharm-daily" | "reharm";
+type BridgeSource = "reharm-daily" | "reharm" | "subsheet";
 
 /**
  * The Reharm Daily side of a URL: `?mode=changes`, `?move=<slug>`, `?from=…`. Read alongside
@@ -95,7 +98,7 @@ export function readBridgeLink(search: string): BridgeLink {
   return {
     mode: p.get("mode")?.trim().toLowerCase() === "changes" ? "changes" : undefined,
     concept: SLUG.test(move) ? BRIDGE_MOVES[move] : undefined,
-    from: from === "reharm-daily" || from === "reharm" ? from : undefined,
+    from: from === "reharm-daily" || from === "reharm" || from === "subsheet" ? from : undefined,
   };
 }
 

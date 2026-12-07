@@ -1,4 +1,4 @@
-import { BUNDLED_TUNES, bundledTuneSummary, withMelody, type NoteEvent, type Tune, type TuneSummary } from "@reharm/theory-core";
+import { BUNDLED_TUNES, bundledTuneSummary, findBundledTune, withMelody, type NoteEvent, type Tune, type TuneSummary } from "@reharm/theory-core";
 import { DEMO } from "../demo";
 import { apiFetch, reportApiUnreachable } from "./apiStatus";
 import { importedMelody, importedSetlists, importedTune, importedTunes, importLocally, removeImported, saveLocalMelody } from "./demoImports";
@@ -47,7 +47,7 @@ async function call<T>(path: string, init?: RequestInit): Promise<T> {
 const DEMO_SETLIST = "Demo library";
 const summary = (t: Tune): TuneSummary => bundledTuneSummary(t, [DEMO_SETLIST]);
 async function bundled(id: string): Promise<Tune> {
-  const t = BUNDLED_TUNES.find((x) => x.id === id) ?? (await importedTune(id));
+  const t = findBundledTune(id) ?? (await importedTune(id));
   if (!t) throw new LibraryError(`“${id}” isn't in the demo library.`, 404);
   const melody = await importedMelody(id); // a melody the visitor entered, kept in this browser
   return melody ? withMelody(t, melody) : t;
