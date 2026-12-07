@@ -1,0 +1,23 @@
+---
+paths:
+  - "apps/api/**"
+---
+
+# API rules
+
+- **Explain endpoint.** `/api/explain` recomputes the move and sends Claude only `buildFacts(tune, move)`. Claude writes prose only (`{summary, deepDive, recreateRule}`, Zod structured output), keeping the facts' spelling.
+  - Model `claude-opus-5-5` (env `EXPLAIN_MODEL`), `output_config {effort: "medium", format}`, `betas ["server-side-fallback-2026-07-01"]`, `fallbacks: "default"`, `cache_control` on the system prompt.
+  - Bump `PROMPT_VERSION` when the prompt changes. A transposed id `base@Key` is transposed server-side.
+- **Database:** SQLite through Drizzle on **sql.js** (never native drivers).
+  - `persist()` writes only to the file passed to `openDb()`.
+  - A schema change requires `npm run db:generate -w @reharm/api` and committing `drizzle/`.
+  - Tests use temp databases behind the `REHARM_DB` sentinel.
+- **Practice history:**
+  - The **server** grades and schedules SM-2 per `(ruleId, keyTonic)`; the client sends `chartId(tuneId)`.
+  - Sessions close on `pagehide` via `sendBeacon`.
+- **Demo mode spends nothing and writes nothing.** API `--demo`: no database, 403 on writes, `/practice` returns 404.
+- **Process gotcha.** Stopping a background `npx tsx` task can leave its child `node` process orphaned, still holding port 8787.
+  - Find it with `netstat -ano | grep :8787`, then check its command line with `Get-CimInstance Win32_Process`.
+  - A command line without `watch` is a temporary server, and safe to kill. The `api` preview runs under `tsx watch`; leave that one.
+- **End-to-end checks against a scratch database:** take a `sha256sum` of the real database, copy it to the scratchpad, stop the `api` preview, and run a temporary API with `REHARM_DB=<scratch copy> npx tsx src/index.ts` from `apps/api`. When finished, kill it, restart the `api` preview, and re-check the checksum. A read-only check of the real database: `curl -s localhost:8787/api/practice/progress`.
+- **Windows:** don't use `VAR=x cmd` inside npm scripts; use flags (`--demo`) or Vite mode files (`--mode demo`).
