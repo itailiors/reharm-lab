@@ -18,5 +18,5 @@ next_optimize: ""
 links:
   - https://itailiors.github.io/reharm-lab/
 ---
-v1 plan items 1-3 done: draggable dial; Study | Coach with "⋯ More tools"; first-visit hero A/B of the tritone sub (Co-op Blues bars 9-11). Next: item 4, iReal import in the first 60 seconds.
+v1 plan items 1-3, 7 (GoatCounter events) and 9 done. Items 1-3: draggable dial; Study | Coach with "⋯ More tools"; first-visit hero A/B of the tritone sub (Co-op Blues bars 9-11). Next: item 4, iReal import in the first 60 seconds.
 PDF/photo crop and in-browser OMR (copista-2m) shipped in #60; status-app task a71a8d917700 stays open until the iPad test. See docs/HANDOFF.md.

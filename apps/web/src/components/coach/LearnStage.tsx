@@ -1,5 +1,6 @@
 import { learnName, prettyNote, voiceProgression, type ChordLike, type ConceptStatus, type LessonFlag } from "@reharm/theory-core";
 import { lazy, Suspense, useEffect, useState, type ReactNode } from "react";
+import { trackEvent } from "../../analytics";
 import { player } from "../../audio/player";
 import { explainFor, roughRunLine, useExplainSetting } from "../../learn/explainDepth";
 import { readLessonFlags, updateLessonFlag } from "../../learn/lessonFlags";
@@ -47,7 +48,10 @@ interface Props {
 
 /** ▶ Before / ▶ After for the folded lesson ("Just the rule"), voice-led and played through the player's audition. */
 function Audition({ before, after }: { before: ChordLike[]; after: ChordLike[] }) {
-  const play = (chords: ChordLike[]) => void player.playSequence(voiceProgression(chords).map((v) => [v.bass, ...v.upper]), 1.1);
+  const play = (chords: ChordLike[]) => {
+    trackEvent("Before/After");
+    void player.playSequence(voiceProgression(chords).map((v) => [v.bass, ...v.upper]), 1.1);
+  };
   useEffect(() => () => player.cancelAudition(), []);
   const btn = "tap-lg cursor-pointer rounded-full border-2 border-ink-soft px-3 py-0.5 font-marker text-sm hover:border-ink";
   return (

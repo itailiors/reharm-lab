@@ -61,6 +61,7 @@ import { FOLD_BARS, foldable, forcedOpen, lastShownBar } from "./leadSheetFold";
 import { useWakeLock } from "./device/wakeLock";
 import { SketchBox, SketchFilters, SketchRule } from "./design/rough";
 import { CATEGORY_LABEL, CATEGORY_WASH, paper, seedOf } from "./design/tokens";
+import { trackEvent } from "./analytics";
 import { readBridgeLink, readDeepLink, type DeepLink } from "./deepLink";
 import { DailyPill, DailyRailLink, DailyReturnPill } from "./daily/DailyLinks";
 import { useDailyStatus } from "./daily/useDailyStatus";
@@ -103,6 +104,10 @@ export function App() {
   const [bridge] = useState(() => readBridgeLink(window.location.search));
   const [returnPill, setReturnPill] = useState(bridge.from !== undefined);
   const daily = useDailyStatus();
+  // a page opened from a shared listen link (a deep link or a Daily link) counts once, with no identifier
+  useEffect(() => {
+    if (initialLink || bridge.from !== undefined) trackEvent("Listen-link open");
+  }, [initialLink, bridge.from]);
   // ── the tune on the stand, its key, and the link still waiting to be applied ──
   const { baseTune, tune, keyTonic, changeKey, showInKey, loadTune, setMelody, backToReference, pendingLink, linkApplied } =
     useTuneOnStand(initialLink);
