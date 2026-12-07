@@ -1,5 +1,6 @@
 import { chordTones, glossaryEntry, guideTones, learnName, lessonForMove, melodyNoteLabel, prettyNote, prettySymbol, symbol, voiceProgression, type ChordEvent, type ReharmMove } from "@reharm/theory-core";
 import { lazy, Suspense, useEffect, useId, useMemo, useRef, useState } from "react";
+import { trackEvent } from "../analytics";
 import { player } from "../audio/player";
 import { explainFor, roughRunLine, type ExplainSetting } from "../learn/explainDepth";
 import { readLessonFlags, updateLessonFlag } from "../learn/lessonFlags";
@@ -94,6 +95,7 @@ function BeforeAfter({ move, target }: { move: ReharmMove; target?: ChordEvent }
   );
   const play = (half: "before" | "after") => {
     const chords = [...(half === "before" ? move.original : move.chords), ...(target ? [target] : [])];
+    trackEvent("Before/After");
     if (unpress !== mine) unpress?.();
     unpress = mine;
     setSounding(half);

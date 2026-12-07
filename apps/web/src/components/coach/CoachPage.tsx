@@ -15,6 +15,7 @@ import {
   type Tune,
 } from "@reharm/theory-core";
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
+import { trackEvent } from "../../analytics";
 import { SketchBox, SketchFilters } from "../../design/rough";
 import { useRevealState } from "../Reveal";
 import { CATEGORY_WASH, paper, pen, seedOf, tint, wash } from "../../design/tokens";
@@ -438,7 +439,10 @@ export function CoachPage({ tune, accepted, pathway, initial, midi, onMode, onPr
               role="tab"
               aria-selected={scope === "concept"}
               tabIndex={scope === "concept" ? 0 : -1}
-              onClick={() => setScope("concept")}
+              onClick={() => {
+                trackEvent("Drill it in 12 keys");
+                setScope("concept");
+              }}
               className={`cursor-pointer rounded px-2 py-1.5 text-center transition-colors ${
                 scope === "concept" ? "bg-ink text-paper-light" : "text-ink hover:bg-paper-shade"
               }`}
