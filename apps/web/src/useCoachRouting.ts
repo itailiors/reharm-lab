@@ -18,6 +18,15 @@ interface CoachTarget {
   focus?: boolean;
 }
 
+/**
+ * The Coach target for a move card: "Drill the voicing" drills it on this tune (`tune`); "Drill it in
+ * 12 keys" (`scope: "concept"`) opens the same move's rule as a 12-key drill, like a `?move=` bridge link.
+ */
+export function coachTargetForMove(accepted: ReharmMove[], moveId: string | null, scope?: "concept"): CoachTarget {
+  const move = accepted.find((m) => m.id === moveId);
+  return { moveId, ruleId: move?.ruleId ?? null, scope: move && scope !== "concept" ? "tune" : "concept" };
+}
+
 /** A review picked in the passport, for the Changes or Voicings tab. */
 interface TabReview {
   ruleId: string;
@@ -80,15 +89,10 @@ export function useCoachRouting({ bridge, mode, setMode, baseTune, accepted, sel
     [mode, coachTarget, historyLoading, ownHistory],
   );
 
-  const openCoach = (id?: string) => {
+  const openCoach = (id?: string, scope?: "concept") => {
     const targetMoveId = id ?? selected?.id ?? null;
     if (id) selectMove(id);
-    const targetMove = accepted.find((m) => m.id === targetMoveId);
-    setCoachTarget({
-      moveId: targetMoveId,
-      ruleId: targetMove?.ruleId ?? null,
-      scope: targetMove ? "tune" : "concept",
-    });
+    setCoachTarget(coachTargetForMove(accepted, targetMoveId, scope));
     void setMode("coach");
   };
 

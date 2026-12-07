@@ -25,6 +25,8 @@ interface Props {
   onPractice: () => void;
   /** Open the Comping Coach on this move's voicing. */
   onDrill: () => void;
+  /** Queue this move's rule as a 12-key drill in the Coach (the `?move=` bridge's target). */
+  onDrillKeys: () => void;
   /**
    * The lesson's predict-then-reveal asks. App passes false while "Solo over it" (the improv
    * heatmap, which saves what it hears) is open, so lesson keys never reach the note bus then.
@@ -176,7 +178,7 @@ function Insight({ text }: { text?: string }) {
   );
 }
 
-export function MoveCard({ tuneId, move, target, selected, alternatives, onSelect, onPick, onPractice, onDrill, asksEnabled, midiConnected = false, explain, own }: Props) {
+export function MoveCard({ tuneId, move, target, selected, alternatives, onSelect, onPick, onPractice, onDrill, onDrillKeys, asksEnabled, midiConnected = false, explain, own }: Props) {
   const color = CATEGORY_WASH[move.category];
   const conceptName = learnName(move.ruleId);
   const bar = move.span.from.bar;
@@ -385,6 +387,14 @@ export function MoveCard({ tuneId, move, target, selected, alternatives, onSelec
                 title="The Comping Coach: play the voicing on your keyboard, get red-pen feedback"
               >
                 ✍ Drill the voicing
+              </button>
+              <button
+                type="button"
+                onClick={onDrillKeys}
+                className="cursor-pointer rounded-full border-2 border-ink px-4 py-1 font-marker hover:-rotate-1 hover:bg-paper-shade"
+                title="Open this move in the Coach as a 12-key drill, scheduled by spaced repetition"
+              >
+                🔁 Drill it in 12 keys
               </button>
               <button
                 ref={whyBtn}
