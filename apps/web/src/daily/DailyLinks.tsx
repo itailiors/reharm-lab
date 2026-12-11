@@ -132,20 +132,24 @@ export function DailyRailLink({ status }: { status: DailyStatus }) {
   );
 }
 
-/** "← Reharm Daily": shown when a Daily link opened the Lab, until dismissed. */
-export function DailyReturnPill({ onDismiss }: { onDismiss: () => void }) {
+// TODO: unverified guess at where SUB SHEET is hosted; confirm before release.
+const SUBSHEET_URL = "https://itailiors.github.io/subsheet/";
+
+/** "← Reharm Daily" (or "← SUB SHEET" when that game linked here): shown until dismissed. */
+export function DailyReturnPill({ onDismiss, subsheet = false }: { onDismiss: () => void; subsheet?: boolean }) {
+  const name = subsheet ? "SUB SHEET" : "Reharm Daily";
   return (
     <div data-daily-return className="mb-2 flex items-center gap-1">
       <a
-        href={DAILY_HUB_URL}
+        href={subsheet ? SUBSHEET_URL : DAILY_HUB_URL}
         className="inline-flex min-h-11 items-center gap-1 rounded-full border-2 border-dashed border-ink-faint px-3 font-marker text-ink-soft hover:border-ink hover:text-ink"
       >
-        <span aria-hidden>←</span> Reharm Daily
+        <span aria-hidden>←</span> {name}
       </a>
       <button
         type="button"
         onClick={onDismiss}
-        aria-label="Hide the link back to Reharm Daily"
+        aria-label={`Hide the link back to ${name}`}
         title="Hide"
         className="grid min-h-11 min-w-11 cursor-pointer place-items-center rounded-full font-marker text-lg text-ink-faint hover:text-ink"
       >

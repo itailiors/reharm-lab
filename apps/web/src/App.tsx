@@ -500,7 +500,7 @@ export function App() {
 
   const keyControl = { tonic: tune.key.tonic, original: baseTune.key.tonic, mode: tune.key.mode, onChange: changeKey };
   // the way back to Reharm Daily sits above each page's header (not Practice: its frame is a fixed 100dvh)
-  const returnToDaily = returnPill && <DailyReturnPill onDismiss={() => setReturnPill(false)} />;
+  const returnToDaily = returnPill && <DailyReturnPill subsheet={bridge.from === "subsheet"} onDismiss={() => setReturnPill(false)} />;
   const withReturn = (page: ReactNode) =>
     returnToDaily ? (
       <>
