@@ -1,6 +1,9 @@
 // Review frames: node videos/scripts/frames.mjs <clip-name> [count] → videos/shots/<clip>-<i>.png, evenly spaced.
 import { execFileSync } from "node:child_process";
 
+import { mkdirSync } from "node:fs";
+mkdirSync("videos/shots", { recursive: true });
+
 const [name, count = "6"] = process.argv.slice(2);
 const src = `videos/clips/${name}.mp4`;
 const dur = Number(execFileSync("ffprobe", ["-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", src]).toString());

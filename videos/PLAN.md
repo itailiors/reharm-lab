@@ -41,6 +41,13 @@ node videos/scripts/record-all.mjs
 | 05 | `go-deeper` | Walk the ii–V-into-the-I lesson to its end. | "Recreate it" (the rule), then "Go deeper": every melody note checked against the new chords (✓), and the voice leading (E → F ½ step, B♭ → A ½ step). |
 | 12 | `phone` | Pixel 5: the dial L1 → L4, scroll the lead sheet, open a card's lesson, then the Coach opens on that move's lesson. | The layout reflows to one column, and the lesson keyboard still fits. |
 
+### The share clip (v1-focus item 8)
+
+`15-share-before-after.mjs` is the clip for r/jazzpiano and Shorts: a first visit's hero demo (Co-op Blues bars 9–11, tritone sub, A/B twice), captioned from the band's own passes so the text stays in time with the sound. About 27 s.
+
+- **Silent files:** `node videos/scripts/15-share-before-after.mjs` (desktop) or `VERTICAL=1 …` (phone layout, 9:16).
+- **With sound:** run it headed, `HEADED=1 node videos/scripts/15-share-before-after.mjs`, and screen-capture the window with OBS (window capture plus desktop audio). The captions and the cursor are drawn into the page, so they are in the capture. Playwright's own file stays silent.
+
 ### Not recorded, and why
 
 - **✍ Deep dive (Claude's written explanation).** The demo build shows the button only when `apps/api/demo/explanations.json` is Claude-written. The shipped file says `"source": "template"`, so the button is hidden on purpose and the clip would be empty. Recording it needs either a Claude-written demo file (`demo:generate`, which spends API credit) or the dev app with a key (which risks the real database). Clip 05 shows "Go deeper" instead.
