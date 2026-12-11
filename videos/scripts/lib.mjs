@@ -72,9 +72,10 @@ function overlay() {
  * Record one clip. `fn(page, h)` drives it; recording is trimmed to start at `h.start()`
  * (call it once the page is ready), or at the first caption if start() isn't called.
  */
-export async function clip(name, { device = DESKTOP, url = "/", ready, init, captionTop = false } = {}, fn) {
+export async function clip(name, { device = DESKTOP, url = "/", ready, init, captionTop = false, headed = false } = {}, fn) {
   mkdirSync(RAW, { recursive: true });
-  const browser = await chromium.launch({ args: ["--autoplay-policy=no-user-gesture-required"] });
+  // headed: a real window, so a screen recorder (OBS) can capture the sound Playwright can't
+  const browser = await chromium.launch({ headless: !headed, args: ["--autoplay-policy=no-user-gesture-required"] });
   // the screencast is captured at CSS-pixel size; a phone clip is upscaled 2x by ffmpeg afterwards
   const size = { ...device.viewport };
   const upscale = device.viewport.width < 640;
