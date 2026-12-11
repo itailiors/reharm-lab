@@ -71,7 +71,7 @@ export function DailyPill({ status }: { status: DailyStatus }) {
       aria-label={dailyLabel(status)}
       title="Reharm Daily: today's puzzles"
       data-daily-pill
-      onClick={() => trackEvent("Today's reharm")}
+      onClick={() => trackEvent("Reharm Daily link")}
       className="group -my-1.5 inline-flex min-h-11 items-center rounded-full py-1.5 text-ink no-underline pointer-coarse:my-0 pointer-coarse:py-0"
     >
       {/* on touch, the toolbar's pills are 44px tall themselves (pointer-coarse:min-h-11): match them */}
@@ -119,7 +119,7 @@ export function DailyRailLink({ status }: { status: DailyStatus }) {
       aria-label={dailyLabel(status)}
       title="Reharm Daily: today's puzzles"
       data-daily-rail
-      onClick={() => trackEvent("Today's reharm")}
+      onClick={() => trackEvent("Reharm Daily link")}
       className="relative grid h-12 w-12 place-items-center rounded-lg transition-transform hover:-rotate-3 hover:scale-105"
     >
       <svg aria-hidden viewBox="0 0 40 40" className="h-10 w-10 overflow-visible">

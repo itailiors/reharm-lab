@@ -3,7 +3,7 @@
  * identifiers, no payload beyond the event's name. A no-op wherever the GoatCounter script isn't
  * loaded (dev, the API build, before the script has settled, or when it is blocked).
  */
-type EventName = "Today's reharm" | "Drill it in 12 keys" | "Listen-link open" | "Before/After";
+type EventName = "Today's reharm" | "Reharm Daily link" | "Drill it in 12 keys" | "Listen-link open" | "Before/After";
 
 interface GoatCounter {
   count?: (vars: { path: string; title?: string; event?: boolean }) => void;

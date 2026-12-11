@@ -18,5 +18,5 @@ next_optimize: ""
 links:
   - https://itailiors.github.io/reharm-lab/
 ---
-v1 plan items 1-4, 6, 7 and 9 done. Item 4: the finished hero card offers "Try it on a tune you know", which opens the setlist's iReal import. Next: item 5 (Today's reharm pill), then item 8 (share).
+v1 plan items 1-7 and 9 done. Item 5: a "Today's reharm" pill links to one date-seeded move, opened ready to play. Next: item 8 (share clip), then the release hygiene in mvp-release.md.
 PDF/photo crop and in-browser OMR (copista-2m) shipped in #60; status-app task a71a8d917700 stays open until the iPad test. See docs/HANDOFF.md.
