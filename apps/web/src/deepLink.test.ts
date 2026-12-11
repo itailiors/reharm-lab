@@ -88,6 +88,13 @@ describe("Reharm Daily links", () => {
     }
   });
 
+  it("SUB SHEET's finale link: from=subsheet, its tune and the Coltrane slug", () => {
+    const link = "?tune=subsheet-0001&key=C&level=3&move=coltrane-changes&tempo=96&play=1&from=subsheet";
+    expect(readBridgeLink(link)).toEqual({ mode: undefined, concept: "symmetric.coltraneSubstitution", from: "subsheet" });
+    expect(readDeepLink(link)).toMatchObject({ tune: "subsheet-0001", key: "C", level: 3, tempo: 96, play: true, move: undefined });
+    expect(readBridgeLink("?move=secondary-dominant&from=subsheet").concept).toBe("functional.secondaryDominant");
+  });
+
   it("an unknown slug opens the default view", () => {
     expect(readBridgeLink("?move=quartal-planing&from=reharm")).toEqual({ mode: undefined, concept: undefined, from: "reharm" });
     // and it doesn't turn into a move id that resets the stand to the reference tune

@@ -1,4 +1,4 @@
-import { bundledTuneSummary, chroma, formBars, generateMoves, IRealParseError, KEYS, parseIRealUrl, BUNDLED_TUNES, splitTransposedId, transposeTune, withMelody, type Tune } from "@reharm/theory-core";
+import { bundledTuneSummary, chroma, formBars, generateMoves, IRealParseError, KEYS, parseIRealUrl, BUNDLED_TUNES, findBundledTune, splitTransposedId, transposeTune, withMelody, type Tune } from "@reharm/theory-core";
 import { issues, melodyBody } from "./validation";
 import { Hono } from "hono";
 import { demoExplain, loadDemoExplanations, DEMO_EXPLANATIONS_FILE } from "./demo";
@@ -28,7 +28,7 @@ export async function createApp(opts: AppOptions) {
   const demoFile = opts.demo ? loadDemoExplanations(opts.demoExplanationsFile ?? DEMO_EXPLANATIONS_FILE) : null;
 
   // The bundled tunes are always available, even in a library seeded before they were added.
-  const bundled = (id: string) => BUNDLED_TUNES.find((t) => t.id === id) ?? null;
+  const bundled = (id: string) => findBundledTune(id) ?? null;
   const getTune = (id: string): Tune | null => (repo?.getTune(id) ?? null) ?? bundled(id);
 
   // demo mode is read-only: every write is refused up front
