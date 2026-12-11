@@ -132,7 +132,7 @@ export function LibraryDrawer({ currentId, onLoad, onClose, onDeleted, onAddMelo
               </button>
             </header>
 
-            {/* import. TODO(demo-ireal-import): in the demo it parses on the device and keeps tunes in this browser only. */}
+            {/* import: in the demo it parses on the device and keeps tunes in this browser only (v1-focus item 4) */}
             {(
             <section aria-labelledby="import-h" className="space-y-2">
               <h3 id="import-h" className="font-marker text-lg font-bold uppercase">
@@ -161,7 +161,8 @@ export function LibraryDrawer({ currentId, onLoad, onClose, onDeleted, onAddMelo
                 </button>
                 <span className="text-xs text-ink-faint">
                   In iReal Pro: Share → Copy link (or export a playlist as HTML and copy a link from it).
-                  {DEMO && " The demo reads it on this device and keeps the tunes in this browser only."}
+                  {DEMO && " The demo reads it on this device and keeps the tunes in this browser only."}{" "}
+                  Chords only: the melody check applies once a melody is added.
                 </span>
               </div>
               {importError && (

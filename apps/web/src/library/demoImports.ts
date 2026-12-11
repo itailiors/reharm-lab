@@ -6,9 +6,7 @@ import { formBars, parseIRealUrl, type NoteEvent, type Tune } from "@reharm/theo
  * localStorage because a big playlist is large (Jazz 1460 is about 11 MB parsed; Safari caps
  * localStorage at 5 MB).
  *
- * TODO(demo-ireal-import): added 2026-11-29 so Itai can try standards on his iPad from the public
- * demo. Decide before v1.0.0 whether to keep it as a feature or remove it (this file and its test,
- * its uses in library/api.ts and LibraryDrawer.tsx; see docs/plans/mvp-release.md item 11b).
+ * A kept feature (v1-focus item 4, "Try it on a tune you know"; settles mvp-release.md item 11b).
  * Imported tunes never ship: they live only in the visitor's own browser, like a personal iReal library.
  */
 

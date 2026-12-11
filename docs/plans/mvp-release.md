@@ -59,7 +59,7 @@ Owner key: C = Claude can do and verify it alone; I = needs Itai.
 9. **Self-host the samples on Pages.** It's free, and it removes the dependency on three other people's Pages sites. Only for sources whose licences allow redistribution (follows from 1).
 10. **Privacy-friendly free analytics** (I decides): GoatCounter or Cloudflare Web Analytics, with no cookies and a one-line privacy note. Today usage is only counted locally (⚙ counters). If declined, the feedback channel is the only signal.
 11. **Read the ⚙ counters** (from about 2026-11-27) ~~and the Warm club band-tone A/B~~: merged as an opt-in "Band sound" option (Clean stays the default).
-11b. **TODO: keep or remove the demo's iReal import** (I decides). Added 2026-11-29 so Itai could test standards on his iPad: the static demo parses `irealb://` links on the device and keeps them in that browser's localStorage (`apps/web/src/library/demoImports.ts`, marked `TODO(demo-ireal-import)`). Nothing is sent or shipped. To remove: delete that file and its test, and revert its uses in `library/api.ts` and `LibraryDrawer.tsx`.
+11b. ~~Keep or remove the demo's iReal import~~ Kept (decided 2026-12-04, built as v1-focus item 4): the static demo parses `irealb://` links on the device and keeps them in that browser only (`apps/web/src/library/demoImports.ts`). Nothing is sent or shipped.
 12. **Version tag** `v1.0.0` and a GitHub Release with notes generated from `git log`.
 
 ## Launch
