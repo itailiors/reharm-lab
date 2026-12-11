@@ -1,10 +1,11 @@
-# Handoff (2026-12-11, v1 item 4: "Try it on a tune you know")
+# Handoff (2026-12-11, v1 item 5: "Today's reharm")
 
 ## Goal
 Work through the v1 plan (`docs/plans/v1-focus.md`) in order: make the reharm dial the hook. Melody import on real hardware is still waiting on Itai.
 
 ## Done
-- v1 items 1, 2, 3, 6, 7 and 9 are on main (see git log: #59, #64, #65, #63, #68, #66). Item 4 is on this branch.
+- v1 items 1, 2, 3, 4, 6, 7 and 9 are on main (see git log: #59, #64, #65, #71, #63, #68, #66). Item 5 is on this branch.
+- Item 5: a "☀ Today's reharm" pill in the Study toolbar, before the Daily pill (`daily/TodaysReharmPill.tsx`, pure pick in `daily/todaysReharm.ts`). One move a day from the engine's accepted moves up to L3 on the three bundled tunes, seeded by `localPuzzleNumber`, never the same move two days running. It is a plain link `?tune=&level=&move=&play=1`, so Study opens on the move with the ▶ prompt (and skips the hero). The "Today's reharm" GoatCounter event now belongs to this pill; the Daily hub links send "Reharm Daily link".
 - Item 4: once the hero demo has been heard, its card offers "Try it on a tune you know" (`HeroDemoCard.tsx`, `onImport` wired in `App.tsx`). It closes the card, marks the hero seen (`reharm.hero`) and opens the setlist with the iReal import box focused. The import box says "Chords only: the melody check applies once a melody is added." The `TODO(demo-ireal-import)` markers are gone; `mvp-release.md` 11b is settled as "kept".
 - Earlier: PDF crop and in-browser OMR (#60), melody import and the one-move-at-a-time panel (#53, #56), code-quality cleanup steps 1 to 7, CLAUDE.md trim into path-scoped rules (#69).
 
@@ -12,8 +13,8 @@ Work through the v1 plan (`docs/plans/v1-focus.md`) in order: make the reharm di
 - Nothing. Open PR #70 (SUB SHEET bridge) is separate from this plan.
 
 ## Next 3 steps
-1. v1 item 5, "Today's reharm" pill in the Lab: one date-seeded move from theory-core, deep-linked into Study with Play ready (reuse `localPuzzleNumber` and the epoch in `dailyStatus.ts`).
-2. v1 item 8, share: the listen link opens on a Play prompt; auto-captioned before/after clip (`mvp-release.md` item 13).
+1. v1 item 8, share: the listen link already opens on a Play prompt (`play=1`), so check what is left; the auto-captioned before/after clip for r/jazzpiano and Shorts (`mvp-release.md` item 13).
+2. The P0 hygiene in `mvp-release.md` (licences and credits, Catcher beta label, feedback channel, accuracy pass, hardware checks), then tag v1.0.0.
 3. Try "Read the notes" on an iPad (Itai): a Real Book PDF (100 MB or more) and a phone photo; check memory, speed, the 13 MB wasm. Then mirror the model files and `copista-meta.json` to a repo you control and change `BASE` in `src/omr/reader.ts`.
 
 ## Decisions and why

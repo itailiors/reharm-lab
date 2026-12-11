@@ -64,6 +64,7 @@ import { CATEGORY_LABEL, CATEGORY_WASH, paper, seedOf } from "./design/tokens";
 import { trackEvent } from "./analytics";
 import { readBridgeLink, readDeepLink, type DeepLink } from "./deepLink";
 import { DailyPill, DailyRailLink, DailyReturnPill } from "./daily/DailyLinks";
+import { TodaysReharmPill } from "./daily/TodaysReharmPill";
 import { useDailyStatus } from "./daily/useDailyStatus";
 import { PlayPrompt } from "./components/PlayPrompt";
 import { Kbd, ShortcutsHelp, STUDY_SHORTCUTS } from "./components/Shortcuts";
@@ -722,6 +723,7 @@ export function App() {
             >
               📒 Progress
             </button>
+            <TodaysReharmPill />
             <DailyPill status={daily} />
             {/* Study and Coach as tabs; the rest, and the occasional tools, wait behind "More tools" (v1-focus item 2) */}
             <ModeSwitch
