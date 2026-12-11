@@ -53,7 +53,7 @@ async function bundled(id: string): Promise<Tune> {
   return melody ? withMelody(t, melody) : t;
 }
 
-// TODO(demo-ireal-import): the demo's on-device iReal imports (see demoImports.ts); keep or remove before v1.0.0.
+// The demo's on-device iReal imports (see demoImports.ts): kept as a feature (v1-focus item 4).
 const demoTunes = async (): Promise<TuneSummary[]> => {
   const lists = Object.entries(await importedSetlists());
   return [

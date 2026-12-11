@@ -16,13 +16,15 @@ interface Props {
   onPlay: () => void;
   onStop: () => void;
   onDismiss: () => void;
+  /** Open the setlist's iReal import (v1-focus item 4). Offered once the move has been heard. */
+  onImport?: () => void;
 }
 
 /**
  * The first visit's opening move (v1-focus item 3): one ii–V–I heard as written, then with the
  * tritone sub, twice over, while the card shows which one is sounding and where the bass goes.
  */
-export function HeroDemoCard({ hero, pass, sounding, finished, starting, onPlay, onStop, onDismiss }: Props) {
+export function HeroDemoCard({ hero, pass, sounding, finished, starting, onPlay, onStop, onDismiss, onImport }: Props) {
   const l = heroLabels(hero);
   const running = pass !== null;
   // at rest it shows the move's result once heard, the chart as written before
@@ -41,7 +43,7 @@ export function HeroDemoCard({ hero, pass, sounding, finished, starting, onPlay,
           </h2>
           <p className="mt-1 max-w-[60ch] text-sm text-ink-soft md:text-base">
             {finished
-              ? "Same guide tones, new root. Now drag the dial to hear it across the whole tune."
+              ? "Same guide tones, new root. Now drag the dial to hear it across the whole tune, or import a chart you play from iReal Pro (chords only, kept in this browser)."
               : `Bars ${from}–${to}, a ii–V–I: as written, then with the ${prettySymbol(l.original)} swapped for ${prettySymbol(l.reharm)}. Listen to the bass.`}
           </p>
           <div className="mt-3 flex flex-wrap items-center gap-3">
@@ -60,6 +62,16 @@ export function HeroDemoCard({ hero, pass, sounding, finished, starting, onPlay,
                 className="tap-lg cursor-pointer rounded-full border-2 border-ink bg-ink px-4 font-marker text-lg text-paper-light hover:-rotate-1"
               >
                 ▶ {finished ? "Hear it again" : "Hear the tritone sub"}
+              </button>
+            )}
+            {finished && onImport && (
+              <button
+                type="button"
+                data-hero-import
+                onClick={onImport}
+                className="tap-lg cursor-pointer rounded-full border-2 border-ink bg-paper px-4 font-marker hover:-rotate-1 hover:bg-paper-shade"
+              >
+                Try it on a tune you know
               </button>
             )}
             <button

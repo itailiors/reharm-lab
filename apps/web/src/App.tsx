@@ -358,6 +358,11 @@ export function App() {
         markHeroDone();
         setHeroOffer(false);
       }}
+      onImport={() => {
+        markHeroDone();
+        setHeroOffer(false);
+        setLibraryOpen(true);
+      }}
     />
   );
   const narrow = useNarrow();
