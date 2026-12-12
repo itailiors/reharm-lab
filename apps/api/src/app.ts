@@ -1,4 +1,5 @@
-import { bundledTuneSummary, chroma, formBars, generateMoves, IRealParseError, KEYS, parseIRealUrl, BUNDLED_TUNES, findBundledTune, splitTransposedId, transposeTune, withMelody, type Tune } from "@reharm/theory-core";
+import { bundledTuneSummary, chroma, formBars, generateMoves, IRealParseError, KEYS, parseIRealUrl, BUNDLED_TUNES, splitTransposedId, transposeTune, withMelody, type Tune } from "@reharm/theory-core";
+import { findBundledTune } from "@reharm/theory-core/subsheet";
 import { issues, melodyBody } from "./validation";
 import { Hono } from "hono";
 import { demoExplain, loadDemoExplanations, DEMO_EXPLANATIONS_FILE } from "./demo";

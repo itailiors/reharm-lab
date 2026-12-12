@@ -398,6 +398,7 @@ npx tsx apps/web/scripts/gen-demo-history.ts apps/web/src/library/demoHistory.js
   - `react-*.js` 223,094 (68,919); `proofs.worker-*.js` 259,965 (87,715), loaded only by the Proof tab;
   - lazy chunks: CoachPage 49,752 (15,763), ChangesPage 36,830, PracticeMode 26,470, VoicingsPage 25,092, the audio `engine-*.js` 23,294, EngineXRay 17,811, LessonStepper 16,697;
   - CSS `index-*.css` 56,562 (11,206); all 23 JS files together 1,372,104.
+  - **2026-12-12 (MVP P0 item 7):** entry 374,890 (128,625) after the SUB SHEET charts moved to the lazy `subsheet-*.js` (71,960; `@reharm/theory-core/subsheet`, never import it statically from the web app); `react-*.js` 223,094 (68,919); CSS 63,632 (12,381). Biggest entry sources: `learn/lessons/rules.ts` 33 kB, `App.tsx` 20 kB, `MelodyPanel.tsx` 14 kB, `rulesAdvanced.ts` 12 kB.
 - **Sample sources:**
   - Salamander piano (tonejs.github.io);
   - `acoustic_bass` from gleitz/midi-js-soundfonts;

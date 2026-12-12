@@ -42,7 +42,7 @@ Owner key: C = Claude can do and verify it alone; I = needs Itai.
    - **README:** "Fourteen deterministic rules" needs re-counting since secondaryDominant, mediantDominant and oneNoteOnTop landed. Update the feature list and the Musician's Wishlist status.
    - **STATE_OF_THE_UNION** §4/§5: record Harmony Catcher 7a–7d, the rename, and this checklist.
 6. ~~**The 20-second demo GIF** at `docs/media/demo.gif`: the dial turning, chords moving, proofs going green (I records; C can storyboard and script the fake-MIDI shots).~~ Done: cut from Itai's clips 01, 02, 04 and 10 (19 s, 880×550, 10 fps, 4.9 MB) and set as the README hero.
-7. **Release hygiene on the deployed site** (C)
+7. **Release hygiene on the deployed site** (C) *Done 2026-12-12: e2e 84/84 with axe clean on every mode; Lighthouse 13.7 on the live site, mobile perf 79 / a11y 100 / BP 100 / SEO 100 (LCP 2.8 s, TBT 660 ms, CLS 0), desktop 99 / 100 / 100 / 100; production console empty; Study, Coach, Practice, Voicings, Changes, X-ray and the heatmap have no horizontal overflow at 400 px; `?tune&level&move&play`, `?tune=subsheet-…&from=subsheet` deep links open right under `/reharm-lab/`; og:image serves 200 at 1200×630 (re-check the card in a validator once the re-render deploys). Bundle: the entry chunk had grown to 446 kB (132 kB gzip) from the 2026-11-23 baseline 322 kB (110 kB); the 31 SUB SHEET charts moved to a lazy `@reharm/theory-core/subsheet` chunk, so the entry is 375 kB (129 kB gzip). The rest of the growth is new features (rule lessons, research rules, melody panel).*
    - `npm run e2e` green.
    - Axe has no violations on every mode.
    - Lighthouse (perf, a11y, best practices, SEO) recorded; fix anything red.
