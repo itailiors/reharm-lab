@@ -84,11 +84,12 @@ The goal isn't a chord-substitution generator. It's a practice partner that teac
   - Every Control Change travels on a `controlBus`, the twin of the note bus, so later controller features (MIDI learn, a foot switch) plug in the same way.
 
 ### 🧠 The rule library
-Seventeen deterministic rules. Each works in intervals relative to its local target, so it applies in all 12 keys and to tonicized chords:
+Twenty-two deterministic rules. Each works in intervals relative to its local target, so it applies in all 12 keys and to tonicized chords:
 
 | Level | Rules |
 |---|---|
 | L1–L2 | Secondary / related ii–V · secondary dominant · tritone substitution · upper-structure triads (♭VI over V7; II over V7 for a Lydian-dominant 13♯11) · rootless ii–V–I (Type A → B → A grips) · passing diminished (♯I°7 as a rootless V7♭9; chromatic ♭iii°7) · minor line cliché (im → im(maj7) → im7 → im6) |
+| L1–L2, gospel and Barry Harris pack | Sus dominant · first-inversion tonic (I/3 beside IV) · gospel 1–4 walk-up (I – ii7 – I9/3 → IV) · ii–V as one sus chord · 6–diminished alternation (I6 – vii°7) |
 | L3 | Gospel half-step turnaround · backdoor ii–V (iv–♭VII7) · ♭VI–♭VII–I · borrowed iv (minor plagal) · common-tone diminished · mediant dominant (the V7 of iii) |
 | L4 | Coltrane substitution (three key centres a major 3rd apart) · constant structure (the target's shape planed down by half steps) · one note on top (re-harmonizes under a held melody note) |
 

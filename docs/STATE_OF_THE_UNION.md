@@ -271,7 +271,7 @@ Moved to the root `CLAUDE.md` (loaded automatically in every session): the archi
 
 1. ~~**Phase 6:** the five-persona review~~ **Done:** `0012323` (#10, engineer items), `ff9e242` (deferred calls), `0a402df` (#13, beginner wording).
 2. **Read the ⚙ counters** after a week of real use, from about 2026-11-27 (`learn.finish`, `prereq.continueAnyway / prereq.view`, `why.open`). If Continue anyway is ≥ 50%, build 3f ("I know this" test-out, parked).
-3. ~~**Waiting on Itai:** A/B the experimental "Warm club" band sound on `exp/warm-band-tone` (no PR yet)~~ **Done (2026-12-05):** merged as an opt-in "Band sound" option; Clean is the default. ~~Claude-written demo Deep Dives~~ (done 2026-11-23); ~~the og-card re-render~~ (done 2026-11-25: it now says 17 rules / 9 claims).
+3. ~~**Waiting on Itai:** A/B the experimental "Warm club" band sound on `exp/warm-band-tone` (no PR yet)~~ **Done (2026-12-05):** merged as an opt-in "Band sound" option; Clean is the default. ~~Claude-written demo Deep Dives~~ (done 2026-11-23); ~~the og-card re-render~~ (done 2026-11-25: 17 rules / 9 claims; re-rendered 2026-12-12: 22 rules / 10 claims, held to the code by `apps/web/src/publicCounts.test.ts`).
 
 **The launch track now lives in `docs/plans/mvp-release.md` (the MVP checklist). Follow that; the section "Next: the launch track" below is background.**
 4. **Decided (Itai, 2026-11-23): readable spellings stay.** Some rule chords in flat keys are spelled enharmonically, e.g. ♭VI–♭VII in G♭ reads Dmaj7 → E6/9, not E𝄫maj7 → F♭6/9. Not a gap; don't "fix" it to strict letter spelling.

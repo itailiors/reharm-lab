@@ -5,6 +5,8 @@
     "C:/Program Files/Google/Chrome/Application/chrome.exe" --headless --disable-gpu --hide-scrollbars \
       --window-size=1200,630 --virtual-time-budget=6000 \
       --screenshot=apps/web/public/og-image.png apps/web/scripts/og-card.html
+  On Windows pass both as absolute paths, the page as a file:///C:/... URL, or Chrome treats it as a host name.
+  The rule and claim counts below are checked against the code by apps/web/src/publicCounts.test.ts.
 -->
 <html lang="en">
   <head>
@@ -79,8 +81,8 @@
         <h1>Reharm<br />Lab</h1>
         <p class="tag">A <b>deterministic</b> jazz reharmonization engine you can <b>play</b>: from ii–Vs to L4 Coltrane changes, every move checked against the melody.</p>
         <ul>
-          <li>17 rules · 5 levels · voice-led and melody-safe</li>
-          <li>9 claims proven live in your browser</li>
+          <li>22 rules · 5 levels · voice-led and melody-safe</li>
+          <li>10 claims proven live in your browser</li>
           <li>MIDI, walking bass &amp; brushes, practice coach</li>
         </ul>
       </div>

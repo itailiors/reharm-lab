@@ -37,7 +37,7 @@ Owner key: C = Claude can do and verify it alone; I = needs Itai.
 4. **A feedback channel** (C builds, I picks where it goes). The release exists to get feedback, and today there's no way to send any.
    - Add a "💬 Feedback" link in Settings and in the README footer.
    - Zero-cost options: GitHub Issues with an issue template, or a free form (Tally or Google Forms).
-5. **Accuracy pass** (C)
+5. **Accuracy pass** (C) *Done 2026-12-12: OG card re-rendered at 22 rules / 10 claims, README rule library says twenty-two and lists the gospel and Barry Harris pack; `apps/web/src/publicCounts.test.ts` fails if either drifts from `RULES` / `PROOFS`. STATE_OF_THE_UNION counts were fixed in #66.*
    - **OG card:** it says "11 rules · 8 claims". Re-count from `RULES` and `PROOFS`, re-render, and consider generating the numbers.
    - **README:** "Fourteen deterministic rules" needs re-counting since secondaryDominant, mediantDominant and oneNoteOnTop landed. Update the feature list and the Musician's Wishlist status.
    - **STATE_OF_THE_UNION** §4/§5: record Harmony Catcher 7a–7d, the rename, and this checklist.
