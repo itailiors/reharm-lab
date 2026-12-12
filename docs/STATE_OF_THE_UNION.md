@@ -271,7 +271,7 @@ Moved to the root `CLAUDE.md` (loaded automatically in every session): the archi
 
 1. ~~**Phase 6:** the five-persona review~~ **Done:** `0012323` (#10, engineer items), `ff9e242` (deferred calls), `0a402df` (#13, beginner wording).
 2. **Read the ⚙ counters** after a week of real use, from about 2026-11-27 (`learn.finish`, `prereq.continueAnyway / prereq.view`, `why.open`). If Continue anyway is ≥ 50%, build 3f ("I know this" test-out, parked).
-3. ~~**Waiting on Itai:** A/B the experimental "Warm club" band sound on `exp/warm-band-tone` (no PR yet)~~ **Done (2026-12-05):** merged as an opt-in "Band sound" option; Clean is the default. ~~Claude-written demo Deep Dives~~ (done 2026-11-23); ~~the og-card re-render~~ (done 2026-11-25: it now says 17 rules / 9 claims).
+3. ~~**Waiting on Itai:** A/B the experimental "Warm club" band sound on `exp/warm-band-tone` (no PR yet)~~ **Done (2026-12-05):** merged as an opt-in "Band sound" option; Clean is the default. ~~Claude-written demo Deep Dives~~ (done 2026-11-23); ~~the og-card re-render~~ (done 2026-11-25: 17 rules / 9 claims; re-rendered 2026-12-12: 22 rules / 10 claims, held to the code by `apps/web/src/publicCounts.test.ts`).
 
 **The launch track now lives in `docs/plans/mvp-release.md` (the MVP checklist). Follow that; the section "Next: the launch track" below is background.**
 4. **Decided (Itai, 2026-11-23): readable spellings stay.** Some rule chords in flat keys are spelled enharmonically, e.g. ♭VI–♭VII in G♭ reads Dmaj7 → E6/9, not E𝄫maj7 → F♭6/9. Not a gap; don't "fix" it to strict letter spelling.
@@ -398,6 +398,7 @@ npx tsx apps/web/scripts/gen-demo-history.ts apps/web/src/library/demoHistory.js
   - `react-*.js` 223,094 (68,919); `proofs.worker-*.js` 259,965 (87,715), loaded only by the Proof tab;
   - lazy chunks: CoachPage 49,752 (15,763), ChangesPage 36,830, PracticeMode 26,470, VoicingsPage 25,092, the audio `engine-*.js` 23,294, EngineXRay 17,811, LessonStepper 16,697;
   - CSS `index-*.css` 56,562 (11,206); all 23 JS files together 1,372,104.
+  - **2026-12-12 (MVP P0 item 7):** entry 374,890 (128,625) after the SUB SHEET charts moved to the lazy `subsheet-*.js` (71,960; `@reharm/theory-core/subsheet`, never import it statically from the web app); `react-*.js` 223,094 (68,919); CSS 63,632 (12,381). Biggest entry sources: `learn/lessons/rules.ts` 33 kB, `App.tsx` 20 kB, `MelodyPanel.tsx` 14 kB, `rulesAdvanced.ts` 12 kB.
 - **Sample sources:**
   - Salamander piano (tonejs.github.io);
   - `acoustic_bass` from gleitz/midi-js-soundfonts;

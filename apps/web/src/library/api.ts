@@ -1,4 +1,4 @@
-import { BUNDLED_TUNES, bundledTuneSummary, findBundledTune, withMelody, type NoteEvent, type Tune, type TuneSummary } from "@reharm/theory-core";
+import { BUNDLED_TUNES, bundledTuneSummary, withMelody, type NoteEvent, type Tune, type TuneSummary } from "@reharm/theory-core";
 import { DEMO } from "../demo";
 import { apiFetch, reportApiUnreachable } from "./apiStatus";
 import { importedMelody, importedSetlists, importedTune, importedTunes, importLocally, removeImported, saveLocalMelody } from "./demoImports";
@@ -46,8 +46,12 @@ async function call<T>(path: string, init?: RequestInit): Promise<T> {
 // ── the read-only demo: the bundled tunes stand in for the library (no API, no writes) ──
 const DEMO_SETLIST = "Demo library";
 const summary = (t: Tune): TuneSummary => bundledTuneSummary(t, [DEMO_SETLIST]);
+// The SUB SHEET charts (~70 kB) load only when a link asks for one, so they stay out of the entry chunk.
+const findTune = async (id: string): Promise<Tune | undefined> =>
+  id.startsWith("subsheet-") ? (await import("@reharm/theory-core/subsheet")).findBundledTune(id) : BUNDLED_TUNES.find((t) => t.id === id);
+
 async function bundled(id: string): Promise<Tune> {
-  const t = findBundledTune(id) ?? (await importedTune(id));
+  const t = (await findTune(id)) ?? (await importedTune(id));
   if (!t) throw new LibraryError(`“${id}” isn't in the demo library.`, 404);
   const melody = await importedMelody(id); // a melody the visitor entered, kept in this browser
   return melody ? withMelody(t, melody) : t;
