@@ -1,7 +1,7 @@
 import { isDominant, isMajorQ, isMinorQ, mod, nameChord, resolvesDownFifth, chroma, spellChroma, type NamedChord } from "@reharm/theory-core";
 
 /**
- * What the Hands cam draws, read from the notes alone: the chord's guide tones, its tensions and an
+ * What Harmonic X-Ray draws, read from the notes alone: the chord's guide tones, its tensions and an
  * upper-structure triad (`describeVoicing`), and the musical events between two successive strikes
  * that each get an animation (`detectEvents`). Pure, so the overlay never decides any theory.
  */

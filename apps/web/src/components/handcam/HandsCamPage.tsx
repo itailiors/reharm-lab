@@ -25,7 +25,7 @@ const CAMERA_NOTE: Partial<Record<CameraState, string>> = {
 };
 
 /**
- * Hands cam (working name; the product name is open): film your hands from above while you play,
+ * Harmonic X-Ray (code folder: handcam, to stay clear of the Engine X-ray in components/xray): film your hands from above while you play,
  * and the page names each chord and draws its voice leading over the keys, then records a 9:16
  * clip for a phone. Notes come from the note bus (MIDI, or the computer keyboard), or from the
  * built-in demo; with no camera the keys are drawn instead.
@@ -192,7 +192,7 @@ export function HandsCamPage({ midiStatus, onConnectMidi, onClose }: { midiStatu
       const url = URL.createObjectURL(new Blob(chunks, { type: pick.mime.split(";")[0] }));
       const a = document.createElement("a");
       a.href = url;
-      a.download = `hands-cam-${new Date().toISOString().slice(0, 19).replace(/[T:]/g, "-")}.${pick.ext}`;
+      a.download = `harmonic-x-ray-${new Date().toISOString().slice(0, 19).replace(/[T:]/g, "-")}.${pick.ext}`;
       a.click();
       setTimeout(() => URL.revokeObjectURL(url), 10_000);
     };
@@ -247,16 +247,16 @@ export function HandsCamPage({ midiStatus, onConnectMidi, onClose }: { midiStatu
         <header className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 id="handcam-h" className="text-2xl font-extrabold uppercase tracking-wide">
-              🎥 Hands cam <span className="text-sm font-normal opacity-70">beta</span>
+              🎥 Harmonic X-Ray <span className="text-sm font-normal opacity-70">beta</span>
             </h2>
             <p className="text-sm opacity-75">Film your hands from above: each chord is named live, with its voice leading drawn over the keys.</p>
           </div>
-          <button type="button" onClick={onClose} disabled={recording} aria-label="Close Hands cam" className="cursor-pointer text-3xl leading-none disabled:opacity-40">
+          <button type="button" onClick={onClose} disabled={recording} aria-label="Close Harmonic X-Ray" className="cursor-pointer text-3xl leading-none disabled:opacity-40">
             ×
           </button>
         </header>
 
-        <div className="flex flex-wrap items-center gap-2" role="toolbar" aria-label="Hands cam controls">
+        <div className="flex flex-wrap items-center gap-2" role="toolbar" aria-label="Harmonic X-Ray controls">
           <button type="button" className={btn} style={{ borderColor: FILAMENT.guide }} onClick={() => void startCamera()} disabled={cameraOn || camera === "starting"}>
             {cameraOn ? "📷 Camera on" : camera === "starting" ? "Starting…" : "📷 Start camera"}
           </button>
@@ -309,7 +309,7 @@ export function HandsCamPage({ midiStatus, onConnectMidi, onClose }: { midiStatu
 
         <div className="flex flex-col gap-4 lg:flex-row lg:items-start">
           <div ref={wrap} className="relative min-w-0 flex-1 overflow-hidden rounded-lg">
-            <canvas ref={stage} width={STAGE_W} height={STAGE_H} className="block h-auto w-full" aria-label={chordText ? `Hands cam: ${prettySymbol(chordText)}` : "Hands cam: waiting for a chord"} role="img" />
+            <canvas ref={stage} width={STAGE_W} height={STAGE_H} className="block h-auto w-full" aria-label={chordText ? `Harmonic X-Ray: ${prettySymbol(chordText)}` : "Harmonic X-Ray: waiting for a chord"} role="img" />
             {calibrating &&
               (["low", "high"] as const).map((which) => (
                 <button

@@ -750,7 +750,7 @@ export function App() {
                   />
                   <MoreItem
                     icon="🎥"
-                    label="Hands cam (beta)"
+                    label="Harmonic X-Ray (beta)"
                     hint="Film your hands: live chord names and voice-leading lines, recorded as a 9:16 clip"
                     onClick={() => {
                       close();
