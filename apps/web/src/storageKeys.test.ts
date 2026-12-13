@@ -17,6 +17,7 @@ const KEYS = [
   "reharm.channelVolumes",
   "reharm.countIn",
   "reharm.explain",
+  "reharm.handcam", // Hands cam keyboard calibration
   "reharm.hero",
   "reharm.improvOctaves",
   "reharm.improvView",

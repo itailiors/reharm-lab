@@ -9,6 +9,8 @@ export const VoicingsPage = lazyWithPreload(() => import("./components/voicings/
 // The X-ray (and, inside it, the Proof tab's fast-check worker) only loads when opened.
 export const PracticeDashboard = lazyWithPreload(() => import("./components/progress/PracticeDashboard").then((m) => m.PracticeDashboard));
 export const EngineXRay = lazyWithPreload(() => import("./components/xray/EngineXRay").then((m) => m.EngineXRay));
-export const PracticeMode = lazyWithPreload(() => import("./components/practice/PracticeMode").then((m) => m.PracticeMode));
+// Hands cam (camera + overlay + 9:16 recorder) only loads when opened from More tools; never prefetched.
+export const HandsCamPage = lazyWithPreload(() => import("./components/handcam/HandsCamPage").then((m) => m.HandsCamPage));
+export const PracticeMode =lazyWithPreload(() => import("./components/practice/PracticeMode").then((m) => m.PracticeMode));
 // Study's heatmap sits in the folded "Solo over it" panel (shared with Practice Mode's chunk).
 export const ImprovHeatmap = lazyWithPreload(() => import("./components/practice/ImprovHeatmap").then((m) => m.ImprovHeatmap));
