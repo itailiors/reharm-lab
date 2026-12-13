@@ -11,12 +11,12 @@ export interface Voicing {
   chord: NamedChord | null;
 }
 
-export type GuideLabel = "3" | "7";
-export interface Mark {
+type GuideLabel = "3" | "7";
+interface Mark {
   note: number;
   label: string;
 }
-export interface UpperStructure {
+interface UpperStructure {
   /** The triad's three keys, low to high. */
   notes: [number, number, number];
   /** "E", "F#m"… */
@@ -64,7 +64,7 @@ export function describeVoicing(v: Voicing): VoicingView {
  * resolution. Only the four highest keys are searched, close position (within an octave), so an
  * inner-voice accident doesn't count.
  */
-export function upperStructure(v: Voicing): UpperStructure | null {
+function upperStructure(v: Voicing): UpperStructure | null {
   const c = v.chord;
   if (!c || !isDominant(c.quality) || v.notes.length < 4) return null;
   const top = [...v.notes].sort((a, b) => a - b).slice(-4);

@@ -56,7 +56,7 @@ export const RANGES = [
 ] as const;
 
 /** A first guess before any dragging: the keys across the middle of a level overhead shot. */
-export const DEFAULT_CALIBRATION: Calibration = { low: { x: 0.06, y: 0.62 }, high: { x: 0.94, y: 0.62 }, lowNote: 36, highNote: 96 };
+const DEFAULT_CALIBRATION: Calibration = { low: { x: 0.06, y: 0.62 }, high: { x: 0.94, y: 0.62 }, lowNote: 36, highNote: 96 };
 
 const KEY = "reharm.handcam";
 const isPoint = (p: unknown): p is Point => !!p && typeof p === "object" && Number.isFinite((p as Point).x) && Number.isFinite((p as Point).y);
