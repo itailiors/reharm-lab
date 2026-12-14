@@ -120,6 +120,37 @@ export interface ChartReading {
 const READER_URL = (import.meta.env.VITE_READER_URL as string | undefined)?.replace(/\/+$/, "");
 export const canReadCharts = !DEMO || !!READER_URL;
 
+/** Longest side a photo is sent at: plenty for chord symbols (the test pages read well at 800–950 px). */
+const SEND_PX = 2400;
+
+/**
+ * A photo shrunk to SEND_PX on its long side as a JPEG, so a 12 MP phone picture stays well under the
+ * reader's 5 MB image limit and uploads fast. PDFs, small pictures and anything the browser can't
+ * decode (HEIC outside Safari) go as they are, and the server says what it can't take.
+ */
+async function forSending(page: Blob): Promise<Blob> {
+  if (!page.type.startsWith("image/")) return page;
+  try {
+    const bitmap = await createImageBitmap(page);
+    const scale = SEND_PX / Math.max(bitmap.width, bitmap.height);
+    if (scale >= 1 && page.size < 4 * 1024 * 1024) {
+      bitmap.close();
+      return page;
+    }
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.round(bitmap.width * Math.min(1, scale));
+    canvas.height = Math.round(bitmap.height * Math.min(1, scale));
+    const g = canvas.getContext("2d")!;
+    g.fillStyle = "#fff"; // a transparent PNG would turn black in a JPEG
+    g.fillRect(0, 0, canvas.width, canvas.height);
+    g.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    bitmap.close();
+    return (await new Promise<Blob | null>((r) => canvas.toBlob(r, "image/jpeg", 0.9))) ?? page;
+  } catch {
+    return page;
+  }
+}
+
 async function hostedRead(page: Blob): Promise<ChartReading> {
   const res = await fetch(`${READER_URL}/api/read-chart`, { method: "POST", body: page }).catch(() => null);
   if (!res) throw new LibraryError("Can't reach the chord reader. Check your connection, or type the chords in.");
@@ -129,12 +160,11 @@ async function hostedRead(page: Blob): Promise<ChartReading> {
 }
 
 /** Sends the page to the API (the library's, or the hosted reader in the demo), which has Anthropic read it and stores nothing. */
-export const readChart = (page: Blob): Promise<ChartReading> =>
-  DEMO
-    ? READER_URL
-      ? hostedRead(page)
-      : Promise.reject(new LibraryError("The demo can't read lead sheets.", 403))
-    : call<ChartReading>("/read-chart", { method: "POST", body: page });
+export const readChart = async (page: Blob): Promise<ChartReading> => {
+  if (DEMO && !READER_URL) throw new LibraryError("The demo can't read lead sheets.", 403);
+  const body = await forSending(page);
+  return DEMO ? hostedRead(body) : call<ChartReading>("/read-chart", { method: "POST", body });
+};
 export const importIReal = (url: string): Promise<ImportResult> =>
   DEMO
     ? Promise.resolve().then(async () => {

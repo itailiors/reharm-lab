@@ -32,9 +32,17 @@ export function callCostUsd(model: string, usage: { input_tokens: number; output
 
 export type QuotaRefusal = { reason: "visitor" | "monthly"; message: string };
 
+/**
+ * Set aside for every page being read until its real cost is known, so pages read at the same moment
+ * can't all slip under the budget: about a 4-page PDF read by Haiku and then by Sonnet.
+ */
+export const RESERVE_USD = 0.1;
+
 export class ReadQuota {
   private visitors = new Map<string, { day: string; count: number }>();
   private spend: { month: string; usd: number };
+  /** Pages being read right now; each holds RESERVE_USD of the budget. */
+  private inFlight = 0;
   private readonly now: () => number;
 
   constructor(private readonly opts: QuotaOptions) {
@@ -53,10 +61,13 @@ export class ReadQuota {
   private day = () => new Date(this.now()).toISOString().slice(0, 10);
   private month = () => new Date(this.now()).toISOString().slice(0, 7);
 
-  /** Counts one page for this visitor; null when it may be read, else why not. Call before spending anything. */
+  /**
+   * Counts one page for this visitor and sets aside RESERVE_USD; null when it may be read, else why not.
+   * Call before spending anything, and `done()` once the page is finished, read or not.
+   */
   take(visitor: string): QuotaRefusal | null {
     if (this.spend.month !== this.month()) this.spend = { month: this.month(), usd: 0 };
-    if (this.spend.usd >= this.opts.monthlyUsd) {
+    if (this.spend.usd + (this.inFlight + 1) * RESERVE_USD > this.opts.monthlyUsd) {
       return { reason: "monthly", message: "The chord reader has used up this month's budget. Type the chords in, or try again next month." };
     }
     const day = this.day();
@@ -68,7 +79,16 @@ export class ReadQuota {
       return { reason: "visitor", message: `That's ${this.opts.perVisitorPerDay} pages today, the daily limit. Type the chords in, or come back tomorrow.` };
     }
     this.visitors.set(visitor, { day, count: count + 1 });
+    this.inFlight++;
     return null;
+  }
+
+  /** The page `take()` let through is finished: its reserve is released. `charged` false gives the visitor the page back (no model call ran). */
+  done(visitor: string, charged: boolean) {
+    this.inFlight = Math.max(0, this.inFlight - 1);
+    if (charged) return;
+    const seen = this.visitors.get(visitor);
+    if (seen && seen.count > 0) seen.count--;
   }
 
   /** Adds one model call's estimated cost to the month. */

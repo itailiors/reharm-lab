@@ -268,7 +268,18 @@ export interface ReadDeps {
 }
 
 /** The chords on a lead-sheet page, for the player to check. Throws ReadError with an HTTP status. */
-export async function readChart(bytes: Uint8Array, deps: ReadDeps = {}): Promise<ChartReading> {
+/** Anthropic's limit for one image sent inline (the web app shrinks photos well below it before sending). */
+export const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
+/** Every PDF page is billed as input, so a whole fake book is refused; a lead sheet is a page or two. */
+const MAX_PDF_PAGES = 4;
+
+/** Page objects in a PDF; 0 when they are packed in compressed object streams and can't be counted cheaply. */
+export function pdfPageCount(b: Uint8Array): number {
+  return (Buffer.from(b.buffer, b.byteOffset, b.byteLength).toString("latin1").match(/\/Type\s*\/Page(?![a-zA-Z])/g) ?? []).length;
+}
+
+/** The page if the reader can take it, else a ReadError saying why. Costs nothing: call it before counting a visitor's page. */
+export function checkPage(bytes: Uint8Array): Page {
   if (!bytes.length) throw new ReadError("No page was sent.", 400);
   if (bytes.length > MAX_PAGE_BYTES) throw new ReadError(`That file is over ${MAX_PAGE_BYTES / 1024 / 1024} MB. Try a smaller photo or a single page.`, 413);
   const page = sniffPage(bytes);
@@ -278,16 +289,36 @@ export async function readChart(bytes: Uint8Array, deps: ReadDeps = {}): Promise
       415,
     );
   }
+  if (page.kind === "image" && bytes.length > MAX_IMAGE_BYTES) throw new ReadError("That picture is over 5 MB. Try a smaller photo or a screenshot of the page.", 413);
+  const pages = page.kind === "pdf" ? pdfPageCount(bytes) : 0;
+  if (pages > MAX_PDF_PAGES) {
+    throw new ReadError(`That PDF has ${pages} pages. Save just the page with your tune (or take a screenshot of it) and try again.`, 413);
+  }
+  return page;
+}
+
+export async function readChart(bytes: Uint8Array, deps: ReadDeps = {}): Promise<ChartReading> {
+  const page = checkPage(bytes);
   const log = deps.log ?? (() => {});
   const base64 = Buffer.from(bytes).toString("base64");
+  let best: ChartReading | null = null;
 
   try {
     const client = deps.client ?? getDefaultClient();
     const small = page.kind === "image" && page.width !== null && page.width < SMALL_IMAGE_PX;
-    let best: ChartReading | null = null;
 
     for (const model of small ? [SHARP_MODEL] : [FAST_MODEL, SHARP_MODEL]) {
-      const res = await ask(client, model, page, base64);
+      let res: ParseResult;
+      try {
+        res = await ask(client, model, page, base64);
+      } catch (err) {
+        // the second look failed (overloaded, rate-limited, offline): the first reading still stands
+        if (best?.bars.some(Boolean) && err instanceof Anthropic.APIError) {
+          log(`[read-chart] ${model} failed (${err.status ?? "no status"}); keeping the first reading`);
+          break;
+        }
+        throw err;
+      }
       deps.onCall?.(res.model, res.usage);
       log(`[read-chart] ${res.model} · ${res.stop_reason} · ${res.usage.input_tokens} in / ${res.usage.output_tokens} out`);
       if (!usable(res)) continue;

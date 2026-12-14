@@ -7,7 +7,7 @@ import { bodyLimit } from "hono/body-limit";
 import { cors } from "hono/cors";
 import { demoExplain, loadDemoExplanations, DEMO_EXPLANATIONS_FILE } from "./demo";
 import { DEV, explainMove, ExplainError, MODEL } from "./explain";
-import { MAX_PAGE_BYTES, readChart, ReadError, type ReadDeps } from "./readChart";
+import { checkPage, MAX_PAGE_BYTES, readChart, ReadError, type ReadDeps } from "./readChart";
 import { callCostUsd, ReadQuota, type QuotaOptions } from "./readQuota";
 import { catchRoutes } from "./catches/routes";
 import { practiceRoutes } from "./practice/routes";
@@ -200,21 +200,31 @@ export async function createApp(opts: AppOptions) {
   if (readerOn) {
     const tooBig = `That file is over ${MAX_PAGE_BYTES / 1024 / 1024} MB. Try a smaller photo or a single page.`;
     app.post("/read-chart", bodyLimit({ maxSize: MAX_PAGE_BYTES, onError: (c) => c.json({ error: tooBig }, 413) }), async (c) => {
-      const refused = quota.take(visitorOf(c));
-      if (refused) return c.json({ error: refused.message, code: refused.reason }, 429);
+      const visitor = visitorOf(c);
+      let taken = false;
+      let charged = false;
       try {
         const page = new Uint8Array(await c.req.arrayBuffer());
+        checkPage(page); // a file the reader can't take costs the visitor nothing
+        const refused = quota.take(visitor);
+        if (refused) return c.json({ error: refused.message, code: refused.reason }, 429);
+        taken = true;
         return c.json(
           await readChart(page, {
             ...reader.deps,
             log: DEV ? (l) => console.log(l) : undefined,
-            onCall: (model, usage) => quota.spent(callCostUsd(model, usage)),
+            onCall: (model, usage) => {
+              charged = true;
+              quota.spent(callCostUsd(model, usage));
+            },
           }),
         );
       } catch (err) {
         if (err instanceof ReadError) return c.json({ error: err.message }, err.status);
         console.error("[read-chart] unexpected error", err instanceof Error ? err.message : err);
         return c.json({ error: "Unexpected server error. See the API console." }, 502);
+      } finally {
+        if (taken) quota.done(visitor, charged);
       }
     });
   }

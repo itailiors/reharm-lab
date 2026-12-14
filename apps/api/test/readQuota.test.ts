@@ -4,7 +4,7 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { createApp } from "../src/app";
 import type { ReadClient } from "../src/readChart";
-import { callCostUsd, ReadQuota } from "../src/readQuota";
+import { callCostUsd, ReadQuota, RESERVE_USD } from "../src/readQuota";
 
 const DAY = 24 * 60 * 60 * 1000;
 const at = (iso: string) => () => Date.parse(iso);
@@ -23,12 +23,30 @@ describe("ReadQuota", () => {
 
   it("stops everyone once the month's estimated spend reaches the budget, and starts again next month", () => {
     let now = Date.parse("2026-12-31T23:00:00Z");
-    const q = new ReadQuota({ perVisitorPerDay: 100, monthlyUsd: 0.01, now: () => now });
+    const q = new ReadQuota({ perVisitorPerDay: 100, monthlyUsd: 1, now: () => now });
     expect(q.take("a")).toBeNull();
-    q.spent(0.01);
+    q.spent(1);
+    q.done("a", true);
     expect(q.take("b")).toMatchObject({ reason: "monthly" });
     now = Date.parse("2027-01-01T00:30:00Z");
     expect(q.take("b")).toBeNull();
+  });
+
+  it("sets aside a worst-case cost for every page being read, so simultaneous pages can't overshoot", () => {
+    const q = new ReadQuota({ perVisitorPerDay: 100, monthlyUsd: 3 * RESERVE_USD });
+    expect([q.take("a"), q.take("b"), q.take("c")]).toEqual([null, null, null]);
+    expect(q.take("d")).toMatchObject({ reason: "monthly" });
+    q.done("a", true); // finished (and cheaper than its reserve): room again
+    expect(q.take("d")).toBeNull();
+  });
+
+  it("gives the page back when no model call ran", () => {
+    const q = new ReadQuota({ perVisitorPerDay: 1, monthlyUsd: 5 });
+    expect(q.take("a")).toBeNull();
+    q.done("a", false);
+    expect(q.take("a")).toBeNull();
+    q.done("a", true);
+    expect(q.take("a")).toMatchObject({ reason: "visitor" });
   });
 
   it("keeps the month's spend across a restart, but not into the next month", () => {
@@ -105,9 +123,15 @@ describe("POST /api/read-chart limits", () => {
     expect(res.status).toBe(413);
   });
 
+  it("doesn't count a file it can't read against the visitor", async () => {
+    const { app } = await createApp({ demo: true, reader: { public: true, quota: { perVisitorPerDay: 1, monthlyUsd: 5 }, deps: { client } } });
+    expect((await app.request("/api/read-chart", { method: "POST", body: "not a page", headers: { "x-forwarded-for": "192.0.2.1" } })).status).toBe(415);
+    expect((await app.request("/api/read-chart", post({ "x-forwarded-for": "192.0.2.1" }))).status).toBe(200);
+  });
+
   it("stops at the monthly budget, counting what each call cost", async () => {
-    // one call is 2000 in / 3000 out on Haiku: $0.0017
-    const { app } = await createApp({ demo: true, reader: { public: true, quota: { perVisitorPerDay: 100, monthlyUsd: 0.003 }, deps: { client } } });
+    // one call is 2000 in / 3000 out on Haiku: $0.0017; each page in flight holds RESERVE_USD
+    const { app } = await createApp({ demo: true, reader: { public: true, quota: { perVisitorPerDay: 100, monthlyUsd: RESERVE_USD + 0.003 }, deps: { client } } });
     expect((await app.request("/api/read-chart", post())).status).toBe(200);
     expect((await app.request("/api/read-chart", post())).status).toBe(200);
     const third = await app.request("/api/read-chart", post());

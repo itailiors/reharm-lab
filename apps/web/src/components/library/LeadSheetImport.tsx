@@ -37,6 +37,13 @@ export function LeadSheetImport({ onCancel, onImported }: Props) {
   const [readNotes, setReadNotes] = useState<string[]>([]);
   const file = useRef<HTMLInputElement>(null);
 
+  /** The flags and notes belong to the page that was read: drop them when it changes. */
+  const forgetReading = () => {
+    setReadError(null);
+    setUnsure(new Set());
+    setReadNotes([]);
+  };
+
   const readPage = async () => {
     if (!page || reading) return;
     if (bars.some(Boolean) && !window.confirm("Replace the chords you typed with what the reader finds?")) return;
@@ -69,8 +76,10 @@ export function LeadSheetImport({ onCancel, onImported }: Props) {
     if (!f) return;
     const kind = pageKindOf(new Uint8Array(await f.slice(0, 16).arrayBuffer()));
     setFileError(kind ? null : "That isn't a PDF or a picture.");
-    if (kind) setPage({ kind, name: f.name, file: f });
-    setReadError(null);
+    if (kind) {
+      setPage({ kind, name: f.name, file: f });
+      forgetReading();
+    }
   };
 
   const submit = async () => {
@@ -105,7 +114,12 @@ export function LeadSheetImport({ onCancel, onImported }: Props) {
         <div className={page ? "grid gap-4 lg:grid-cols-2" : "space-y-4"}>
           <div className="min-w-0 space-y-2 lg:self-start">
             {page ? (
-              <ScorePage source={page} onClose={() => setPage(null)} copy="chords into the boxes" stays={canReadCharts ? "stays on this device until you ask for it to be read" : undefined} />
+              <ScorePage
+                source={page}
+                onClose={() => {
+                  setPage(null);
+                  forgetReading();
+                }} copy="chords into the boxes" stays={canReadCharts ? "stays on this device until you ask for it to be read" : undefined} />
             ) : (
               <button type="button" data-choose-page onClick={() => file.current?.click()} className={`${pill} bg-ink text-paper-light`}>
                 📂 Open a photo or PDF

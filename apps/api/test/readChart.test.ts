@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
+import Anthropic from "@anthropic-ai/sdk";
 import { chartProblems } from "@reharm/theory-core";
-import { FAST_MODEL, MAX_PAGE_BYTES, playingOrder, readChart, ReadError, SHARP_MODEL, sniffPage, tidyBar, type ReadClient } from "../src/readChart";
+import { FAST_MODEL, MAX_IMAGE_BYTES, MAX_PAGE_BYTES, pdfPageCount, playingOrder, readChart, ReadError, SHARP_MODEL, sniffPage, tidyBar, type ReadClient } from "../src/readChart";
 
 // ── tiny fake pages: only their headers matter here ──
 function png(width: number) {
@@ -171,6 +172,30 @@ describe("readChart", () => {
     expect(r.bars).toEqual(["Cm7", "F7", "Cm7", "F7", "Bb"]);
     expect(r.unsure).toEqual([2, 4]);
     expect(r.notes).toContain("Left out an opening bar with no chord (a pickup?).");
+  });
+
+  it("keeps the first reading when the second look fails at the API", async () => {
+    const s = stub({ [FAST_MODEL]: { ...CLEAN, unsure: [1, 2, 3] } });
+    const parse = s.client.beta.messages.parse;
+    s.client.beta.messages.parse = async (p: any) => {
+      if (p.model === SHARP_MODEL) throw new Anthropic.APIError(529, { type: "overloaded_error" }, "Overloaded", new Headers());
+      return parse(p);
+    };
+    const r = await readChart(jpeg(3024), { client: s.client });
+    expect(r.model).toBe(FAST_MODEL);
+    expect(r.bars).toEqual(CLEAN.bars);
+  });
+
+  it("refuses a PDF of many pages and a picture over 5 MB, before calling anything", async () => {
+    const s = stub({});
+    const book = new TextEncoder().encode(`%PDF-1.7\n<< /Type /Pages /Count 6 >>\n${"<< /Type /Page >>\n".repeat(6)}`);
+    expect(pdfPageCount(book)).toBe(6);
+    await expect(readChart(book, { client: s.client })).rejects.toThrow(/6 pages/);
+    const huge = new Uint8Array(MAX_IMAGE_BYTES + 1);
+    huge.set(jpeg(3024));
+    await expect(readChart(huge, { client: s.client })).rejects.toMatchObject({ status: 413 });
+    expect(s.calls).toEqual([]);
+    expect(pdfPageCount(new TextEncoder().encode("%PDF-1.7\n<< /Type /Page >>"))).toBe(1);
   });
 
   it("refuses what isn't a page before calling anything", async () => {
