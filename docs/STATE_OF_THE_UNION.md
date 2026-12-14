@@ -337,13 +337,13 @@ Moved to the root `CLAUDE.md` (loaded automatically in every session): the archi
   - ~~focus rings~~ **Done** (`948444d`);
   - ~~Playwright golden paths~~ **Done:** `e2e/` (`npm run e2e`) against the static demo build on :4175, with the fake-MIDI recipe. Not in `npm test`; CI runs it after the demo build.
 
-**Open Studio research (2026-11-19):** `docs/research/open-studio-ideas.md` maps Adam Maness's *Harmony Games* / *Lead Sheet Breakdown*, "Sugar Chords" and Peter Martin's ATTYA sheets against the engine. It lists 7 rule candidates (One Note on Top first), voicing styles (drop-2/3, shell, three-zone, melody-on-top, 6-dim), Changes rounds and practice tools. Mirrored in Notion under "OpenS reharm techniques".
+**Course research (2026-11-19):** rule candidates, voicing styles and practice tools were mapped against the engine. The notes are kept outside this repo.
 - **Built (uncommitted at the time of writing):**
   - `melody.oneNoteOnTop` (L4, `rulesOneNote.ts`): holds the melody's sustained note, or on a changes-only chart the tone shared with the target, over a half-step bass walk into the next chord. Each walk chord contains the held note and carries `ChordEvent.topVoice`, so the band and the Coach voice it on top.
   - `VoicingStyle` in `voicing.ts`: close (default, unchanged), drop2, drop3, shell, threeZone, plus a `top` option.
   - The mixer's Band section has a "Piano voicings" select (`reharm.voicingStyle`).
   - Verified on the demo build: Sunny Side at L4, bar 1 holds E5 over C6 → F♯m9 → Fmaj9 → E7 in drop 2. Zero `/api` requests, clean console.
-- **Full digest + F1 (2026-11-19, later):** `docs/research/open-studio-digest.md` digests all 15 openstudio PDFs (via Antigravity). Its leads were checked against the code; the ranked gaps are §F of `open-studio-ideas.md`.
+- **F1 (2026-11-19, later):** the research leads were checked against the code.
   - `functional.secondaryDominant` (L1, `rules.ts`), built. It keeps the root and makes a chord the V7 of the chord a 5th below: vi7 → VI7(♭9) into a minor target, I → I9 into IV. It skips the ii of a written ii–V, which already points at its target; otherwise it would turn every ii–V into II7–V7.
   - Firings: Sunny Side Am7 → A9 → D7 in bars 5, 13, 21 and 29 (L1 picks bars 5 and 21). It never fires on I Got Rhythm, and on Co-op Blues the head rejects it (the ♭3 blue note is the ♯9 of F9), so the golden tests and the demo Deep Dives are unchanged.
   - The Coach has a concept drill: vi7 → ii7.
