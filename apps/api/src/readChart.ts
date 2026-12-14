@@ -263,6 +263,8 @@ const usable = (res: ParseResult) => res.stop_reason !== "refusal" && res.stop_r
 export interface ReadDeps {
   client?: ReadClient;
   log?: (line: string) => void;
+  /** Told about every model call, refused or not, so its cost counts against the budget. */
+  onCall?: (model: string, usage: { input_tokens: number; output_tokens: number }) => void;
 }
 
 /** The chords on a lead-sheet page, for the player to check. Throws ReadError with an HTTP status. */
@@ -286,6 +288,7 @@ export async function readChart(bytes: Uint8Array, deps: ReadDeps = {}): Promise
 
     for (const model of small ? [SHARP_MODEL] : [FAST_MODEL, SHARP_MODEL]) {
       const res = await ask(client, model, page, base64);
+      deps.onCall?.(res.model, res.usage);
       log(`[read-chart] ${res.model} · ${res.stop_reason} · ${res.usage.input_tokens} in / ${res.usage.output_tokens} out`);
       if (!usable(res)) continue;
       const reading = toChartReading(res.parsed_output!, res.model);

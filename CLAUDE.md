@@ -19,7 +19,7 @@ Detailed rules load when you touch their files: `.claude/rules/theory-core.md`, 
 
 1. **theory-core is deterministic and decides every pitch.** Harmony, voicings, scales, melody checks, coach diffs, line evaluation, bass lines and drum patterns are pure, synchronous TypeScript. Anything "random" is **seeded** per tune.
 2. **The LLM never computes notes.** It only writes prose about facts the server computed.
-3. **Demo mode spends nothing and writes nothing**, and seeded data is never presented as real.
+3. **Demo mode spends nothing and writes nothing**, and seeded data is never presented as real. One exception: the chord reader (`POST /api/read-chart`) when hosted with `READ_CHART_PUBLIC=true`. It transcribes a lead sheet the player chose to send, under a per-visitor and a monthly limit (`.claude/rules/api.md`).
 4. **Never hard-code a tune id**; derive from `referenceTune` (more in `.claude/rules/theory-core.md`).
 
 ## Definition of done

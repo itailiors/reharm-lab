@@ -113,9 +113,28 @@ export interface ChartReading {
   unsure: number[];
   notes: string[];
 }
-/** Sends the page to the API, which sends it to Anthropic to read and keeps nothing. Not in the demo (it would spend money). */
+/**
+ * The hosted chord reader the static demo calls (an API server with READ_CHART_PUBLIC=true), set at build
+ * time; unset, the demo offers no reading and still makes no request anywhere.
+ */
+const READER_URL = (import.meta.env.VITE_READER_URL as string | undefined)?.replace(/\/+$/, "");
+export const canReadCharts = !DEMO || !!READER_URL;
+
+async function hostedRead(page: Blob): Promise<ChartReading> {
+  const res = await fetch(`${READER_URL}/api/read-chart`, { method: "POST", body: page }).catch(() => null);
+  if (!res) throw new LibraryError("Can't reach the chord reader. Check your connection, or type the chords in.");
+  const body = await res.json().catch(() => null);
+  if (!res.ok) throw new LibraryError(body?.error ?? `The chord reader failed (HTTP ${res.status}).`, res.status);
+  return body as ChartReading;
+}
+
+/** Sends the page to the API (the library's, or the hosted reader in the demo), which has Anthropic read it and stores nothing. */
 export const readChart = (page: Blob): Promise<ChartReading> =>
-  DEMO ? Promise.reject(new LibraryError("The demo can't read lead sheets yet.", 403)) : call<ChartReading>("/read-chart", { method: "POST", body: page });
+  DEMO
+    ? READER_URL
+      ? hostedRead(page)
+      : Promise.reject(new LibraryError("The demo can't read lead sheets.", 403))
+    : call<ChartReading>("/read-chart", { method: "POST", body: page });
 export const importIReal = (url: string): Promise<ImportResult> =>
   DEMO
     ? Promise.resolve().then(async () => {

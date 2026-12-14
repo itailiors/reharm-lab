@@ -6,7 +6,7 @@ paths:
 # Web app rules and gotchas
 
 ## Architecture (do not break these)
-- **Demo mode:** the static `build:demo` makes **zero `/api` requests**. Writes are no-ops, and **reads of practice history come from the seeded `demoHistory.json`**, which the UI always labels as a sample. Never present seeded data as real.
+- **Demo mode:** the static `build:demo` makes **zero `/api` requests**. The one exception is a build with `VITE_READER_URL` set: the lead-sheet screen's "Read the chords for me" then posts the page to that hosted reader, and only when the player clicks it. Writes are no-ops, and **reads of practice history come from the seeded `demoHistory.json`**, which the UI always labels as a sample. Never present seeded data as real.
 - **Audio:**
   - `player.ts` is Tone-free; `engine.ts` (lazy) owns Tone.js.
   - The band is scheduled with look-ahead. **Live notes use `Tone.immediate()`**, never `Tone.now()` (+100 ms).

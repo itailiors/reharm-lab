@@ -1,8 +1,7 @@
 import { chartProblems, chartToIRealUrl, KEYS, newChartUrl, prettyNote } from "@reharm/theory-core";
 import { useRef, useState } from "react";
 import { pen } from "../../design/tokens";
-import { DEMO } from "../../demo";
-import { fetchTunes, importIReal, readChart } from "../../library/api";
+import { canReadCharts, fetchTunes, importIReal, readChart } from "../../library/api";
 import { pageKindOf } from "../../melody/melodyFile";
 import { ScorePage, type PageSource } from "../ScorePage";
 
@@ -106,20 +105,20 @@ export function LeadSheetImport({ onCancel, onImported }: Props) {
         <div className={page ? "grid gap-4 lg:grid-cols-2" : "space-y-4"}>
           <div className="min-w-0 space-y-2 lg:self-start">
             {page ? (
-              <ScorePage source={page} onClose={() => setPage(null)} copy="chords into the boxes" stays={DEMO ? undefined : "stays on this device until you ask for it to be read"} />
+              <ScorePage source={page} onClose={() => setPage(null)} copy="chords into the boxes" stays={canReadCharts ? "stays on this device until you ask for it to be read" : undefined} />
             ) : (
               <button type="button" data-choose-page onClick={() => file.current?.click()} className={`${pill} bg-ink text-paper-light`}>
                 📂 Open a photo or PDF
               </button>
             )}
             <input ref={file} type="file" hidden accept="image/*,application/pdf" onChange={(e) => void choose(e.target.files?.[0])} />
-            {page && !DEMO && (
+            {page && canReadCharts && (
               <div className="space-y-1">
                 <button type="button" data-read-chords onClick={() => void readPage()} disabled={reading} className={`${pill} bg-ink text-paper-light`}>
                   {reading ? "Reading the chords…" : "✨ Read the chords for me"}
                 </button>
                 <p className="text-xs text-ink-soft">
-                  Sends this page to an AI service (Anthropic) to read; nothing is kept. It can misread, so check every bar against the page.
+                  Sends this page to an AI service (Anthropic) to read; Reharm Lab doesn't store it. It can misread, so check every bar against the page.
                 </p>
                 {readError && (
                   <p role="alert" className="font-marker" style={{ color: pen.red }}>
