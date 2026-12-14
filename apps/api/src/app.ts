@@ -3,7 +3,8 @@ import { findBundledTune } from "@reharm/theory-core/subsheet";
 import { issues, melodyBody } from "./validation";
 import { Hono } from "hono";
 import { demoExplain, loadDemoExplanations, DEMO_EXPLANATIONS_FILE } from "./demo";
-import { explainMove, ExplainError, MODEL } from "./explain";
+import { DEV, explainMove, ExplainError, MODEL } from "./explain";
+import { MAX_PAGE_BYTES, readChart, ReadError } from "./readChart";
 import { catchRoutes } from "./catches/routes";
 import { practiceRoutes } from "./practice/routes";
 
@@ -145,6 +146,23 @@ export async function createApp(opts: AppOptions) {
     } catch (err) {
       if (err instanceof ExplainError) return c.json({ error: err.message, code: err.code }, err.status);
       console.error("[explain] unexpected error", err);
+      return c.json({ error: "Unexpected server error. See the API console." }, 502);
+    }
+  });
+
+  /**
+   * POST /api/read-chart, body: the page's bytes (a PDF or a picture).
+   * Reads its chord symbols with a vision model and returns them bar by bar for the player to check
+   * (`readChart.ts`). The page is neither stored nor logged. Library mode only: the demo refuses it above.
+   */
+  app.post("/read-chart", async (c) => {
+    const length = Number(c.req.header("content-length") ?? 0);
+    if (length > MAX_PAGE_BYTES) return c.json({ error: `That file is over ${MAX_PAGE_BYTES / 1024 / 1024} MB.` }, 413);
+    try {
+      return c.json(await readChart(new Uint8Array(await c.req.arrayBuffer()), { log: DEV ? (l) => console.log(l) : undefined }));
+    } catch (err) {
+      if (err instanceof ReadError) return c.json({ error: err.message }, err.status);
+      console.error("[read-chart] unexpected error", err instanceof Error ? err.message : err);
       return c.json({ error: "Unexpected server error. See the API console." }, 502);
     }
   });

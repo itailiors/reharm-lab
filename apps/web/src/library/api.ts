@@ -102,6 +102,20 @@ export const saveMelody = (id: string, notes: NoteEvent[]): Promise<Tune> =>
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ notes }),
       });
+/** The chords a vision model read off a lead-sheet page (`apps/api/src/readChart.ts`), for the player to check. */
+export interface ChartReading {
+  title: string;
+  tonic: string;
+  minor: boolean;
+  meter: string;
+  bars: string[];
+  /** 1-based bars to check first. */
+  unsure: number[];
+  notes: string[];
+}
+/** Sends the page to the API, which sends it to Anthropic to read and keeps nothing. Not in the demo (it would spend money). */
+export const readChart = (page: Blob): Promise<ChartReading> =>
+  DEMO ? Promise.reject(new LibraryError("The demo can't read lead sheets yet.", 403)) : call<ChartReading>("/read-chart", { method: "POST", body: page });
 export const importIReal = (url: string): Promise<ImportResult> =>
   DEMO
     ? Promise.resolve().then(async () => {

@@ -68,9 +68,11 @@ interface ScorePageProps {
   keyFifths?: number;
   /** What the player is copying off the page, for the line under the buttons. */
   copy?: string;
+  /** Where the page goes, for the same line. */
+  stays?: string;
 }
 
-export function ScorePage({ source, onClose, onRead, keyFifths = 0, copy = "melody into the boxes below" }: ScorePageProps) {
+export function ScorePage({ source, onClose, onRead, keyFifths = 0, copy = "melody into the boxes below", stays = "stays on this device" }: ScorePageProps) {
   const [reading, setReading] = useState<{ stage: string; ratio: number } | null>(null);
   const [readError, setReadError] = useState<string | null>(null);
   const stop = useRef<AbortController | null>(null);
@@ -381,7 +383,7 @@ export function ScorePage({ source, onClose, onRead, keyFifths = 0, copy = "melo
           {readError}
         </p>
       )}
-      <p className="font-hand text-xs text-ink-faint">{source.name}: stays on this device. Zoom in on the tune you want, then copy the {copy}.</p>
+      <p className="font-hand text-xs text-ink-faint">{source.name}: {stays}. Zoom in on the tune you want, then copy the {copy}.</p>
       {error && (
         <p role="alert" className="text-sm" style={{ color: "var(--color-wash-brick)" }}>
           {error}
