@@ -268,6 +268,13 @@ class Player {
   // ── direct auditions (ignore the mixer) ──
 
   /** Audition a voicing (coach "hear it") or play a Ghost Master phrase with dynamic velocity. */
+  /** A live copy of the app's sound, for recording; null if audio can't start. */
+  async tapOutput() {
+    this.gate.want();
+    await this.init();
+    return this.engine?.tapOutput() ?? null;
+  }
+
   async playNotes(midis: number[], seconds = 1.6, delay = 0, vel = 0.6) {
     this.gate.want();
     await this.init();

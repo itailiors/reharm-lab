@@ -34,6 +34,7 @@ import { PanelBoundary } from "./components/PanelBoundary";
 import { useMidi } from "./midi/useMidi";
 import { KeyPicker } from "./components/KeyPicker";
 import { LeadSheet } from "./components/LeadSheet";
+import { ClipCard } from "./share/ClipCard";
 import { HiddenLineSlot } from "./components/line/HiddenLineSlot"; // [hidden-line]
 import { LevelDial, PedalLink } from "./components/LevelDial";
 import { MoreItem } from "./components/MoreMenu";
@@ -215,6 +216,7 @@ export function App() {
     <ChordFactsCard chord={bareChord} entry={improvOriginal.find((e) => e.chord.id === bareChord.id)} />
   );
 
+  const [clipOpen, setClipOpen] = useState(false);
   const usedCategories = [...new Set(pathway.map((m) => m.category))];
 
   // ── playback ──
@@ -875,6 +877,15 @@ export function App() {
                       void shareLink();
                     }}
                   />
+                  <MoreItem
+                    icon="🎧"
+                    label="Before & after clip"
+                    hint="Record a few bars as written, then your version, as a short audio clip to save or send"
+                    onClick={() => {
+                      close();
+                      setClipOpen(true);
+                    }}
+                  />
                   {!touchFirst && (
                     <button
                       type="button"
@@ -926,6 +937,8 @@ export function App() {
             ))}
           </div>
         </div>
+
+        {clipOpen && <ClipCard tune={tune} before={original} after={realized} bars={bars} onClose={() => setClipOpen(false)} />}
 
         <div className="grid grid-cols-1 items-start gap-6 md:grid-cols-[minmax(0,1fr)_320px] lg:grid-cols-[minmax(0,1fr)_420px]">
           {/* ── left: the living lead sheet ── */}
