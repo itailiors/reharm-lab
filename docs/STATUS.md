@@ -2,7 +2,7 @@
 updated: 2026-12-16
 project: TheWoodshed
 waiting_on_me:
-  - Review the open PRs one at a time (next is #83, then #80, #84, #82, #81, #85)
+  - Try the newly merged features on the live demo, on laptop and phone
   - Check the 12 mood-tune melodies against a printed source
   - Try Harmonic X-Ray with a real camera and MIDI keyboard
   - Record the share clip with sound (HEADED=1 + OBS) and post to r/jazzpiano and Shorts
