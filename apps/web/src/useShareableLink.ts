@@ -1,4 +1,4 @@
-import { prettyNote, referenceTune, type PathwayEdit, type Tune } from "@reharm/theory-core";
+import { moodInfo, prettyNote, referenceTune, type MoodId, type PathwayEdit, type Tune } from "@reharm/theory-core";
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "./components/Toaster";
 import { withLineFlag } from "./components/line/HiddenLineSlot"; // [hidden-line]
@@ -21,6 +21,9 @@ interface Options {
   showInKey: (k: string) => void;
   edit: (e: PathwayEdit) => void;
   play: () => void;
+  /** A Same Tune, New Mood tune's mood (null = as written). */
+  mood: MoodId | null;
+  setMood: (m: MoodId | null) => void;
 }
 
 /**
@@ -30,7 +33,7 @@ interface Options {
  * Call it after the effect that resets state for a new tune, so the link's state lands last.
  */
 export function useShareableLink(o: Options) {
-  const { baseTune, tune, keyTonic, level, selectedId, picks, kept, tempo, setTempo, pendingLink, linkApplied, showInKey, edit } = o;
+  const { baseTune, tune, keyTonic, level, selectedId, picks, kept, tempo, setTempo, pendingLink, linkApplied, showInKey, edit, mood, setMood } = o;
   // Applying is idempotent (StrictMode re-runs it with the same link). The key isn't saved as
   // "the key you last played this in": opening a link doesn't change that.
   const [playPrompt, setPlayPrompt] = useState(false);
@@ -40,9 +43,10 @@ export function useShareableLink(o: Options) {
     if (l.key) showInKey(l.key);
     edit({ type: "link", level: l.level, picks: l.picks, keep: l.keep, move: l.move });
     if (l.tempo) setTempo(l.tempo);
+    if (l.mood) setMood(l.mood);
     if (l.play) setPlayPrompt(true);
     linkApplied();
-  }, [baseTune, pendingLink, edit, showInKey, linkApplied, setTempo]);
+  }, [baseTune, pendingLink, edit, showInKey, linkApplied, setTempo, setMood]);
 
   /** This reharm as a link: tune, key, dial, picks, the open move and a non-default tempo. */
   const linkState = useMemo(
@@ -54,8 +58,9 @@ export function useShareableLink(o: Options) {
       picks,
       keep: kept,
       tempo: tempo !== baseTune.tempo ? tempo : undefined,
+      mood: mood ?? undefined,
     }),
-    [baseTune, keyTonic, level, selectedId, picks, kept, tempo],
+    [baseTune, keyTonic, level, selectedId, picks, kept, tempo, mood],
   );
   // The address bar always holds the reharm on the stand, so copying it shares it. Debounced:
   // a tempo drag would otherwise hit the browser's replaceState rate limit (Safari throws).
@@ -79,7 +84,7 @@ export function useShareableLink(o: Options) {
     const url = origin + pathname + writeDeepLink({ ...linkState, play: true });
     try {
       await navigator.clipboard.writeText(url);
-      toast(`Link copied: it opens ${tune.title} on level ${level}${keyTonic ? ` in ${prettyNote(tune.key.tonic)}` : ""}${picks.length || kept.length ? " with your picks" : ""}, ready to play.`);
+      toast(`Link copied: it opens ${tune.title}${mood ? ` (${moodInfo(mood).label.toLowerCase()})` : ""} on level ${level}${keyTonic ? ` in ${prettyNote(tune.key.tonic)}` : ""}${picks.length || kept.length ? " with your picks" : ""}, ready to play.`);
     } catch {
       toast(`Couldn't reach the clipboard. The address bar has the same link.`, { tone: "warn" });
     }
