@@ -81,3 +81,28 @@ export const matchesVersion = (v: MyVersion, s: Pick<PathwayEditor, "level" | "p
 
 /** The edit that puts a kept version back on the stand. */
 export const versionEdit = (v: MyVersion) => ({ type: "link" as const, level: v.level, picks: v.picks, keep: v.kept });
+
+const WEEK = 7 * 24 * 60 * 60 * 1000;
+/** Week number in local time, weeks starting Monday (5 Jan 1970 was a Monday). */
+function weekOf(t: number): number {
+  const d = new Date(t);
+  const day = new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+  return Math.floor((day - new Date(1970, 0, 5).getTime() + 12 * 60 * 60 * 1000) / WEEK);
+}
+
+/**
+ * The quiet streak: weeks in a row in which you kept (or updated) a version. It counts back from
+ * this week, or from last week while this one is still open, so a week in progress never reads as
+ * broken. Only the latest keep per tune is stored, so this is a gentle count, never a score.
+ */
+export function weekStreak(versions: readonly MyVersion[], now: number): number {
+  const weeks = new Set(versions.map((v) => weekOf(v.savedAt)));
+  let w = weekOf(now);
+  if (!weeks.has(w)) w -= 1;
+  let n = 0;
+  while (weeks.has(w)) {
+    n++;
+    w--;
+  }
+  return n;
+}

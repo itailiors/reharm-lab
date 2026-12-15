@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { memoryStorage, throwingStorage } from "../learn/testStorage";
-import { forgetVersion, keepVersion, matchesVersion, MAX_VERSIONS, readVersions, versionEdit, versionFor, type MyVersion } from "./myVersions";
+import { forgetVersion, keepVersion, matchesVersion, MAX_VERSIONS, readVersions, versionEdit, versionFor, weekStreak, type MyVersion } from "./myVersions";
 
 const v = (tuneId: string, savedAt: number, over: Partial<MyVersion> = {}): MyVersion => ({
   tuneId,
@@ -60,5 +60,17 @@ describe("my version", () => {
     expect(matchesVersion(k, { level: 3, picks: ["p1", "p2"], kept: ["c1"] })).toBe(false);
     expect(matchesVersion(k, { level: 2, picks: ["p1"], kept: ["c1"] })).toBe(false);
     expect(versionEdit(k)).toEqual({ type: "link", level: 2, picks: ["p1", "p2"], keep: ["c1"] });
+  });
+});
+
+describe("the quiet streak", () => {
+  const day = 24 * 60 * 60 * 1000;
+  const now = new Date(2026, 11, 16, 12).getTime(); // a Wednesday
+  it("counts weeks in a row with a kept version, and an open week doesn't break it", () => {
+    expect(weekStreak([], now)).toBe(0);
+    expect(weekStreak([v("a", now - day)], now)).toBe(1);
+    expect(weekStreak([v("a", now - 7 * day), v("b", now - 14 * day)], now)).toBe(2); // nothing yet this week
+    expect(weekStreak([v("a", now), v("b", now - 7 * day), v("c", now - 21 * day)], now)).toBe(2); // a gap ends it
+    expect(weekStreak([v("a", now - 21 * day)], now)).toBe(0);
   });
 });

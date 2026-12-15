@@ -1,7 +1,7 @@
 import type { TuneSummary } from "@reharm/theory-core";
 import { SketchBox } from "../../design/rough";
 import { paper, seedOf } from "../../design/tokens";
-import type { MyVersion } from "../../library/myVersions";
+import { weekStreak, type MyVersion } from "../../library/myVersions";
 
 interface Props {
   /** The tune on the stand now (staying on it closes the card). */
@@ -30,6 +30,7 @@ export function StartCard({ currentId, currentTitle, versions, tunes, onOpen, on
   const mineIds = new Set(versions.map((v) => v.tuneId));
   const others = (tunes ?? []).filter((t) => !mineIds.has(t.id)).slice(0, MAX_TUNES_SHOWN);
 
+  const streak = weekStreak(versions, Date.now());
   const chip = "tap-lg cursor-pointer rounded-full border-2 border-ink px-3 font-marker hover:-rotate-1 hover:bg-paper-shade";
 
   return (
@@ -44,7 +45,10 @@ export function StartCard({ currentId, currentTitle, versions, tunes, onOpen, on
 
         {mine.length > 0 && (
           <div className="mt-3">
-            <h3 className="font-hand text-sm text-ink-soft">Your versions</h3>
+            <h3 className="font-hand text-sm text-ink-soft">
+              Tunes you've made yours · {versions.length}
+              {streak >= 2 && <span data-start-streak={streak}> · {streak} weeks in a row</span>}
+            </h3>
             <ul className="mt-1 flex flex-wrap gap-2">
               {mine.map((v) => (
                 <li key={v.tuneId}>
