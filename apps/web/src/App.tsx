@@ -17,8 +17,7 @@ import {
   referenceTune,
   type TuneSummary,
   sortedHarmony,
-  type ReharmMove,
-} from "@reharm/theory-core";
+  type ReharmMove, isMoodTuneId, type MoodId} from "@reharm/theory-core";
 import { Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { player, prefetchAudio } from "./audio/player";
 import { OfflineBanner } from "./components/OfflineBanner";
@@ -44,6 +43,7 @@ import { HeroDemoCard } from "./components/learn/HeroDemoCard";
 import { FirstRunHint } from "./components/learn/FirstRunHint";
 import { StartCard } from "./components/learn/StartCard";
 import { MyVersionBar } from "./components/learn/MyVersionBar";
+import { MoodRow } from "./components/mood/MoodRow";
 import { forgetVersion, keepVersion, matchesVersion, readVersions, versionEdit, type MyVersion } from "./library/myVersions";
 import { fetchTunes } from "./library/api";
 import { toast } from "./components/Toaster";
@@ -83,6 +83,7 @@ import {
   ChangesPage,
   CoachPage,
   EngineXRay,
+  HandsCamPage,
   ImprovHeatmap,
   LibraryDrawer,
   PracticeDashboard,
@@ -118,8 +119,9 @@ export function App() {
     if (initialLink || bridge.from !== undefined) trackEvent("Listen-link open");
   }, [initialLink, bridge.from]);
   // ── the tune on the stand, its key, and the link still waiting to be applied ──
-  const { baseTune, tune, keyTonic, changeKey, showInKey, loadTune, setMelody, backToReference, pendingLink, linkApplied } =
+  const { baseTune, tune, keyTonic, changeKey, showInKey, loadTune, setMelody, backToReference, pendingLink, linkApplied, mood, setMood, moodChanged } =
     useTuneOnStand(initialLink);
+  const moodTune = isMoodTuneId(baseTune.id);
   const [libraryOpen, setLibraryOpen] = useState(false);
   const bars = formBars(tune);
 
@@ -436,8 +438,14 @@ export function App() {
     />
   );
   const keepMine = () => {
-    setVersions(keepVersion({ tuneId: baseTune.id, title: baseTune.title, level, picks: forced, kept, moves: pathway.length, savedAt: Date.now() }));
+    setVersions(keepVersion({ tuneId: baseTune.id, title: baseTune.title, level, picks: forced, kept, moves: pathway.length, savedAt: Date.now(), ...(mood ? { mood } : {}) }));
     toast(`Kept your version of ${baseTune.title}. It comes back next time you open it.`);
+  };
+  /** Same Tune, New Mood: a pick shows that mood's chords exactly (the dial back to as written); null = as written. */
+  const pickMood = (m: MoodId | null) => {
+    setMood(m);
+    if (m) edit({ type: "dial", level: 0 });
+    setView("reharm");
   };
   const narrow = useNarrow();
   // two bars a line on a phone, and on a tablet in portrait where the moves take the right-hand third
@@ -465,6 +473,7 @@ export function App() {
   const [mode, setMode] = useAppMode(bridge, initialLink);
   const [xrayOpen, setXrayOpen] = useState(false);
   const [passportOpen, setPassportOpen] = useState(false);
+  const [handcamOpen, setHandcamOpen] = useState(false);
   // drawer opens from a click are tallied (this browser only) alongside the folded panels
   const openDrawer = (name: "setlist" | "progress" | "xray") => {
     countOpen(`drawer.${name}`);
@@ -522,10 +531,14 @@ export function App() {
     const mine = pendingLinkRef.current ? null : readVersions().find((v) => v.tuneId === baseTune.id);
     if (mine) {
       edit(versionEdit(mine));
+      if (mine.mood) setMood(mine.mood);
       if (!firstTune.current) toast(`Your version of ${baseTune.title} is back on the stand.`);
+    } else if (isMoodTuneId(baseTune.id)) {
+      // a mood tune opens as written, so the mood row is the one change a newcomer hears
+      edit({ type: "dial", level: 0 });
     }
     firstTune.current = false;
-  }, [baseTune, edit]);
+  }, [baseTune, edit, setMood]);
 
   // The opening link (applied once its tune is on the stand: called after the resets above so its
   // state lands last), the address bar that follows the reharm, and Share.
@@ -544,6 +557,8 @@ export function App() {
     showInKey,
     edit,
     play: () => void playback.play(),
+    mood,
+    setMood,
   });
   // ── Study shortcuts (Practice Mode has its own) ──
   const [helpOpen, setHelpOpen] = useState(false);
@@ -554,7 +569,7 @@ export function App() {
     () => [...pathway].sort((a, b) => a.span.from.bar - b.span.from.bar || a.span.from.beat - b.span.from.beat),
     [pathway],
   );
-  useStudyKeys(mode === "study" && !libraryOpen && !passportOpen && !xrayOpen && !playPrompt && !helpOpen, {
+  useStudyKeys(mode === "study" && !libraryOpen && !passportOpen && !xrayOpen && !handcamOpen && !playPrompt && !helpOpen, {
     toggle: () => void playback.toggle(),
     step: (dir) => {
       if (byPosition.length === 0) return;
@@ -751,6 +766,11 @@ export function App() {
         />
         </PanelBoundary>
       )}
+      {handcamOpen && (
+        <PanelBoundary onClose={() => setHandcamOpen(false)}>
+          <HandsCamPage midiStatus={midi.status} onConnectMidi={() => void midi.connect()} onClose={() => setHandcamOpen(false)} />
+        </PanelBoundary>
+      )}
       </Suspense>
 
       <main className="mx-auto w-full max-w-[1440px] flex-1 px-3 py-4 sm:px-4 sm:py-5 md:px-8 md:py-8">
@@ -864,6 +884,17 @@ export function App() {
                     onPointerEnter={() => void EngineXRay.preload().catch(() => {})}
                   />
                   <MoreItem
+                    icon="🎥"
+                    label="Harmonic X-Ray (beta)"
+                    hint="Film your hands: live chord names and voice-leading lines, recorded as a 9:16 clip"
+                    onClick={() => {
+                      close();
+                      countOpen("drawer.handcam");
+                      setHandcamOpen(true);
+                    }}
+                    onPointerEnter={() => void HandsCamPage.preload().catch(() => {})}
+                  />
+                  <MoreItem
                     icon="🌡"
                     label="Solo heatmap"
                     hint="Which notes work over each chord, and what you played"
@@ -943,6 +974,17 @@ export function App() {
                 <h2 id="lead-sheet-h" className="ink-wobble font-marker text-2xl font-bold uppercase md:text-3xl">
                   Lead sheet
                 </h2>
+                {moodTune && (
+                  <MoodRow
+                    mood={mood}
+                    onPick={pickMood}
+                    changed={moodChanged.size}
+                    onPlay={() => void playback.toggle()}
+                    playing={playback.status === "playing"}
+                    onKeep={keepMine}
+                    kept={!!myVersion && matchesVersion(myVersion, { level, picks: forced, kept, mood })}
+                  />
+                )}
                 <div className="mt-3">
                   <TransportBar
                     status={playback.status}
@@ -976,6 +1018,7 @@ export function App() {
                       lastBar={sheetLastBar}
                       activeChordId={cursorChordId}
                       onChord={goToChord}
+                      marked={moodChanged}
                     />
                   </div>
                   {dockChord && <VoicingDock chord={dockChord} narrow={narrow} onClose={() => setChordCursor(null)} />}
@@ -1161,10 +1204,14 @@ export function App() {
             <div>
               <MyVersionBar
                 version={myVersion}
-                matches={!!myVersion && matchesVersion(myVersion, { level, picks: forced, kept })}
-                empty={level === 0 && forced.length === 0 && kept.length === 0}
+                matches={!!myVersion && matchesVersion(myVersion, { level, picks: forced, kept, mood })}
+                empty={level === 0 && forced.length === 0 && kept.length === 0 && !mood}
                 onKeep={keepMine}
-                onRestore={() => myVersion && edit(versionEdit(myVersion))}
+                onRestore={() => {
+                  if (!myVersion) return;
+                  edit(versionEdit(myVersion));
+                  setMood(myVersion.mood ?? null);
+                }}
                 onForget={() => {
                   setVersions(forgetVersion(baseTune.id));
                   toast(`Forgot your version of ${baseTune.title}.`);

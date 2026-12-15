@@ -1,4 +1,4 @@
-import type { PathwayEditor } from "@reharm/theory-core";
+import { isMoodId, type MoodId, type PathwayEditor } from "@reharm/theory-core";
 import { readJson, writeJson } from "../storage";
 
 /*
@@ -21,6 +21,8 @@ export interface MyVersion {
   moves: number;
   /** ms since the epoch. */
   savedAt: number;
+  /** The mood it was in, for a Same Tune, New Mood tune ("Make it mine" on a mood). */
+  mood?: MoodId;
 }
 
 const KEY = "reharm.versions";
@@ -39,7 +41,7 @@ function parse(v: unknown): MyVersion | null {
   if (!picks || !kept) return null;
   const moves = typeof o.moves === "number" && Number.isFinite(o.moves) ? o.moves : 0;
   const savedAt = typeof o.savedAt === "number" && Number.isFinite(o.savedAt) ? o.savedAt : 0;
-  return { tuneId: o.tuneId, title: o.title, level: o.level, picks, kept, moves, savedAt };
+  return { tuneId: o.tuneId, title: o.title, level: o.level, picks, kept, moves, savedAt, ...(isMoodId(o.mood as string) ? { mood: o.mood as MoodId } : {}) };
 }
 
 /** Every kept version, newest first. Anything unreadable is skipped. */
@@ -76,8 +78,8 @@ export function forgetVersion(tuneId: string): MyVersion[] {
 const sameSet = (a: readonly string[], b: readonly string[]) => a.length === b.length && a.every((x) => b.includes(x));
 
 /** Is the reharm on the stand the kept version? (Pick order only matters for collisions, which a kept version has already resolved.) */
-export const matchesVersion = (v: MyVersion, s: Pick<PathwayEditor, "level" | "picks" | "kept">) =>
-  v.level === s.level && sameSet(v.picks, s.picks) && sameSet(v.kept, s.kept);
+export const matchesVersion = (v: MyVersion, s: Pick<PathwayEditor, "level" | "picks" | "kept"> & { mood?: MoodId | null }) =>
+  v.level === s.level && sameSet(v.picks, s.picks) && sameSet(v.kept, s.kept) && (v.mood ?? null) === (s.mood ?? null);
 
 /** The edit that puts a kept version back on the stand. */
 export const versionEdit = (v: MyVersion) => ({ type: "link" as const, level: v.level, picks: v.picks, keep: v.kept });

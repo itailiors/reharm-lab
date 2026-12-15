@@ -23,6 +23,11 @@ export default defineConfig({
   optimizeDeps: { exclude: ["onnxruntime-web"] },
   build: {
     rollupOptions: {
+      // two pages: the app, and the Same Tune, New Mood page (moods/), which links into the app
+      input: {
+        main: new URL("./index.html", import.meta.url).pathname,
+        moods: new URL("./moods/index.html", import.meta.url).pathname,
+      },
       output: {
         // React changes far less often than the app: its own chunk stays cached across deploys.
         // (Tone.js, Rough.js and the lazy screens split themselves via dynamic import().)
