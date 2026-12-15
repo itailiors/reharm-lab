@@ -541,6 +541,15 @@ export class AudioEngine {
   // `playerInstrument` -> `playerPianoBus` so the Player/Master Piano volume slider
   // controls them independently of the backing band's comping piano.
 
+  /** A live copy of everything the engine plays (the before-and-after clip records it). `stop` ends the copy. */
+  tapOutput(): { stream: MediaStream; stop: () => void } {
+    const ctx = Tone.getContext().rawContext as AudioContext;
+    const tap = ctx.createMediaStreamDestination();
+    const out = Tone.getDestination();
+    out.connect(tap);
+    return { stream: tap.stream, stop: () => out.disconnect(tap) };
+  }
+
   playNotes(midis: number[], seconds: number, delay: number, vel = 0.6) {
     const freqs = midis.map((m) => Tone.Frequency(m, "midi").toFrequency());
     const target = this.playerInstrument ?? this.instrument;
