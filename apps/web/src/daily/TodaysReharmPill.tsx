@@ -3,7 +3,7 @@ import { trackEvent } from "../analytics";
 import { todaysReharm, type TodaysReharm } from "./todaysReharm";
 
 /** Today's move, picked after first paint (it runs the engine over the bundled tunes) and again each local day. */
-function useTodaysReharm(): TodaysReharm | null {
+export function useTodaysReharm(): TodaysReharm | null {
   const [today, setToday] = useState<TodaysReharm | null>(null);
   useEffect(() => {
     let timer = 0;
