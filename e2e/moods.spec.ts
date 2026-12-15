@@ -15,6 +15,13 @@ test("a mood tune: the labelled mood row starts on 'as written', and a pick mark
   await expect(page.locator("[data-mood-changed]")).toHaveCount(0);
 });
 
+test("a mood link's ▶ card names the mood, not 'as written'", async ({ page }) => {
+  await page.goto("/?tune=mood-jingle-bells&mood=sad&play=1");
+  const card = page.getByRole("dialog");
+  await expect(card).toContainText("Sad · in C");
+  await expect(card).not.toContainText("As written");
+});
+
 test("a standard has no mood row", async ({ page }) => {
   await page.goto("/?tune=i-got-rhythm");
   await expect(page.getByRole("heading", { level: 1, name: "I Got Rhythm" })).toBeVisible();
