@@ -34,6 +34,7 @@ import { PanelBoundary } from "./components/PanelBoundary";
 import { useMidi } from "./midi/useMidi";
 import { KeyPicker } from "./components/KeyPicker";
 import { LeadSheet } from "./components/LeadSheet";
+import { VoicingDock } from "./components/voicing/VoicingDock";
 import { HiddenLineSlot } from "./components/line/HiddenLineSlot"; // [hidden-line]
 import { LevelDial, PedalLink } from "./components/LevelDial";
 import { MoreItem } from "./components/MoreMenu";
@@ -214,6 +215,13 @@ export function App() {
   const bareFacts = bareChord && (
     <ChordFactsCard chord={bareChord} entry={improvOriginal.find((e) => e.chord.id === bareChord.id)} />
   );
+
+  // The voicing dock: the chord sounding where the cursor sits (the reharm's chord when a move covers it)
+  const dockChord = useMemo(() => {
+    const at = cursorChordId ? original.find((c) => c.id === cursorChordId) : null;
+    if (!at) return null;
+    return shownChords.find((c) => c.at.bar === at.at.bar && c.at.beat === at.at.beat) ?? at;
+  }, [cursorChordId, original, shownChords]);
 
   const usedCategories = [...new Set(pathway.map((m) => m.category))];
 
@@ -970,6 +978,7 @@ export function App() {
                       onChord={goToChord}
                     />
                   </div>
+                  {dockChord && <VoicingDock chord={dockChord} narrow={narrow} onClose={() => setChordCursor(null)} />}
                   {foldable(fold) && !forcedOpen(fold) && (
                     <button
                       type="button"
