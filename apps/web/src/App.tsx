@@ -70,7 +70,8 @@ import { CATEGORY_LABEL, CATEGORY_WASH, paper, seedOf } from "./design/tokens";
 import { trackEvent } from "./analytics";
 import { readBridgeLink, readDeepLink, type DeepLink } from "./deepLink";
 import { DailyPill, DailyRailLink, DailyReturnPill } from "./daily/DailyLinks";
-import { TodaysReharmPill } from "./daily/TodaysReharmPill";
+import { TodaysReharmPill, useTodaysReharm } from "./daily/TodaysReharmPill";
+import { DAILY_HUB_URL } from "./daily/dailyStatus";
 import { useDailyStatus } from "./daily/useDailyStatus";
 import { PlayPrompt } from "./components/PlayPrompt";
 import { Kbd, ShortcutsHelp, STUDY_SHORTCUTS } from "./components/Shortcuts";
@@ -388,6 +389,11 @@ export function App() {
       !(heroOffer && hero),
   );
   const [startTunes, setStartTunes] = useState<TuneSummary[] | null>(null);
+  // "All your versions": the start card again, at the top of the page
+  const showVersions = () => {
+    setStartOffer(true);
+    window.scrollTo({ top: 0, behavior: prefersReducedMotion() ? "auto" : "smooth" });
+  };
   useEffect(() => {
     if (!startOffer) return;
     let live = true;
@@ -533,6 +539,7 @@ export function App() {
   const [helpOpen, setHelpOpen] = useState(false);
   const qwertyKeys = useQwerty();
   const touchFirst = useTouchFirst();
+  const todaysReharm = useTodaysReharm();
   const byPosition = useMemo(
     () => [...pathway].sort((a, b) => a.span.from.bar - b.span.from.bar || a.span.from.beat - b.span.from.beat),
     [pathway],
@@ -768,7 +775,7 @@ export function App() {
           <div className="flex flex-wrap items-center gap-3">
             {DEMO && (
               <span
-                className="-rotate-2 rounded border-2 border-dashed px-2 font-marker text-sm"
+                className="-rotate-2 rounded border-2 border-dashed px-2 font-marker text-sm max-sm:hidden"
                 style={{ borderColor: pen.red, color: pen.red }}
                 title="No account and no server: your practice is saved in this browser, and the setlist is a fixed demo library."
               >
@@ -791,14 +798,51 @@ export function App() {
             >
               📒 Progress
             </button>
-            <TodaysReharmPill />
-            <DailyPill status={daily} />
+            {/* phones: these two wait in More tools, so the toolbar fits in two rows */}
+            <span className="contents max-sm:hidden">
+              <TodaysReharmPill />
+              <DailyPill status={daily} />
+            </span>
             {/* Study and Coach as tabs; the rest, and the occasional tools, wait behind "More tools" (v1-focus item 2) */}
             <ModeSwitch
               mode="study"
               onMode={setMode}
               more={(close) => (
                 <>
+                  {versions.length > 0 && (
+                    <MoreItem
+                      icon="📌"
+                      label={`Your versions (${versions.length})`}
+                      hint="Every tune you've kept as your version, on the start card"
+                      onClick={() => {
+                        close();
+                        showVersions();
+                      }}
+                    />
+                  )}
+                  {/* phones: Today's reharm and Daily live here instead of the toolbar */}
+                  <div className="sm:hidden">
+                    {todaysReharm && (
+                      <MoreItem
+                        icon="☀"
+                        label="Today's reharm"
+                        hint={`${todaysReharm.moveTitle} on ${todaysReharm.tuneTitle}, ready to play`}
+                        onClick={() => {
+                          close();
+                          window.location.assign(`${window.location.pathname}${todaysReharm.search}`);
+                        }}
+                      />
+                    )}
+                    <MoreItem
+                      icon="📅"
+                      label="Reharm Daily"
+                      hint="Today's puzzles"
+                      onClick={() => {
+                        close();
+                        window.location.assign(DAILY_HUB_URL);
+                      }}
+                    />
+                  </div>
                   <MoreItem
                     icon="🔬"
                     label="Engine X-ray & Proof"
@@ -961,11 +1005,12 @@ export function App() {
                       <button
                         type="button"
                         data-add-melody
+                        // a phone shows the panel's own "Add the melody" right below, so one is enough
                         onClick={() => {
                           setMelodyOpen(true);
                           requestAnimationFrame(() => document.getElementById("melody-panel")?.scrollIntoView({ block: "nearest", behavior: prefersReducedMotion() ? "auto" : "smooth" }));
                         }}
-                        className="cursor-pointer rounded-full border-2 border-ink bg-paper-light px-3 py-0.5 font-marker text-sm text-ink hover:-rotate-1 hover:bg-paper-shade"
+                        className="cursor-pointer rounded-full border-2 border-ink bg-paper-light px-3 py-0.5 font-marker text-sm text-ink hover:-rotate-1 hover:bg-paper-shade max-sm:hidden"
                       >
                         🎵 {tune.melodyCoverage === "none" ? "Add the melody" : "Finish the melody"}
                       </button>
@@ -1079,6 +1124,8 @@ export function App() {
                     setVersions(forgetVersion(baseTune.id));
                     toast(`Forgot your version of ${baseTune.title}.`);
                   }}
+                  total={versions.length}
+                  onShowAll={showVersions}
                 />
               </div>
             </div>

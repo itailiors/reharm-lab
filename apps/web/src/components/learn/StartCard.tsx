@@ -1,3 +1,4 @@
+import { useState } from "react";
 import type { TuneSummary } from "@reharm/theory-core";
 import { SketchBox } from "../../design/rough";
 import { paper, seedOf } from "../../design/tokens";
@@ -26,7 +27,8 @@ const MAX_TUNES_SHOWN = 6;
  * setlist and the iReal import. Staying on the tune that's already up just closes the card.
  */
 export function StartCard({ currentId, currentTitle, versions, tunes, onOpen, onSetlist, onImport, onDismiss }: Props) {
-  const mine = versions.slice(0, MAX_VERSIONS_SHOWN);
+  const [allMine, setAllMine] = useState(false);
+  const mine = allMine ? versions : versions.slice(0, MAX_VERSIONS_SHOWN);
   const mineIds = new Set(versions.map((v) => v.tuneId));
   const others = (tunes ?? []).filter((t) => !mineIds.has(t.id)).slice(0, MAX_TUNES_SHOWN);
 
@@ -60,6 +62,13 @@ export function StartCard({ currentId, currentTitle, versions, tunes, onOpen, on
                   </button>
                 </li>
               ))}
+              {versions.length > mine.length && (
+                <li>
+                  <button type="button" data-start-all-versions onClick={() => setAllMine(true)} className={`${chip} border-dashed text-ink-soft`}>
+                    Show all {versions.length}
+                  </button>
+                </li>
+              )}
             </ul>
           </div>
         )}

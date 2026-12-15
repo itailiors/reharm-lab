@@ -1,10 +1,16 @@
 import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
+import { existsSync } from "node:fs";
 import { defineConfig } from "vite";
+
+// The Salamander piano, self-hosted (npm run fetch:piano). When its files are in public/, the app
+// plays them from its own site, so the piano loads anywhere the page does, with no outside request.
+const LOCAL_PIANO = existsSync(new URL("./public/audio/salamander/A4.mp3", import.meta.url));
 
 // GoatCounter (demo build only) is loaded from src/visitCounter.ts once the page has settled.
 export default defineConfig({
   plugins: [react(), tailwindcss()],
+  define: { "import.meta.env.VITE_LOCAL_PIANO": JSON.stringify(LOCAL_PIANO ? "1" : "") },
   // the music-reading worker (src/omr) loads its runtime with a dynamic import, so it must be an ES module worker
   worker: { format: "es" },
   optimizeDeps: { exclude: ["onnxruntime-web"] },

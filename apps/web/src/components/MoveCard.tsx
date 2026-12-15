@@ -188,6 +188,9 @@ export function MoveCard({ tuneId, move, target, selected, alternatives, onSelec
   // check, voice leading, keys, rule, Deep Dive). Closes with the card. It is the last level:
   // nothing inside it folds (an e2e fails at a third aria-expanded level).
   const [why, setWhy] = useState(false);
+  // phones: the card face keeps ▶ Before/After and Practice; the drills and the alternatives fold away
+  const [drillsOpen, setDrillsOpen] = useState(false);
+  const [alsoOpen, setAlsoOpen] = useState(false);
   useEffect(() => {
     if (!selected) setWhy(false);
   }, [selected]);
@@ -286,8 +289,16 @@ export function MoveCard({ tuneId, move, target, selected, alternatives, onSelec
 
   const alsoWorks = alternatives.length > 0 && (
     <section className="mt-3">
-      <h4 className="font-marker text-sm font-bold uppercase tracking-wider text-ink-soft">Also works here</h4>
-      <div className="mt-1 flex flex-wrap gap-2">
+      <h4 className="font-marker text-sm font-bold uppercase tracking-wider text-ink-soft max-sm:hidden">Also works here</h4>
+      <button
+        type="button"
+        data-also-toggle
+        onClick={() => setAlsoOpen((o) => !o)}
+        className="cursor-pointer font-marker text-sm font-bold uppercase tracking-wider text-ink-soft sm:hidden"
+      >
+        Also works here ({alternatives.length}) <span aria-hidden>{alsoOpen ? "▾" : "▸"}</span>
+      </button>
+      <div className={`mt-1 flex-wrap gap-2 sm:flex ${alsoOpen ? "flex" : "hidden"}`}>
         {alternatives.map((a) => (
           <button
             key={a.id}
@@ -385,7 +396,7 @@ export function MoveCard({ tuneId, move, target, selected, alternatives, onSelec
               <button
                 type="button"
                 onClick={onDrill}
-                className="cursor-pointer rounded-full border-2 border-ink px-4 py-1 font-marker hover:-rotate-1 hover:bg-paper-shade"
+                className={`cursor-pointer rounded-full border-2 border-ink px-4 py-1 font-marker hover:-rotate-1 hover:bg-paper-shade ${drillsOpen ? "" : "max-sm:hidden"}`}
                 title="The Comping Coach: play the voicing on your keyboard, get red-pen feedback"
               >
                 ✍ Drill the voicing
@@ -393,11 +404,21 @@ export function MoveCard({ tuneId, move, target, selected, alternatives, onSelec
               <button
                 type="button"
                 onClick={onDrillKeys}
-                className="cursor-pointer rounded-full border-2 border-ink px-4 py-1 font-marker hover:-rotate-1 hover:bg-paper-shade"
+                className={`cursor-pointer rounded-full border-2 border-ink px-4 py-1 font-marker hover:-rotate-1 hover:bg-paper-shade ${drillsOpen ? "" : "max-sm:hidden"}`}
                 title="Open this move in the Coach as a 12-key drill, scheduled by spaced repetition"
               >
                 🔁 Drill it in 12 keys
               </button>
+              {!drillsOpen && (
+                <button
+                  type="button"
+                  data-move-drills
+                  onClick={() => setDrillsOpen(true)}
+                  className="cursor-pointer rounded-full border-2 border-dashed border-ink-soft px-3 py-1 font-marker text-ink-soft hover:border-ink hover:text-ink sm:hidden"
+                >
+                  ⋯ Drills
+                </button>
+              )}
               <button
                 ref={whyBtn}
                 type="button"

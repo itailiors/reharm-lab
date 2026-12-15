@@ -40,9 +40,18 @@ import type { Arrangement, CountState, Instrument, InstrumentSource, LoadPart, L
  * first Play (or earlier, when the browser is idle).
  */
 
-/** Salamander Grand Piano samples (CC-BY 3.0, Alexander Holm), hosted by the Tone.js project. */
-const SALAMANDER_URL = "https://tonejs.github.io/audio/salamander/";
-const SAMPLED = ["A1", "C2", "D#2", "F#2", "A2", "C3", "D#3", "F#3", "A3", "C4", "D#4", "F#4", "A4", "C5", "D#5", "F#5", "A5", "C6"];
+/**
+ * Salamander Grand Piano samples (CC-BY 3.0, Alexander Holm). Self-hosted when the build has them
+ * (`npm run fetch:piano` puts them in public/audio/salamander/): the whole keyboard, a sample every
+ * minor third, served from the app's own site, so they load wherever the page does. Otherwise the
+ * Tone.js project's copy, A1 to C6 (a page that blocks other sites then falls back to the synth).
+ */
+const LOCAL_PIANO = import.meta.env.VITE_LOCAL_PIANO === "1";
+const SALAMANDER_URL = LOCAL_PIANO ? `${import.meta.env.BASE_URL}audio/salamander/` : "https://tonejs.github.io/audio/salamander/";
+const SAMPLED_MIDDLE = ["A1", "C2", "D#2", "F#2", "A2", "C3", "D#3", "F#3", "A3", "C4", "D#4", "F#4", "A4", "C5", "D#5", "F#5", "A5", "C6"];
+/** Every sample the self-hosted set holds: A0 to C8, one every minor third. */
+export const SALAMANDER_FULL = ["A0", "C1", "D#1", "F#1", ...SAMPLED_MIDDLE, "D#6", "F#6", "A6", "C7", "D#7", "F#7", "A7", "C8"];
+const SAMPLED = LOCAL_PIANO ? SALAMANDER_FULL : SAMPLED_MIDDLE;
 const LOAD_TIMEOUT_MS = 12000;
 
 /** Straight eighth-note offbeat for bossa, ballad, and straight-8th feels. */
@@ -568,7 +577,8 @@ export class AudioEngine {
 function makeFallbackPianoSynth(): Tone.PolySynth {
   const synth = new Tone.PolySynth(Tone.Synth, {
     oscillator: { type: "triangle8" },
-    envelope: { attack: 0.004, decay: 0.6, sustain: 0.18, release: 1.1 },
+    // a struck string dies away on its own: no held sustain level (that's what made it sound electric)
+    envelope: { attack: 0.003, decay: 2.4, sustain: 0, release: 0.9, decayCurve: "exponential" },
   });
   synth.maxPolyphony = 48;
   return synth;
