@@ -1,4 +1,5 @@
-import { isMoodId, parseNote, type MoodId } from "@reharm/theory-core";
+import { isMoodId, MOOD_ID_PREFIX, parseNote, type MoodId } from "@reharm/theory-core";
+import { tuneOfWeek } from "./library/tuneOfWeek";
 
 /**
  * A shareable reharm: `?tune=coop-blues&key=Bb&level=3&play=1`.
@@ -104,9 +105,18 @@ export function readBridgeLink(search: string): BridgeLink {
   };
 }
 
-/** Read a query string (`location.search`). Null when it carries none of our parameters. */
-export function readDeepLink(search: string): DeepLink | null {
+/**
+ * Read a query string (`location.search`). Null when it carries none of our parameters.
+ * `?week` is the video bio link: it stands for this week's tune in its mood, ready to play.
+ */
+export function readDeepLink(search: string, today: Date = new Date()): DeepLink | null {
   const p = new URLSearchParams(search);
+  const week = p.has("week") && !p.get("tune")?.trim() ? tuneOfWeek(today) : null;
+  if (week) {
+    p.set("tune", MOOD_ID_PREFIX + week.slug);
+    p.set("mood", week.mood);
+    if (!p.has("play")) p.set("play", "1");
+  }
   // a slug (known or not) belongs to the bridge, not to the reharm: it doesn't make this a reharm link
   if (SLUG.test(p.get("move")?.trim() ?? "")) p.delete("move");
   if (!KNOWN.some((k) => p.has(k))) return null;
