@@ -1113,21 +1113,6 @@ export function App() {
                   {level < 4 && accepted.length > pathway.length && ` (drag the dial up for more, or swap one in from “Also works here”)`}
                 </p>
               )}
-              <div className="mt-2">
-                <MyVersionBar
-                  version={myVersion}
-                  matches={!!myVersion && matchesVersion(myVersion, { level, picks: forced, kept })}
-                  empty={level === 0 && forced.length === 0 && kept.length === 0}
-                  onKeep={keepMine}
-                  onRestore={() => myVersion && edit(versionEdit(myVersion))}
-                  onForget={() => {
-                    setVersions(forgetVersion(baseTune.id));
-                    toast(`Forgot your version of ${baseTune.title}.`);
-                  }}
-                  total={versions.length}
-                  onShowAll={showVersions}
-                />
-              </div>
             </div>
 
             {!DEMO && pathway.length > 0 && <FirstRunHint screen="study" />}
@@ -1160,6 +1145,23 @@ export function App() {
                 own={own}
               />
             ))}
+
+            {/* keep it after reading the moves, so the first move stays in the first viewport */}
+            <div>
+              <MyVersionBar
+                version={myVersion}
+                matches={!!myVersion && matchesVersion(myVersion, { level, picks: forced, kept })}
+                empty={level === 0 && forced.length === 0 && kept.length === 0}
+                onKeep={keepMine}
+                onRestore={() => myVersion && edit(versionEdit(myVersion))}
+                onForget={() => {
+                  setVersions(forgetVersion(baseTune.id));
+                  toast(`Forgot your version of ${baseTune.title}.`);
+                }}
+                total={versions.length}
+                onShowAll={showVersions}
+              />
+            </div>
 
             <RejectedMoves rejected={rejected} open={rejectedOpen} onToggle={setRejectedOpen} />
           </aside>
