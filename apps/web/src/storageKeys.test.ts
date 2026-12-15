@@ -40,6 +40,7 @@ const KEYS = [
   "reharm.theme",
   "reharm.tune",
   "reharm.tune.title",
+  "reharm.versions",
   "reharm.voicingStyle",
   "reharm.voicings",
   "reharm:v1:history", // Reharm Daily's own key, read only

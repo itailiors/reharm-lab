@@ -24,9 +24,14 @@ export * from "./mix";
  * soundfonts, tried in order. Samples every minor third, so nothing is repitched by more
  * than a semitone and a half (more stretch and an upright starts to sound like a cello).
  */
-export const BASS_SOUNDFONTS = ["MusyngKite", "FluidR3_GM", "FatBoy"].map(
-  (font) => `https://gleitz.github.io/midi-js-soundfonts/${font}/acoustic_bass-mp3/`,
-);
+/** The bass and drum samples are in the build's own public/audio/band/ (npm run fetch:sounds). */
+const LOCAL_BAND = import.meta.env.VITE_LOCAL_BAND === "1";
+const LOCAL_BAND_URL = `${import.meta.env.BASE_URL}audio/band/`;
+export const BASS_SOUNDFONTS = [
+  // self-hosted Fluid R3 first when the build has it: it loads wherever the page does
+  ...(LOCAL_BAND ? [`${LOCAL_BAND_URL}bass/`] : []),
+  ...["MusyngKite", "FluidR3_GM", "FatBoy"].map((font) => `https://gleitz.github.io/midi-js-soundfonts/${font}/acoustic_bass-mp3/`),
+];
 const BASS_NOTES = ["E1", "G1", "Bb1", "Db2", "E2", "G2", "Bb2", "Db3", "E3", "G3"];
 const SAMPLE_TIMEOUT_MS = 9000;
 
@@ -136,7 +141,8 @@ export const GM_CUE = { sideStick: 37, woodHigh: 76, woodLow: 77 } as const;
  * The files are fetched as text and only the base64 sample is decoded; nothing is executed.
  */
 export const DRUM_KITS = ["0_FluidR3_GM_sf2_file"];
-const DRUM_URL = (note: number, kit: string) => `https://surikov.github.io/webaudiofontdata/sound/128${note}_${kit}.js`;
+const DRUM_URL = (note: number, kit: string) =>
+  `${LOCAL_BAND ? `${LOCAL_BAND_URL}drums/` : "https://surikov.github.io/webaudiofontdata/sound/"}128${note}_${kit}.js`;
 
 /**
  * Per-voice levels into the kit's one sampler (GM rides and kicks are mixed hot).
@@ -259,9 +265,13 @@ function synthKit(out: Tone.ToneAudioNode, dry: Tone.ToneAudioNode, brush: Tone.
   const blip = () => new Tone.Synth({ oscillator: { type: "square" }, envelope: { attack: 0.001, decay: 0.03, sustain: 0, release: 0.01 } });
   const clicker = blip().connect(dry);
   clicker.volume.value = -14;
-  const ride = new Tone.MetalSynth({ envelope: { attack: 0.001, decay: 1.1, release: 0.4 }, harmonicity: 5.1, modulationIndex: 24, resonance: 5200, octaves: 1.3 });
-  ride.volume.value = -27;
-  ride.chain(new Tone.Filter(2800, "highpass"), out);
+  // A ride that hisses more than it rings: low modulation, short decay, its top end rolled off.
+  // (The old settings rang like a struck pipe, which is what "metallic" drums meant.)
+  const ride = new Tone.MetalSynth({ envelope: { attack: 0.001, decay: 0.45, release: 0.2 }, harmonicity: 3.1, modulationIndex: 8, resonance: 3800, octaves: 0.8 });
+  ride.volume.value = -33;
+  const rideHi = new Tone.Filter(3200, "highpass");
+  const rideLo = new Tone.Filter(9000, "lowpass");
+  ride.chain(rideHi, rideLo, out);
   const hat = new Tone.NoiseSynth({ noise: { type: "white" }, envelope: { attack: 0.001, decay: 0.045, sustain: 0 } });
   hat.volume.value = -21;
   hat.chain(new Tone.Filter(7500, "highpass"), out);
@@ -287,7 +297,7 @@ function synthKit(out: Tone.ToneAudioNode, dry: Tone.ToneAudioNode, brush: Tone.
       return { hit: (time, vel) => s.triggerAttackRelease(2400, 0.02, time, vel), dispose: () => s.dispose() };
     },
     release: (time) => brush.triggerRelease(time),
-    dispose: () => [ride, hat, snare, kick, brush, clicker].forEach((n) => n.dispose()),
+    dispose: () => [ride, rideHi, rideLo, hat, snare, kick, brush, clicker].forEach((n) => n.dispose()),
   };
 }
 

@@ -15,6 +15,7 @@ import {
   prettyNote,
   realize,
   referenceTune,
+  type TuneSummary,
   sortedHarmony,
   type ReharmMove,
 } from "@reharm/theory-core";
@@ -40,6 +41,11 @@ import { markReharmHeard, useMoreToolsStage } from "./learn/moreTools";
 import { findHeroMove, heroDone, heroStep, linkSkipsHero, markHeroDone, type HeroRun } from "./learn/heroDemo";
 import { HeroDemoCard } from "./components/learn/HeroDemoCard";
 import { FirstRunHint } from "./components/learn/FirstRunHint";
+import { StartCard } from "./components/learn/StartCard";
+import { MyVersionBar } from "./components/learn/MyVersionBar";
+import { forgetVersion, keepVersion, matchesVersion, readVersions, versionEdit, type MyVersion } from "./library/myVersions";
+import { fetchTunes } from "./library/api";
+import { toast } from "./components/Toaster";
 import { DEMO_STUDY_HINT } from "./components/learn/hints";
 import { OriginalStamp } from "./components/OriginalStamp";
 import { usePedalLevel } from "./midi/pedal";
@@ -64,7 +70,8 @@ import { CATEGORY_LABEL, CATEGORY_WASH, paper, seedOf } from "./design/tokens";
 import { trackEvent } from "./analytics";
 import { readBridgeLink, readDeepLink, type DeepLink } from "./deepLink";
 import { DailyPill, DailyRailLink, DailyReturnPill } from "./daily/DailyLinks";
-import { TodaysReharmPill } from "./daily/TodaysReharmPill";
+import { TodaysReharmPill, useTodaysReharm } from "./daily/TodaysReharmPill";
+import { DAILY_HUB_URL } from "./daily/dailyStatus";
 import { useDailyStatus } from "./daily/useDailyStatus";
 import { PlayPrompt } from "./components/PlayPrompt";
 import { Kbd, ShortcutsHelp, STUDY_SHORTCUTS } from "./components/Shortcuts";
@@ -121,6 +128,9 @@ export function App() {
   const [editor, edit] = usePathwayEditor(accepted);
   const { level, picks: forced, kept, selectedId } = editor;
   const [view, setView] = useState<"reharm" | "original">("reharm");
+  // ── My version: the reharm you kept for each tune, in this browser (library/myVersions.ts) ──
+  const [versions, setVersions] = useState<MyVersion[]>(readVersions);
+  const myVersion = versions.find((v) => v.tuneId === baseTune.id) ?? null;
 
   const forcedMoves = useMemo(() => editorPicks(editor, accepted), [accepted, editor]);
   const pathway = useMemo(() => editorPathway(editor, accepted), [accepted, editor]);
@@ -366,6 +376,61 @@ export function App() {
       }}
     />
   );
+  // ── the front door: a returning visit opens on "What are you working on?" (StartCard). Not on a
+  // first visit (that one is the hero demo or the one-line hint), not after a link (it already says
+  // which tune), not while the hero demo is up, and gone once you choose.
+  const [startOffer, setStartOffer] = useState(
+    () =>
+      // a returning visit = the hero demo already ran, or you kept a version. (Not the tools stage:
+      // any saved setting moves that past "new", and a remembered toggle is not a visit.)
+      (heroDone() || versions.length > 0) &&
+      !initialLink &&
+      bridge.from === undefined &&
+      bridge.mode === undefined &&
+      bridge.concept === undefined &&
+      !(heroOffer && hero),
+  );
+  const [startTunes, setStartTunes] = useState<TuneSummary[] | null>(null);
+  // "All your versions": the start card again, at the top of the page
+  const showVersions = () => {
+    setStartOffer(true);
+    window.scrollTo({ top: 0, behavior: prefersReducedMotion() ? "auto" : "smooth" });
+  };
+  useEffect(() => {
+    if (!startOffer) return;
+    let live = true;
+    fetchTunes()
+      .then((t) => live && setStartTunes(t))
+      .catch(() => {}); // the library unreachable: the card still offers the setlist and import
+    return () => {
+      live = false;
+    };
+  }, [startOffer]);
+  const startCard = startOffer && (
+    <StartCard
+      currentId={baseTune.id}
+      currentTitle={baseTune.title}
+      versions={versions}
+      tunes={startTunes}
+      onOpen={(id) => {
+        setStartOffer(false);
+        if (id !== baseTune.id) void loadTune(id).catch(() => toast("That tune couldn't be opened just now.", { tone: "warn" }));
+      }}
+      onSetlist={() => {
+        setStartOffer(false);
+        openDrawer("setlist");
+      }}
+      onImport={() => {
+        setStartOffer(false);
+        setLibraryOpen(true);
+      }}
+      onDismiss={() => setStartOffer(false)}
+    />
+  );
+  const keepMine = () => {
+    setVersions(keepVersion({ tuneId: baseTune.id, title: baseTune.title, level, picks: forced, kept, moves: pathway.length, savedAt: Date.now() }));
+    toast(`Kept your version of ${baseTune.title}. It comes back next time you open it.`);
+  };
   const narrow = useNarrow();
   // two bars a line on a phone, and on a tablet in portrait where the moves take the right-hand third
   const squeezed = useSqueezed();
@@ -438,10 +503,20 @@ export function App() {
 
   // A new tune resets everything that belonged to the old one. A key change doesn't: move
   // ids are positional, so your picks, the selected move and the loop all carry across keys.
+  // A tune you kept a version of comes back as you left it, unless a link is about to set the stand.
+  const pendingLinkRef = useRef(pendingLink);
+  pendingLinkRef.current = pendingLink;
+  const firstTune = useRef(true);
   useEffect(() => {
     edit({ type: "newTune" });
     setTempo(baseTune.tempo);
     setLoopSelection(false);
+    const mine = pendingLinkRef.current ? null : readVersions().find((v) => v.tuneId === baseTune.id);
+    if (mine) {
+      edit(versionEdit(mine));
+      if (!firstTune.current) toast(`Your version of ${baseTune.title} is back on the stand.`);
+    }
+    firstTune.current = false;
   }, [baseTune, edit]);
 
   // The opening link (applied once its tune is on the stand: called after the resets above so its
@@ -466,6 +541,7 @@ export function App() {
   const [helpOpen, setHelpOpen] = useState(false);
   const qwertyKeys = useQwerty();
   const touchFirst = useTouchFirst();
+  const todaysReharm = useTodaysReharm();
   const byPosition = useMemo(
     () => [...pathway].sort((a, b) => a.span.from.bar - b.span.from.bar || a.span.from.beat - b.span.from.beat),
     [pathway],
@@ -643,6 +719,7 @@ export function App() {
           }}
           onClose={() => setLibraryOpen(false)}
           onDeleted={(id, title) => {
+            setVersions(forgetVersion(id));
             if (id === baseTune.id) backToReference(`Deleted “${title}”, which was on the stand, so here's ${referenceTune.title}.`);
           }}
         />
@@ -693,14 +770,14 @@ export function App() {
 
         {/* the demo is a portfolio link: one line says what this is, before any control (one hint per view) */}
         {/* a first visit opens on one move heard A/B; the demo's one-line hint waits until it's closed */}
-        {heroCard || (DEMO && <FirstRunHint screen="study" text={DEMO_STUDY_HINT} className="-mt-3 mb-3 text-base" />)}
+        {heroCard || startCard || (DEMO && <FirstRunHint screen="study" text={DEMO_STUDY_HINT} className="-mt-3 mb-3 text-base" />)}
 
         {/* ── toolbar ── */}
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-3">
             {DEMO && (
               <span
-                className="-rotate-2 rounded border-2 border-dashed px-2 font-marker text-sm"
+                className="-rotate-2 rounded border-2 border-dashed px-2 font-marker text-sm max-sm:hidden"
                 style={{ borderColor: pen.red, color: pen.red }}
                 title="No account and no server: your practice is saved in this browser, and the setlist is a fixed demo library."
               >
@@ -723,14 +800,51 @@ export function App() {
             >
               📒 Progress
             </button>
-            <TodaysReharmPill />
-            <DailyPill status={daily} />
+            {/* phones: these two wait in More tools, so the toolbar fits in two rows */}
+            <span className="contents max-sm:hidden">
+              <TodaysReharmPill />
+              <DailyPill status={daily} />
+            </span>
             {/* Study and Coach as tabs; the rest, and the occasional tools, wait behind "More tools" (v1-focus item 2) */}
             <ModeSwitch
               mode="study"
               onMode={setMode}
               more={(close) => (
                 <>
+                  {versions.length > 0 && (
+                    <MoreItem
+                      icon="📌"
+                      label={`Your versions (${versions.length})`}
+                      hint="Every tune you've kept as your version, on the start card"
+                      onClick={() => {
+                        close();
+                        showVersions();
+                      }}
+                    />
+                  )}
+                  {/* phones: Today's reharm and Daily live here instead of the toolbar */}
+                  <div className="sm:hidden">
+                    {todaysReharm && (
+                      <MoreItem
+                        icon="☀"
+                        label="Today's reharm"
+                        hint={`${todaysReharm.moveTitle} on ${todaysReharm.tuneTitle}, ready to play`}
+                        onClick={() => {
+                          close();
+                          window.location.assign(`${window.location.pathname}${todaysReharm.search}`);
+                        }}
+                      />
+                    )}
+                    <MoreItem
+                      icon="📅"
+                      label="Reharm Daily"
+                      hint="Today's puzzles"
+                      onClick={() => {
+                        close();
+                        window.location.assign(DAILY_HUB_URL);
+                      }}
+                    />
+                  </div>
                   <MoreItem
                     icon="🔬"
                     label="Engine X-ray & Proof"
@@ -893,11 +1007,12 @@ export function App() {
                       <button
                         type="button"
                         data-add-melody
+                        // a phone shows the panel's own "Add the melody" right below, so one is enough
                         onClick={() => {
                           setMelodyOpen(true);
                           requestAnimationFrame(() => document.getElementById("melody-panel")?.scrollIntoView({ block: "nearest", behavior: prefersReducedMotion() ? "auto" : "smooth" }));
                         }}
-                        className="cursor-pointer rounded-full border-2 border-ink bg-paper-light px-3 py-0.5 font-marker text-sm text-ink hover:-rotate-1 hover:bg-paper-shade"
+                        className="cursor-pointer rounded-full border-2 border-ink bg-paper-light px-3 py-0.5 font-marker text-sm text-ink hover:-rotate-1 hover:bg-paper-shade max-sm:hidden"
                       >
                         🎵 {tune.melodyCoverage === "none" ? "Add the melody" : "Finish the melody"}
                       </button>
@@ -1032,6 +1147,23 @@ export function App() {
                 own={own}
               />
             ))}
+
+            {/* keep it after reading the moves, so the first move stays in the first viewport */}
+            <div>
+              <MyVersionBar
+                version={myVersion}
+                matches={!!myVersion && matchesVersion(myVersion, { level, picks: forced, kept })}
+                empty={level === 0 && forced.length === 0 && kept.length === 0}
+                onKeep={keepMine}
+                onRestore={() => myVersion && edit(versionEdit(myVersion))}
+                onForget={() => {
+                  setVersions(forgetVersion(baseTune.id));
+                  toast(`Forgot your version of ${baseTune.title}.`);
+                }}
+                total={versions.length}
+                onShowAll={showVersions}
+              />
+            </div>
 
             <RejectedMoves rejected={rejected} open={rejectedOpen} onToggle={setRejectedOpen} />
           </aside>

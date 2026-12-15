@@ -1,0 +1,3 @@
+Acoustic bass from the Fluid R3 GM soundfont by Frank Wen (MIT; labelled CC BY 3.0 by the renderer).
+MP3 render by Benjamin Gleitzman's midi-js-soundfonts (https://github.com/gleitz/midi-js-soundfonts, MIT).
+See docs/licences.md.
