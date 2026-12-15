@@ -1,6 +1,7 @@
 export * from "./types";
 export * from "./pitch";
 export * from "./chords";
+export * from "./chordNaming";
 export * from "./harmonyCatcher";
 export * from "./catchSummary";
 export * from "./time";
@@ -45,6 +46,7 @@ import { iGotRhythm, sunnySide } from "./fixtures/standards";
 export const BUNDLED_TUNES = [coopBlues, sunnySide, iGotRhythm];
 // The SUB SHEET daily charts and findBundledTune live in `./subsheet` (`@reharm/theory-core/subsheet`),
 // kept out of this barrel so the web app's entry chunk doesn't carry them.
+export * from "./moods";
 export * from "./control";
 export * from "./srs";
 export * from "./ears";

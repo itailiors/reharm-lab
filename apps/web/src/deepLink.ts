@@ -1,4 +1,4 @@
-import { parseNote } from "@reharm/theory-core";
+import { isMoodId, parseNote, type MoodId } from "@reharm/theory-core";
 
 /**
  * A shareable reharm: `?tune=coop-blues&key=Bb&level=3&play=1`.
@@ -26,10 +26,12 @@ export interface DeepLink {
   tempo?: number;
   /** Offer to start the band straight away (a ▶ prompt: audio needs a click). */
   play: boolean;
+  /** A Same Tune, New Mood tune in one of its moods (`mood=sad`). */
+  mood?: MoodId;
 }
 
 const TEMPO_RANGE = [40, 320] as const;
-const KNOWN = ["tune", "key", "level", "move", "pick", "keep", "tempo", "play"];
+const KNOWN = ["tune", "key", "level", "move", "pick", "keep", "tempo", "play", "mood"];
 
 const list = (v: string | null) =>
   (v ?? "")
@@ -121,6 +123,7 @@ export function readDeepLink(search: string): DeepLink | null {
     keep: list(p.get("keep")),
     tempo: tempo >= TEMPO_RANGE[0] && tempo <= TEMPO_RANGE[1] ? Math.round(tempo) : undefined,
     play: ["1", "true", "yes", ""].includes(p.get("play") ?? "no"),
+    ...(isMoodId(p.get("mood")?.trim()) ? { mood: p.get("mood")!.trim() as MoodId } : {}),
   };
 }
 
@@ -140,6 +143,7 @@ export function writeDeepLink(l: Partial<DeepLink>): string {
   put("pick", l.picks?.join(","));
   put("keep", l.keep?.join(","));
   put("tempo", l.tempo);
+  put("mood", l.mood);
   if (l.play) parts.push("play=1");
   return parts.length ? `?${parts.join("&")}` : "";
 }
