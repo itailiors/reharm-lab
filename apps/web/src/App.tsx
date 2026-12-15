@@ -375,10 +375,17 @@ export function App() {
       }}
     />
   );
-  // ── the front door: a returning visit opens on "What are you working on?" (StartCard). Not
-  // after a link (it already says which tune), not while the hero demo is up, and gone once you choose.
+  // ── the front door: a returning visit opens on "What are you working on?" (StartCard). Not on a
+  // first visit (that one is the hero demo or the one-line hint), not after a link (it already says
+  // which tune), not while the hero demo is up, and gone once you choose.
   const [startOffer, setStartOffer] = useState(
-    () => !initialLink && bridge.from === undefined && bridge.mode === undefined && bridge.concept === undefined && !(heroOffer && hero),
+    () =>
+      (toolsStage !== "new" || heroDone() || versions.length > 0) &&
+      !initialLink &&
+      bridge.from === undefined &&
+      bridge.mode === undefined &&
+      bridge.concept === undefined &&
+      !(heroOffer && hero),
   );
   const [startTunes, setStartTunes] = useState<TuneSummary[] | null>(null);
   useEffect(() => {
