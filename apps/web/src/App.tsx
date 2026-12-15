@@ -381,7 +381,9 @@ export function App() {
   // which tune), not while the hero demo is up, and gone once you choose.
   const [startOffer, setStartOffer] = useState(
     () =>
-      (toolsStage !== "new" || heroDone() || versions.length > 0) &&
+      // a returning visit = the hero demo already ran, or you kept a version. (Not the tools stage:
+      // any saved setting moves that past "new", and a remembered toggle is not a visit.)
+      (heroDone() || versions.length > 0) &&
       !initialLink &&
       bridge.from === undefined &&
       bridge.mode === undefined &&
