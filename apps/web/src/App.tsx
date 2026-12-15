@@ -69,6 +69,7 @@ import { SketchBox, SketchFilters, SketchRule } from "./design/rough";
 import { CATEGORY_LABEL, CATEGORY_WASH, paper, seedOf } from "./design/tokens";
 import { trackEvent } from "./analytics";
 import { readBridgeLink, readDeepLink, type DeepLink } from "./deepLink";
+import { tuneOfWeek } from "./library/tuneOfWeek";
 import { DailyPill, DailyRailLink, DailyReturnPill } from "./daily/DailyLinks";
 import { TodaysReharmPill, useTodaysReharm } from "./daily/TodaysReharmPill";
 import { DAILY_HUB_URL } from "./daily/dailyStatus";
@@ -107,6 +108,7 @@ const FEEL: Record<string, string> = { waltz: "jazz waltz", swing: "swing", boss
 export function App() {
   // ── a deep link (`?tune=…&key=Bb&level=3&play=1`), as the page was opened ──
   const [initialLink] = useState<DeepLink | null>(() => readDeepLink(window.location.search));
+  const [weekTune] = useState(() => tuneOfWeek());
   // ── a Reharm Daily link (`?mode=changes`, `?move=tritone-sub`, `?from=reharm-daily`) ──
   // Read once: the address bar is rewritten to the reharm, so these act on arrival only.
   const [bridge] = useState(() => readBridgeLink(window.location.search));
@@ -858,6 +860,17 @@ export function App() {
                       }}
                     />
                   </div>
+                  {weekTune && (
+                    <MoreItem
+                      icon="🎬"
+                      label="Tune of the week"
+                      hint={`${weekTune.note}, from the newest video. Opens ready to play.`}
+                      onClick={() => {
+                        close();
+                        window.location.assign(`${window.location.pathname}?week`);
+                      }}
+                    />
+                  )}
                   <MoreItem
                     icon="🔬"
                     label="Engine X-ray & Proof"

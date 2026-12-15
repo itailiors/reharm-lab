@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { ChordName } from "../components/ChordName";
 import { FEEDBACK_URL } from "../components/credits";
 import { MOOD_WASH } from "../components/mood/MoodRow";
+import { tuneOfWeek } from "../library/tuneOfWeek";
 
 /*
  * Same Tune, New Mood: the page the videos link to. Compact sketchbook cards, one per tune; chords
@@ -133,6 +134,8 @@ function TuneCard({ tune, initialMood, index }: { tune: Tune; initialMood: MoodI
 
 export function MoodPage() {
   const [linked] = useState(readHash);
+  const [week] = useState(() => tuneOfWeek());
+  const weekTune = week ? MOOD_TUNES.find((t) => slugOf(t) === week.slug) : undefined;
   useEffect(() => {
     if (linked) document.getElementById(linked.slug)?.scrollIntoView({ block: "start" });
   }, [linked]);
@@ -147,6 +150,14 @@ export function MoodPage() {
         <p className="mt-1 font-hand text-sm text-ink-soft">
           Every new chord is checked against every melody note, so nothing clashes. Tap ▶ to hear it and play along in Reharm Lab.
         </p>
+        {week && weekTune && (
+          <p data-week-tune className="mt-3 font-hand text-base">
+            <span className="font-marker">This week's video:</span> {weekTune.title}, {moodInfo(week.mood).label.toLowerCase()}.{" "}
+            <a href="../?week" className="font-marker text-ink underline decoration-dotted">
+              ▶ Play it
+            </a>
+          </p>
+        )}
       </header>
 
       <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
