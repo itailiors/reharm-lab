@@ -5,20 +5,15 @@ Jazz-piano reharmonization and practice app: npm workspaces with `packages/theor
 Reference (read when relevant): `docs/STATE_OF_THE_UNION.md`: §1 file tree, §3 design-system constraints, §4 what works now, §5 the last recorded next steps, §6 commands and endpoints. Latest session handoff: `docs/HANDOFF.md`.
 Detailed rules load when you touch their files: `.claude/rules/theory-core.md`, `api.md` (database, practice history, explain endpoint) and `web.md` (audio, input, resilience, Vite and browser-pane gotchas).
 
-## How a session runs here (automatic: hooks in `.claude/hooks/`, settings in `.claude/workflow.json`)
+## How a session runs here (automatic)
 
-Itai can just talk. Hooks keep every session on the briefed, checked path:
+Brief before building, the small-change lane, "Checked:"/"Not checked:" before done, the handoff and Opus at high effort come from Itai's user-level setup (App-Marketing-HQ `claude-setup/`). This repo adds its own:
 
-| Rule | Enforced by |
+| Rule | Where |
 |---|---|
-| Brief before building: Goal / Known / Done = / Check / Not in this round, written to `.claude/state/brief.md`, then wait for "go" ("quick:" skips it for small fixes) | `prompt-router.mjs` + `brief-gate.mjs` block edits and commits until "go" |
-| Lead session on Opus at high effort; subagents on lighter models for lookups and mechanical edits | `.claude/settings.json` (`model`, `effortLevel`) |
-| Done means checked: the reply ends with "Checked:" and "Not checked:" after `npm run ci` and the screen and sound checks | `done-gate.mjs` (Stop) |
-| Visual work gets a first-time viewer: `fresh-viewer` agent sees only the frames or screens, never the brief | `done-gate.mjs` lists it; agent in `.claude/agents/` |
-| Every correction becomes a check or a rule in `docs/taste.md` the same turn | `prompt-router.mjs` (also logs it to `.claude/state/corrections.jsonl`); weekly `rules-from-notes` skill |
-| Past ~150k context, write `docs/HANDOFF.md` as a brief; the next session starts from it | `done-gate.mjs` + `session-brief.mjs` |
-| After compaction, re-read the brief and the Definition of done | `session-brief.mjs` |
-| Before starting, check `gh pr list` and `git branch -r` for overlapping work | brief step in `prompt-router.mjs` |
+| Before done: `npm run ci`, screenshots at 390 and 1280 px against `docs/taste.md`, the `fresh-viewer` take-away, the listening list | `.claude/workflow.json` (the done gate lists them) |
+| Corrections become a check or a rule in `docs/taste.md` | prompt hook logs them; weekly `rules-from-notes` |
+| No writes to the real database in `apps/api/data/` | `guard-real-db.mjs` + `permissions.deny` |
 
 ## How to work on this repo
 
