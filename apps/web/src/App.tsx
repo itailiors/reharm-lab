@@ -33,6 +33,7 @@ import { PanelBoundary } from "./components/PanelBoundary";
 import { useMidi } from "./midi/useMidi";
 import { KeyPicker } from "./components/KeyPicker";
 import { LeadSheet } from "./components/LeadSheet";
+import { VoicingDock } from "./components/voicing/VoicingDock";
 import { HiddenLineSlot } from "./components/line/HiddenLineSlot"; // [hidden-line]
 import { LevelDial, PedalLink } from "./components/LevelDial";
 import { MoreItem } from "./components/MoreMenu";
@@ -70,8 +71,8 @@ import { CATEGORY_LABEL, CATEGORY_WASH, paper, seedOf } from "./design/tokens";
 import { trackEvent } from "./analytics";
 import { readBridgeLink, readDeepLink, type DeepLink } from "./deepLink";
 import { tuneOfWeek } from "./library/tuneOfWeek";
-import { DailyPill, DailyRailLink, DailyReturnPill } from "./daily/DailyLinks";
-import { TodaysReharmPill, useTodaysReharm } from "./daily/TodaysReharmPill";
+import { DailyRailLink, DailyReturnPill } from "./daily/DailyLinks";
+import { useTodaysReharm } from "./daily/TodaysReharmPill";
 import { DAILY_HUB_URL } from "./daily/dailyStatus";
 import { useDailyStatus } from "./daily/useDailyStatus";
 import { PlayPrompt } from "./components/PlayPrompt";
@@ -218,6 +219,13 @@ export function App() {
   const bareFacts = bareChord && (
     <ChordFactsCard chord={bareChord} entry={improvOriginal.find((e) => e.chord.id === bareChord.id)} />
   );
+
+  // The voicing dock: the chord sounding where the cursor sits (the reharm's chord when a move covers it)
+  const dockChord = useMemo(() => {
+    const at = cursorChordId ? original.find((c) => c.id === cursorChordId) : null;
+    if (!at) return null;
+    return shownChords.find((c) => c.at.bar === at.at.bar && c.at.beat === at.at.beat) ?? at;
+  }, [cursorChordId, original, shownChords]);
 
   const usedCategories = [...new Set(pathway.map((m) => m.category))];
 
@@ -777,7 +785,7 @@ export function App() {
               <h1 className="ink-wobble font-marker text-3xl font-bold uppercase leading-none tracking-wide md:text-5xl" style={{ viewTransitionName: "tune-title" }}>
                 {tune.title}
               </h1>
-              <p className="mt-2 text-sm text-ink-soft md:text-base">
+              <p className="mt-2 text-base text-ink-soft">
                 {[tune.composer, `${prettyNote(tune.key.tonic)} ${tune.key.mode}`, `${tune.meter.join("/")} ${FEEL[tune.feel]}`, `${bars} bars`]
                   .filter(Boolean)
                   .join(" · ")}
@@ -810,7 +818,7 @@ export function App() {
               type="button"
               onClick={() => openDrawer("setlist")}
               onPointerEnter={() => void LibraryDrawer.preload().catch(() => {})}
-              className="cursor-pointer rounded-full border-2 border-ink px-3 py-0.5 font-marker hover:-rotate-1 hover:bg-paper-shade"
+              className="cursor-pointer lg:hidden rounded-full border-2 border-ink px-3 py-0.5 font-marker hover:-rotate-1 hover:bg-paper-shade"
             >
               📚 Setlist
             </button>
@@ -818,15 +826,11 @@ export function App() {
               type="button"
               onClick={() => openDrawer("progress")}
               onPointerEnter={() => void PracticeDashboard.preload().catch(() => {})}
-              className="cursor-pointer rounded-full border-2 border-ink px-3 py-0.5 font-marker hover:-rotate-1 hover:bg-paper-shade"
+              className="cursor-pointer lg:hidden rounded-full border-2 border-ink px-3 py-0.5 font-marker hover:-rotate-1 hover:bg-paper-shade"
             >
               📒 Progress
             </button>
-            {/* phones: these two wait in More tools, so the toolbar fits in two rows */}
-            <span className="contents max-sm:hidden">
-              <TodaysReharmPill />
-              <DailyPill status={daily} />
-            </span>
+            {/* a calm first screen: Today's reharm and Daily wait in More tools; on a wide screen the side rail has the setlist and progress */}
             {/* Study and Coach as tabs; the rest, and the occasional tools, wait behind "More tools" (v1-focus item 2) */}
             <ModeSwitch
               mode="study"
@@ -844,8 +848,8 @@ export function App() {
                       }}
                     />
                   )}
-                  {/* phones: Today's reharm and Daily live here instead of the toolbar */}
-                  <div className="sm:hidden">
+                  {/* Today's reharm and Daily live here, not in the toolbar, so the first screen stays calm */}
+                  <div>
                     {todaysReharm && (
                       <MoreItem
                         icon="☀"
@@ -1026,6 +1030,7 @@ export function App() {
                       marked={moodChanged}
                     />
                   </div>
+                  {dockChord && <VoicingDock chord={dockChord} narrow={narrow} onClose={() => setChordCursor(null)} />}
                   {foldable(fold) && !forcedOpen(fold) && (
                     <button
                       type="button"
