@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { DEMO_STRIKES } from "./demo";
+import { drawOverlay } from "./draw";
 import { EXPORT_CAMERA_BAND, EXPORT_W, exportFrame, nextFocus, pickMime } from "./exportLayout";
 import { keyPosition, noteToPoint, type Calibration } from "./keyMap";
 import { EMPTY_SCENE, MAX_FLASHES_PER_SECOND, strike } from "./scene";
@@ -141,6 +142,21 @@ describe("the overlay scene", () => {
       flashes += s.anims.filter((a) => a.flash).length;
     }
     expect(flashes).toBe(MAX_FLASHES_PER_SECOND);
+  });
+
+  it("names a moving guide tone once, on its arc, so the two labels can't collide", () => {
+    const texts: string[] = [];
+    const ctx = new Proxy({} as Record<string, unknown>, {
+      get: (t, k: string) =>
+        k in t ? t[k] : k === "fillText" ? (s: string) => texts.push(s) : k === "measureText" ? () => ({ width: 10 }) : () => {},
+    }) as unknown as CanvasRenderingContext2D;
+    const cal: Calibration = { low: { x: 0.05, y: 0.6 }, high: { x: 0.95, y: 0.6 }, lowNote: 36, highNote: 96 };
+    const s = strike(strike(EMPTY_SCENE, [50, 53, 57, 60], 90, 0), [43, 53, 59], 90, 2000); // Dm7 → G7: C falls to B
+    const box = { x: 0, y: 0, w: 1280, h: 720 };
+    drawOverlay(ctx, s, { cal, frame: box, hud: box, now: 3000, reduced: true });
+    expect(texts).toContain("7→3");
+    expect(texts).not.toContain("3"); // B's rail stays bare: the arc already says it's the 3rd
+    expect(texts).toContain("7"); // F didn't move, so its rail keeps its label
   });
 
   it("keeps the last chord when a strike names nothing", () => {

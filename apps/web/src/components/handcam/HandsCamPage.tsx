@@ -246,7 +246,8 @@ export function HandsCamPage({ midiStatus, onConnectMidi, onClose }: { midiStatu
       <div className="mx-auto flex max-w-[1500px] flex-col gap-3 p-3 md:p-5">
         <header className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 id="handcam-h" className="text-2xl font-extrabold uppercase tracking-wide">
+            {/* the app's h2 ink is navy, unreadable on this dark page */}
+            <h2 id="handcam-h" className="text-2xl font-extrabold uppercase tracking-wide" style={{ color: FILAMENT.upper }}>
               🎥 Harmonic X-Ray <span className="text-sm font-normal opacity-70">beta</span>
             </h2>
             <p className="text-sm opacity-75">Film your hands from above: each chord is named live, with its voice leading drawn over the keys.</p>

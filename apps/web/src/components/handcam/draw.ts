@@ -80,6 +80,10 @@ export function drawOverlay(ctx: CanvasRenderingContext2D, scene: Scene, o: Draw
   const sub = find("tritone-sub")[0];
   const resolved = find("resolution")[0];
 
+  // a moving guide tone is named by its arc ("7→3"), so its rail takes no label of its own: they'd collide
+  const moves = find("guide-tone").filter((a) => a.ev.from !== a.ev.to && at(a.ev.from) && at(a.ev.to));
+  const namedByArc = new Set(moves.map((a) => a.ev.to));
+
   // 1 · guide tones: a cyan double rail standing on each 3rd/7th, its label flipping 3↔7 on a tritone sub
   const railH = kw * 2.4;
   for (const g of scene.view.guides) {
@@ -88,14 +92,12 @@ export function drawOverlay(ctx: CanvasRenderingContext2D, scene: Scene, o: Draw
     doubleRail(ctx, [p, { x: p.x, y: p.y - railH }], FILAMENT.guide, u);
     let flip = 1;
     if (sub && !o.reduced) flip = Math.abs(Math.cos(Math.PI * clamp01(age(sub) / 140))); // 140 ms flip
-    label(ctx, g.label, p.x, p.y - railH - 9 * u, FILAMENT.guide, 15 * u, MONO_FONT, flip);
+    if (!namedByArc.has(g.note)) label(ctx, g.label, p.x, p.y - railH - 9 * u, FILAMENT.guide, 15 * u, MONO_FONT, flip);
   }
   // 1 · the guide-tone move: the rail arcs to its new key in 120 ms, overshoots 4 px, settles in 80 ms
-  for (const a of find("guide-tone")) {
-    if (a.ev.from === a.ev.to) continue;
-    const from = at(a.ev.from);
-    const to = at(a.ev.to);
-    if (!from || !to) continue;
+  for (const a of moves) {
+    const from = at(a.ev.from)!;
+    const to = at(a.ev.to)!;
     const t = age(a);
     const dir = Math.sign(to.x - from.x);
     let head = to.x;
