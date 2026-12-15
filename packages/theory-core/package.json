@@ -6,7 +6,8 @@
   "exports": {
     ".": "./src/index.ts",
     "./testing": "./src/testing/index.ts",
-    "./subsheet": "./src/subsheet.ts"
+    "./subsheet": "./src/subsheet.ts",
+    "./moods": "./src/moodLibrary.ts"
   },
   "scripts": {
     "test": "vitest run",
