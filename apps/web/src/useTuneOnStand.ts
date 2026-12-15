@@ -1,4 +1,4 @@
-import { chroma, referenceTune, transposeTune, type NoteEvent, type Tune } from "@reharm/theory-core";
+import { chroma, isMoodTuneId, moodVersion, referenceTune, transposeTune, type MoodId, type NoteEvent, type Tune } from "@reharm/theory-core";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { fetchTune, LibraryError, saveMelody } from "./library/api";
 import { checkApi, onceOnline } from "./library/apiStatus";
@@ -46,10 +46,20 @@ export function useTuneOnStand(initialLink: DeepLink | null) {
     (k: string) => setKeyTonic(chroma(k) === chroma(baseTune.key.tonic) ? null : k),
     [baseTune],
   );
-  const tune = useMemo(
+  const keyed = useMemo(
     () => (keyTonic && chroma(keyTonic) !== chroma(baseTune.key.tonic) ? transposeTune(baseTune, keyTonic) : baseTune),
     [baseTune, keyTonic],
   );
+  // ── Same Tune, New Mood: a `mood-…` tune can be heard in a mood (theory-core's moodVersion). The
+  // mood swaps the chords before anything downstream sees the tune, so the band, the sheet and the
+  // engine all play the mood. Another tune drops it.
+  const [mood, setMoodState] = useState<MoodId | null>(null);
+  useEffect(() => setMoodState(null), [baseTune.id]);
+  const setMood = useCallback((m: MoodId | null) => setMoodState(m), []);
+  const moodOn = mood && isMoodTuneId(baseTune.id) ? mood : null;
+  const version = useMemo(() => (moodOn ? moodVersion(keyed, moodOn) : null), [keyed, moodOn]);
+  const tune = version?.tune ?? keyed;
+  const moodChanged = useMemo(() => new Set(version?.changed ?? []), [version]);
 
   const loadTune = useCallback(async (id: string) => {
     const t = id === referenceTune.id ? referenceTune : await fetchTune(id);
@@ -102,5 +112,5 @@ export function useTuneOnStand(initialLink: DeepLink | null) {
     };
   }, [loadTune, backToReference, initialLink]);
 
-  return { baseTune, tune, keyTonic, changeKey, showInKey, loadTune, setMelody, backToReference, pendingLink, linkApplied };
+  return { baseTune, tune, keyTonic, changeKey, showInKey, loadTune, setMelody, backToReference, pendingLink, linkApplied, mood: moodOn, setMood, moodChanged };
 }

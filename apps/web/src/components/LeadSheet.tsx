@@ -40,6 +40,8 @@ interface Props {
   loopBars?: { startBar: number; endBar: number } | null;
   /** Ink this chord in red (the chord sounding now). */
   activeChordId?: string | null;
+  /** Underline these chords in red: the ones a mood changed (Same Tune, New Mood). */
+  marked?: ReadonlySet<string>;
   /**
    * Click a chord symbol (Study: puts the chord cursor there). Mouse / touch only: the keyboard
    * already has ⇧ ← → for this, and 40-odd extra Tab stops would bury the moves'.
@@ -127,6 +129,7 @@ export function LeadSheet({
   playhead,
   loopBars,
   activeChordId,
+  marked,
   onChord,
   fit = false,
   perSystem = 4,
@@ -521,15 +524,22 @@ export function LeadSheet({
         .map((c) => {
           const g = geo(c.at.bar);
           const crowd = chords.filter((o) => o.at.bar === c.at.bar).length;
+          const x = beatX(c.at.bar, c.at.beat) - 4;
+          const sym = symbol(c);
           return (
-            <ChordText
-              key={c.id}
-              x={beatX(c.at.bar, c.at.beat) - 4}
-              y={g.y0 + 62}
-              symbol={symbol(c)}
-              size={crowd >= 4 ? 16 : crowd === 3 ? 19 : 25}
-              active={c.id === activeChordId}
-            />
+            <g key={c.id} data-mood-changed={marked?.has(c.id) || undefined}>
+              <ChordText x={x} y={g.y0 + 62} symbol={sym} size={crowd >= 4 ? 16 : crowd === 3 ? 19 : 25} active={c.id === activeChordId} />
+              {marked?.has(c.id) && (
+                // a quick red pen stroke under a chord the mood changed
+                <path
+                  d={`M ${x} ${g.y0 + 68} q ${(sym.length * (crowd >= 3 ? 4.4 : 6)).toFixed(1)} 3 ${(sym.length * (crowd >= 3 ? 8.8 : 12)).toFixed(1)} -1`}
+                  className="stroke-pen"
+                  strokeWidth={2.2}
+                  strokeLinecap="round"
+                  fill="none"
+                />
+              )}
+            </g>
           );
         })}
 
