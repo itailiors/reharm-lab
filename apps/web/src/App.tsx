@@ -82,6 +82,7 @@ import {
   ChangesPage,
   CoachPage,
   EngineXRay,
+  HandsCamPage,
   ImprovHeatmap,
   LibraryDrawer,
   PracticeDashboard,
@@ -464,6 +465,7 @@ export function App() {
   const [mode, setMode] = useAppMode(bridge, initialLink);
   const [xrayOpen, setXrayOpen] = useState(false);
   const [passportOpen, setPassportOpen] = useState(false);
+  const [handcamOpen, setHandcamOpen] = useState(false);
   // drawer opens from a click are tallied (this browser only) alongside the folded panels
   const openDrawer = (name: "setlist" | "progress" | "xray") => {
     countOpen(`drawer.${name}`);
@@ -559,7 +561,7 @@ export function App() {
     () => [...pathway].sort((a, b) => a.span.from.bar - b.span.from.bar || a.span.from.beat - b.span.from.beat),
     [pathway],
   );
-  useStudyKeys(mode === "study" && !libraryOpen && !passportOpen && !xrayOpen && !playPrompt && !helpOpen, {
+  useStudyKeys(mode === "study" && !libraryOpen && !passportOpen && !xrayOpen && !handcamOpen && !playPrompt && !helpOpen, {
     toggle: () => void playback.toggle(),
     step: (dir) => {
       if (byPosition.length === 0) return;
@@ -756,6 +758,11 @@ export function App() {
         />
         </PanelBoundary>
       )}
+      {handcamOpen && (
+        <PanelBoundary onClose={() => setHandcamOpen(false)}>
+          <HandsCamPage midiStatus={midi.status} onConnectMidi={() => void midi.connect()} onClose={() => setHandcamOpen(false)} />
+        </PanelBoundary>
+      )}
       </Suspense>
 
       <main className="mx-auto w-full max-w-[1440px] flex-1 px-3 py-4 sm:px-4 sm:py-5 md:px-8 md:py-8">
@@ -867,6 +874,17 @@ export function App() {
                       openDrawer("xray");
                     }}
                     onPointerEnter={() => void EngineXRay.preload().catch(() => {})}
+                  />
+                  <MoreItem
+                    icon="🎥"
+                    label="Harmonic X-Ray (beta)"
+                    hint="Film your hands: live chord names and voice-leading lines, recorded as a 9:16 clip"
+                    onClick={() => {
+                      close();
+                      countOpen("drawer.handcam");
+                      setHandcamOpen(true);
+                    }}
+                    onPointerEnter={() => void HandsCamPage.preload().catch(() => {})}
                   />
                   <MoreItem
                     icon="🌡"
