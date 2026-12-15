@@ -2,7 +2,8 @@
 updated: 2026-12-16
 project: TheWoodshed
 waiting_on_me:
-  - Review the open PRs one at a time (next is #79, then #83, #80, #84, #82, #81, #85)
+  - Review the open PRs one at a time (next is #83, then #80, #84, #82, #81, #85)
+  - Check the 12 mood-tune melodies against a printed source
   - Try Harmonic X-Ray with a real camera and MIDI keyboard
   - Record the share clip with sound (HEADED=1 + OBS) and post to r/jazzpiano and Shorts
   - Hardware checks (P0 8) - Catcher with a real keyboard, real iReal imports, Firefox fallback

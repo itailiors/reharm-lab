@@ -7,11 +7,13 @@ Itai approves the open PRs one by one, trying each in the preview first. Each ap
 - PR #78 (start card, My version, comping, self-hosted sounds) is merged: see git log.
 - PR #76 (Harmonic X-Ray, More tools → 🎥) approved 2026-12-16, with two fixes: readable title, moving guide tone named only by its arc.
 
+- PR #79 (Same Tune, New Mood: 12 tunes, `moods/` page) approved 2026-12-16. Its hand-typed melodies are still unchecked against a printed source.
+
 ## In progress
-- Review queue, in Itai's order: #79 (mood tunes), #83 (tune of the week), #80, #84, #82, #81, #85.
+- Review queue, in Itai's order: #83 (tune of the week), #80, #84, #82, #81, #85.
 
 ## Next 3 steps
-1. Show #79 in the preview with `main` merged in; merge on Itai's word. Then retarget #83 to `main` (it is stacked on #79's branch).
+1. Show #83 in the preview with `main` merged in (its base moves to `main` once #79's branch is deleted); merge on Itai's word.
 2. #80 (re-run its cancelled CI check) and #84 put controls in the same spot after a chord tap: check them together.
 3. Itai: P0 item 8 hardware checks and the share clip's sound take, then item 12 (tag v1.0.0).
 
