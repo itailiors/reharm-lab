@@ -16,6 +16,10 @@ import type { ChordEvent, NoteEvent, Quality, Tune } from "./types";
  * the tune.
  */
 
+/** Every Same Tune, New Mood tune id starts with this; the web app uses it to load the tunes and show the mood row. */
+export const MOOD_ID_PREFIX = "mood-";
+export const isMoodTuneId = (id: string) => id.startsWith(MOOD_ID_PREFIX);
+
 export type MoodId = "sad" | "dreamy" | "spooky" | "jazz";
 
 export interface MoodInfo {

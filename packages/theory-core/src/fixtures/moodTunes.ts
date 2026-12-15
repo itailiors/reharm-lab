@@ -1,5 +1,6 @@
 import { parseMelody } from "../melodyInput";
 import { romanFor } from "../analysis";
+import { MOOD_ID_PREFIX } from "../moods";
 import type { ChordEvent, Quality, Tune } from "../types";
 
 /*
@@ -15,7 +16,6 @@ import type { ChordEvent, Quality, Tune } from "../types";
  * in F, as it's usually sung). Ids start with `mood-` so the web app knows to load this file.
  */
 
-export const MOOD_ID_PREFIX = "mood-";
 
 const QUAL: Record<string, Quality> = { "": "maj", m: "m", "7": "7", maj7: "maj7", m7: "m7", "6": "6", m6: "m6", dim7: "dim7" };
 
