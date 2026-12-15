@@ -11,14 +11,15 @@
     "dev:web": "npm run dev -w @reharm/web",
     "dev:api": "npm run dev -w @reharm/api",
     "test": "npm test --workspaces --if-present && npm run test:hooks",
-    "test:hooks": "node --test .claude/hooks/guard-real-db.test.mjs",
+    "test:hooks": "node --test .claude/hooks/guard-real-db.test.mjs .claude/hooks/workflow-hooks.test.mjs",
     "build": "npm run build -w @reharm/web",
     "build:demo": "npm run build:demo -w @reharm/web",
     "dev:demo": "concurrently -k -n web,api -c blue,yellow \"npm run dev:demo -w @reharm/web\" \"npm run dev:demo -w @reharm/api\"",
     "typecheck": "npm run typecheck --workspaces --if-present && tsc -p e2e",
     "e2e": "npm run build:demo && playwright test",
     "e2e:nobuild": "playwright test",
-    "knip": "npx -y knip@6.50.0 --no-progress"
+    "knip": "npx -y knip@6.50.0 --no-progress",
+    "ci": "npm run typecheck && npm test && npm run knip && npm run build && npm run build:demo && npm run e2e:nobuild"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.0",

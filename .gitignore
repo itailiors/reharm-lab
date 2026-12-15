@@ -22,3 +22,6 @@ apps/api/data/
 videos/*
 !videos/PLAN.md
 !videos/scripts/
+
+# Claude Code session state (brief gate, done gate, corrections log)
+.claude/state/

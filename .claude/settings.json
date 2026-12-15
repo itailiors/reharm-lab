@@ -1,5 +1,6 @@
 {
-  "model": "sonnet",
+  "model": "opus",
+  "effortLevel": "high",
   "hooks": {
     "SessionStart": [
       {
@@ -8,6 +9,16 @@
           {
             "type": "command",
             "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/session-state.mjs\""
+          }
+        ]
+      },
+      {
+        "matcher": "startup|clear|compact",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/session-brief.mjs\"",
+            "timeout": 10
           }
         ]
       }
@@ -23,6 +34,16 @@
             "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/guard-real-db.mjs\""
           }
         ]
+      },
+      {
+        "matcher": "Edit|Write|MultiEdit|NotebookEdit|Bash|PowerShell",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/brief-gate.mjs\"",
+            "timeout": 10
+          }
+        ]
       }
     ],
     "Stop": [
@@ -30,8 +51,28 @@
         "hooks": [
           {
             "type": "command",
-            "timeout": 180,
-            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/verify-on-stop.mjs\" . ts,tsx \"npm run typecheck && npm test\""
+            "timeout": 240,
+            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/verify-on-stop.mjs\" . ts,tsx \"npm run typecheck && npm test && npm run knip\""
+          }
+        ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/done-gate.mjs\"",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/prompt-router.mjs\"",
+            "timeout": 10
           }
         ]
       }
