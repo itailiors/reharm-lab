@@ -15,6 +15,7 @@ import {
   prettyNote,
   realize,
   referenceTune,
+  type TuneSummary,
   sortedHarmony,
   type ReharmMove,
 } from "@reharm/theory-core";
@@ -40,6 +41,11 @@ import { markReharmHeard, useMoreToolsStage } from "./learn/moreTools";
 import { findHeroMove, heroDone, heroStep, linkSkipsHero, markHeroDone, type HeroRun } from "./learn/heroDemo";
 import { HeroDemoCard } from "./components/learn/HeroDemoCard";
 import { FirstRunHint } from "./components/learn/FirstRunHint";
+import { StartCard } from "./components/learn/StartCard";
+import { MyVersionBar } from "./components/learn/MyVersionBar";
+import { forgetVersion, keepVersion, matchesVersion, readVersions, versionEdit, type MyVersion } from "./library/myVersions";
+import { fetchTunes } from "./library/api";
+import { toast } from "./components/Toaster";
 import { DEMO_STUDY_HINT } from "./components/learn/hints";
 import { OriginalStamp } from "./components/OriginalStamp";
 import { usePedalLevel } from "./midi/pedal";
@@ -121,6 +127,9 @@ export function App() {
   const [editor, edit] = usePathwayEditor(accepted);
   const { level, picks: forced, kept, selectedId } = editor;
   const [view, setView] = useState<"reharm" | "original">("reharm");
+  // ── My version: the reharm you kept for each tune, in this browser (library/myVersions.ts) ──
+  const [versions, setVersions] = useState<MyVersion[]>(readVersions);
+  const myVersion = versions.find((v) => v.tuneId === baseTune.id) ?? null;
 
   const forcedMoves = useMemo(() => editorPicks(editor, accepted), [accepted, editor]);
   const pathway = useMemo(() => editorPathway(editor, accepted), [accepted, editor]);
@@ -366,6 +375,47 @@ export function App() {
       }}
     />
   );
+  // ── the front door: a returning visit opens on "What are you working on?" (StartCard). Not
+  // after a link (it already says which tune), not while the hero demo is up, and gone once you choose.
+  const [startOffer, setStartOffer] = useState(
+    () => !initialLink && bridge.from === undefined && bridge.mode === undefined && bridge.concept === undefined && !(heroOffer && hero),
+  );
+  const [startTunes, setStartTunes] = useState<TuneSummary[] | null>(null);
+  useEffect(() => {
+    if (!startOffer) return;
+    let live = true;
+    fetchTunes()
+      .then((t) => live && setStartTunes(t))
+      .catch(() => {}); // the library unreachable: the card still offers the setlist and import
+    return () => {
+      live = false;
+    };
+  }, [startOffer]);
+  const startCard = startOffer && (
+    <StartCard
+      currentId={baseTune.id}
+      currentTitle={baseTune.title}
+      versions={versions}
+      tunes={startTunes}
+      onOpen={(id) => {
+        setStartOffer(false);
+        if (id !== baseTune.id) void loadTune(id).catch(() => toast("That tune couldn't be opened just now.", { tone: "warn" }));
+      }}
+      onSetlist={() => {
+        setStartOffer(false);
+        openDrawer("setlist");
+      }}
+      onImport={() => {
+        setStartOffer(false);
+        setLibraryOpen(true);
+      }}
+      onDismiss={() => setStartOffer(false)}
+    />
+  );
+  const keepMine = () => {
+    setVersions(keepVersion({ tuneId: baseTune.id, title: baseTune.title, level, picks: forced, kept, moves: pathway.length, savedAt: Date.now() }));
+    toast(`Kept your version of ${baseTune.title}. It comes back next time you open it.`);
+  };
   const narrow = useNarrow();
   // two bars a line on a phone, and on a tablet in portrait where the moves take the right-hand third
   const squeezed = useSqueezed();
@@ -438,10 +488,20 @@ export function App() {
 
   // A new tune resets everything that belonged to the old one. A key change doesn't: move
   // ids are positional, so your picks, the selected move and the loop all carry across keys.
+  // A tune you kept a version of comes back as you left it, unless a link is about to set the stand.
+  const pendingLinkRef = useRef(pendingLink);
+  pendingLinkRef.current = pendingLink;
+  const firstTune = useRef(true);
   useEffect(() => {
     edit({ type: "newTune" });
     setTempo(baseTune.tempo);
     setLoopSelection(false);
+    const mine = pendingLinkRef.current ? null : readVersions().find((v) => v.tuneId === baseTune.id);
+    if (mine) {
+      edit(versionEdit(mine));
+      if (!firstTune.current) toast(`Your version of ${baseTune.title} is back on the stand.`);
+    }
+    firstTune.current = false;
   }, [baseTune, edit]);
 
   // The opening link (applied once its tune is on the stand: called after the resets above so its
@@ -643,6 +703,7 @@ export function App() {
           }}
           onClose={() => setLibraryOpen(false)}
           onDeleted={(id, title) => {
+            setVersions(forgetVersion(id));
             if (id === baseTune.id) backToReference(`Deleted “${title}”, which was on the stand, so here's ${referenceTune.title}.`);
           }}
         />
@@ -693,7 +754,7 @@ export function App() {
 
         {/* the demo is a portfolio link: one line says what this is, before any control (one hint per view) */}
         {/* a first visit opens on one move heard A/B; the demo's one-line hint waits until it's closed */}
-        {heroCard || (DEMO && <FirstRunHint screen="study" text={DEMO_STUDY_HINT} className="-mt-3 mb-3 text-base" />)}
+        {heroCard || startCard || (DEMO && <FirstRunHint screen="study" text={DEMO_STUDY_HINT} className="-mt-3 mb-3 text-base" />)}
 
         {/* ── toolbar ── */}
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
@@ -1000,6 +1061,19 @@ export function App() {
                   {level < 4 && accepted.length > pathway.length && ` (drag the dial up for more, or swap one in from “Also works here”)`}
                 </p>
               )}
+              <div className="mt-2">
+                <MyVersionBar
+                  version={myVersion}
+                  matches={!!myVersion && matchesVersion(myVersion, { level, picks: forced, kept })}
+                  empty={level === 0 && forced.length === 0 && kept.length === 0}
+                  onKeep={keepMine}
+                  onRestore={() => myVersion && edit(versionEdit(myVersion))}
+                  onForget={() => {
+                    setVersions(forgetVersion(baseTune.id));
+                    toast(`Forgot your version of ${baseTune.title}.`);
+                  }}
+                />
+              </div>
             </div>
 
             {!DEMO && pathway.length > 0 && <FirstRunHint screen="study" />}
