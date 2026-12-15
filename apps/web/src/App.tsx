@@ -17,7 +17,7 @@ import {
   referenceTune,
   type TuneSummary,
   sortedHarmony,
-  type ReharmMove, isMoodTuneId, type MoodId} from "@reharm/theory-core";
+  type ReharmMove, isMoodTuneId, moodInfo, type MoodId} from "@reharm/theory-core";
 import { Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { player, prefetchAudio } from "./audio/player";
 import { OfflineBanner } from "./components/OfflineBanner";
@@ -621,7 +621,8 @@ export function App() {
   const playPromptView = playPrompt && (
     <PlayPrompt
       title={tune.title}
-      detail={[level === 0 ? "As written" : `Level ${level}`, `in ${prettyNote(tune.key.tonic)}${tune.key.mode === "minor" ? " minor" : ""}`, `${tempo} bpm`].join(" · ")}
+      // a mood swaps the chords at level 0, so it is named instead of "As written"
+      detail={[mood && moodInfo(mood).label, level > 0 ? `Level ${level}` : !mood && "As written", `in ${prettyNote(tune.key.tonic)}${tune.key.mode === "minor" ? " minor" : ""}`, `${tempo} bpm`].filter(Boolean).join(" · ")}
       onPlay={playFromLink}
       onClose={closePlayPrompt}
     />
