@@ -5,7 +5,7 @@ test("a mood tune: the labelled mood row starts on 'as written', and a pick mark
   await expect(page.getByRole("heading", { level: 1, name: "Jingle Bells" })).toBeVisible();
   const row = page.getByRole("group", { name: /Hear it in another mood/ });
   await expect(row).toBeVisible();
-  for (const id of ["sad", "dreamy", "spooky", "jazz"]) await expect(row.locator(`[data-mood=${id}]`)).toHaveAttribute("aria-pressed", "false");
+  for (const id of ["sad", "dreamy", "spooky", "jazz", "bittersweet", "neosoul"]) await expect(row.locator(`[data-mood=${id}]`)).toHaveAttribute("aria-pressed", "false");
   await expect(page.locator("[data-mood-changed]")).toHaveCount(0);
   await row.locator("[data-mood=sad]").click();
   await expect(row.locator("[data-mood=sad]")).toHaveAttribute("aria-pressed", "true");

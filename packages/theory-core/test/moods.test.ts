@@ -44,7 +44,7 @@ describe("Same Tune, New Mood tunes", () => {
 });
 
 describe("moodVersion", () => {
-  it("offers all four moods on every video tune", () => {
+  it("offers every mood on every video tune", () => {
     for (const t of MOOD_TUNES) expect(moodsFor(t), t.id).toEqual(MOODS.map((m) => m.id));
   });
 

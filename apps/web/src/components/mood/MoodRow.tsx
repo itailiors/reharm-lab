@@ -6,6 +6,8 @@ export const MOOD_WASH: Record<MoodId, string> = {
   dreamy: "var(--color-wash-sage)",
   spooky: "var(--color-wash-brick)",
   jazz: "var(--color-wash-mustard)",
+  bittersweet: "color-mix(in srgb, var(--color-wash-blue) 55%, var(--color-wash-brick))",
+  neosoul: "color-mix(in srgb, var(--color-wash-sage) 55%, var(--color-ink-soft))",
 };
 
 interface Props {

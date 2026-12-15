@@ -6,7 +6,7 @@ import { melodyIn, eventSpan, sortedHarmony } from "./time";
 import type { ChordEvent, NoteEvent, Quality, Tune } from "./types";
 
 /*
- * Same Tune, New Mood: one tune, re-coloured as Sad, Dreamy, Spooky or Jazz.
+ * Same Tune, New Mood: one tune, re-coloured as Sad, Dreamy, Spooky, Jazz, Bittersweet or Neo-soul.
  *
  * Each mood is a recipe of chord swaps written relative to the key (a IV, a V7, the tonic…), so it
  * works in any key and on any major-key tune. For every chord the recipe lists candidates, best
@@ -20,7 +20,7 @@ import type { ChordEvent, NoteEvent, Quality, Tune } from "./types";
 export const MOOD_ID_PREFIX = "mood-";
 export const isMoodTuneId = (id: string) => id.startsWith(MOOD_ID_PREFIX);
 
-export type MoodId = "sad" | "dreamy" | "spooky" | "jazz";
+export type MoodId = "sad" | "dreamy" | "spooky" | "jazz" | "bittersweet" | "neosoul";
 
 export interface MoodInfo {
   id: MoodId;
@@ -34,6 +34,8 @@ export const MOODS: readonly MoodInfo[] = [
   { id: "dreamy", label: "Dreamy", blurb: "Adds soft 7ths, 9ths and floating sus chords: the tune drifts instead of marching." },
   { id: "spooky", label: "Spooky", blurb: "Swaps in dark minor, diminished and tritone chords, so every bar sounds like a creaking door." },
   { id: "jazz", label: "Jazz", blurb: "Fills the gaps with ii–V moves and rich 7th chords: the way a jazz pianist would play it." },
+  { id: "bittersweet", label: "Bittersweet", blurb: "Stays in major, then lets one minor chord in: happy and sad at the same time, like a last day of summer." },
+  { id: "neosoul", label: "Neo-soul", blurb: "Lush 9ths, 11ths and 13ths that slide down by step: warm, laid back, a little late on purpose." },
 ];
 
 export const isMoodId = (s: string | null | undefined): s is MoodId => MOODS.some((m) => m.id === s);
@@ -125,6 +127,42 @@ const RECIPES: Record<MoodId, Recipe> = {
     if (kind === "D") return [{ deg: DEG_NAMES[deg], q: "7", ext: ["9"] }];
     if (kind === "m") return [{ deg: DEG_NAMES[deg], q: "m7", ext: ["9"] }, { deg: DEG_NAMES[deg], q: "m7" }];
     if (kind === "M") return [{ deg: DEG_NAMES[deg], q: "maj7" }];
+    return [];
+  },
+  // major stays home, but the IV turns minor on its way back (the "iv" that makes Beatles ballads ache), and V comes in by the back door
+  bittersweet: (c) => {
+    const { deg, kind } = c;
+    const split = canSplit(c);
+    if (deg === 0 && kind === "M") return [{ deg: "1", q: "maj7" }, { deg: "1", q: "6" }, { deg: "1", q: "maj", ext: ["9"] }];
+    if (deg === 0 && kind === "D") return [{ deg: "1", q: "7", alt: ["b9"] }];
+    if (deg === 5 && kind === "M")
+      return [...(split ? [[{ deg: "4", q: "maj7" }, { deg: "4", q: "m6" }] as [Cand, Cand]] : []), { deg: "4", q: "m6" }, { deg: "4", q: "m" }];
+    if (deg === 7 && kind === "D") return [{ deg: "b7", q: "7", ext: ["9"] }, { deg: "5", q: "7", alt: ["b9"] }, { deg: "b6", q: "maj7" }];
+    if (deg === 7 && kind === "M") return [{ deg: "b7", q: "maj" }];
+    if (deg === 2 && kind === "D") return [{ deg: "2", q: "m7" }, { deg: "2", q: "m7b5" }];
+    if (kind === "m") return [{ deg: DEG_NAMES[deg], q: "m7" }];
+    return [];
+  },
+  // extended chords, and a step-wise slide down from IV (IVmaj9, iii m9, ii m11) instead of the plain resolution
+  neosoul: (c) => {
+    const { deg, kind } = c;
+    const split = canSplit(c);
+    if (deg === 0 && kind === "M")
+      return [...(split && c.next !== 0 ? [[{ deg: "1", q: "maj7", ext: ["9"] }, { deg: "3", q: "m7", ext: ["9"] }] as [Cand, Cand]] : []), { deg: "1", q: "maj7", ext: ["9"] }, { deg: "1", q: "6", ext: ["9"] }];
+    if (deg === 0 && kind === "D") return [{ deg: "1", q: "7", ext: ["9", "13"] }, { deg: "1", q: "7", ext: ["9"] }];
+    if (deg === 5 && kind === "M")
+      return [...(split ? [[{ deg: "4", q: "maj7", ext: ["9"] }, { deg: "3", q: "m7", ext: ["9"] }] as [Cand, Cand]] : []), { deg: "4", q: "maj7", ext: ["9"] }, { deg: "4", q: "6", ext: ["9"] }];
+    // V as ii m11 (the sus sound without the root), then the altered 13th
+    if (deg === 7 && kind === "D")
+      return [
+        ...(split ? [[{ deg: "2", q: "m7", ext: ["9", "11"] }, { deg: "5", q: "7", ext: ["13"], alt: ["b9"] }] as [Cand, Cand]] : []),
+        { deg: "2", q: "m7", ext: ["9", "11"] },
+        { deg: "5", q: "7", ext: ["13"] },
+        { deg: "b2", q: "maj7" },
+      ];
+    if (kind === "D") return [{ deg: DEG_NAMES[deg], q: "7", ext: ["13"] }, { deg: DEG_NAMES[deg], q: "7", ext: ["9"] }];
+    if (kind === "m") return [{ deg: DEG_NAMES[deg], q: "m7", ext: ["9", "11"] }, { deg: DEG_NAMES[deg], q: "m7", ext: ["9"] }, { deg: DEG_NAMES[deg], q: "m7" }];
+    if (kind === "M") return [{ deg: DEG_NAMES[deg], q: "maj7", ext: ["9"] }, { deg: DEG_NAMES[deg], q: "maj7" }];
     return [];
   },
 };
