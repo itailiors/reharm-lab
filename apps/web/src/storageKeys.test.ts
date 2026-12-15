@@ -17,6 +17,7 @@ const KEYS = [
   "reharm.channelVolumes",
   "reharm.countIn",
   "reharm.explain",
+  "reharm.handcam", // Harmonic X-Ray keyboard calibration
   "reharm.hero",
   "reharm.improvOctaves",
   "reharm.improvView",

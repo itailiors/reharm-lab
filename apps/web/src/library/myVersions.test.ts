@@ -27,6 +27,18 @@ describe("my version", () => {
     expect(versionFor("zzz")).toBeNull();
   });
 
+  it("keeps the mood of a Same Tune, New Mood version, and a different mood is a different version", () => {
+    keepVersion(v("mood-twinkle", 1, { level: 0, picks: [], mood: "spooky" }));
+    const kept = versionFor("mood-twinkle")!;
+    expect(kept.mood).toBe("spooky");
+    expect(matchesVersion(kept, { level: 0, picks: [], kept: [], mood: "spooky" })).toBe(true);
+    expect(matchesVersion(kept, { level: 0, picks: [], kept: [], mood: "sad" })).toBe(false);
+    expect(matchesVersion(kept, { level: 0, picks: [], kept: [] })).toBe(false);
+    // a stored mood that isn't one is dropped, not trusted
+    localStorage.setItem("reharm.versions", JSON.stringify([{ ...kept, mood: "evil" }]));
+    expect(versionFor("mood-twinkle")?.mood).toBeUndefined();
+  });
+
   it("forgets a tune's version", () => {
     keepVersion(v("a", 1));
     keepVersion(v("b", 2));
