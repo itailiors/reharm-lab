@@ -1,6 +1,7 @@
 export * from "./types";
 export * from "./pitch";
 export * from "./chords";
+export * from "./chordNaming";
 export * from "./harmonyCatcher";
 export * from "./catchSummary";
 export * from "./time";
