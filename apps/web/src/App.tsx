@@ -69,8 +69,8 @@ import { SketchBox, SketchFilters, SketchRule } from "./design/rough";
 import { CATEGORY_LABEL, CATEGORY_WASH, paper, seedOf } from "./design/tokens";
 import { trackEvent } from "./analytics";
 import { readBridgeLink, readDeepLink, type DeepLink } from "./deepLink";
-import { DailyPill, DailyRailLink, DailyReturnPill } from "./daily/DailyLinks";
-import { TodaysReharmPill, useTodaysReharm } from "./daily/TodaysReharmPill";
+import { DailyRailLink, DailyReturnPill } from "./daily/DailyLinks";
+import { useTodaysReharm } from "./daily/TodaysReharmPill";
 import { DAILY_HUB_URL } from "./daily/dailyStatus";
 import { useDailyStatus } from "./daily/useDailyStatus";
 import { PlayPrompt } from "./components/PlayPrompt";
@@ -755,7 +755,7 @@ export function App() {
               <h1 className="ink-wobble font-marker text-3xl font-bold uppercase leading-none tracking-wide md:text-5xl" style={{ viewTransitionName: "tune-title" }}>
                 {tune.title}
               </h1>
-              <p className="mt-2 text-sm text-ink-soft md:text-base">
+              <p className="mt-2 text-base text-ink-soft">
                 {[tune.composer, `${prettyNote(tune.key.tonic)} ${tune.key.mode}`, `${tune.meter.join("/")} ${FEEL[tune.feel]}`, `${bars} bars`]
                   .filter(Boolean)
                   .join(" · ")}
@@ -788,7 +788,7 @@ export function App() {
               type="button"
               onClick={() => openDrawer("setlist")}
               onPointerEnter={() => void LibraryDrawer.preload().catch(() => {})}
-              className="cursor-pointer rounded-full border-2 border-ink px-3 py-0.5 font-marker hover:-rotate-1 hover:bg-paper-shade"
+              className="cursor-pointer lg:hidden rounded-full border-2 border-ink px-3 py-0.5 font-marker hover:-rotate-1 hover:bg-paper-shade"
             >
               📚 Setlist
             </button>
@@ -796,15 +796,11 @@ export function App() {
               type="button"
               onClick={() => openDrawer("progress")}
               onPointerEnter={() => void PracticeDashboard.preload().catch(() => {})}
-              className="cursor-pointer rounded-full border-2 border-ink px-3 py-0.5 font-marker hover:-rotate-1 hover:bg-paper-shade"
+              className="cursor-pointer lg:hidden rounded-full border-2 border-ink px-3 py-0.5 font-marker hover:-rotate-1 hover:bg-paper-shade"
             >
               📒 Progress
             </button>
-            {/* phones: these two wait in More tools, so the toolbar fits in two rows */}
-            <span className="contents max-sm:hidden">
-              <TodaysReharmPill />
-              <DailyPill status={daily} />
-            </span>
+            {/* a calm first screen: Today's reharm and Daily wait in More tools; on a wide screen the side rail has the setlist and progress */}
             {/* Study and Coach as tabs; the rest, and the occasional tools, wait behind "More tools" (v1-focus item 2) */}
             <ModeSwitch
               mode="study"
@@ -822,8 +818,8 @@ export function App() {
                       }}
                     />
                   )}
-                  {/* phones: Today's reharm and Daily live here instead of the toolbar */}
-                  <div className="sm:hidden">
+                  {/* Today's reharm and Daily live here, not in the toolbar, so the first screen stays calm */}
+                  <div>
                     {todaysReharm && (
                       <MoreItem
                         icon="☀"
