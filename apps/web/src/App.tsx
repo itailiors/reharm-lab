@@ -69,6 +69,8 @@ import { SketchBox, SketchFilters, SketchRule } from "./design/rough";
 import { CATEGORY_LABEL, CATEGORY_WASH, paper, seedOf } from "./design/tokens";
 import { trackEvent } from "./analytics";
 import { readBridgeLink, readDeepLink, type DeepLink } from "./deepLink";
+import { BarLadder } from "./components/practice/BarLadder";
+import { ladderBpm, nailed, slower, startLadder, type Ladder } from "./practice/tempoLadder";
 import { DailyPill, DailyRailLink, DailyReturnPill } from "./daily/DailyLinks";
 import { TodaysReharmPill, useTodaysReharm } from "./daily/TodaysReharmPill";
 import { DAILY_HUB_URL } from "./daily/dailyStatus";
@@ -220,15 +222,38 @@ export function App() {
   // ── playback ──
   const [tempo, setTempo] = useState(tune.tempo);
   const [loopSelection, setLoopSelection] = useState(false);
+  /** Loop one tricky bar: the bar under the chord cursor, looping alone on a tempo ladder. */
+  const [barLoop, setBarLoop] = useState<{ bar: number; ladder: Ladder; tempoBefore: number } | null>(null);
+  const trickyBar = original.find((c) => c.id === cursorChordId)?.at.bar ?? null;
   const loop = useMemo(() => {
+    if (barLoop) return { startBar: barLoop.bar, endBar: barLoop.bar };
     if (loopSelection && selected) {
       // one bar of run-up, through the bar the move resolves into
       return { startBar: Math.max(1, selected.span.from.bar - 1), endBar: selected.span.to.bar };
     }
     return { startBar: 1, endBar: bars };
-  }, [loopSelection, selected, bars]);
+  }, [barLoop, loopSelection, selected, bars]);
   const arrangement = useMemo(() => ({ tune, chords: shownChords, loop }), [tune, shownChords, loop]);
   const playback = usePlayback(arrangement, tempo);
+  const startBarLoop = (bar: number) => {
+    const ladder = startLadder(tempo);
+    setBarLoop({ bar, ladder, tempoBefore: tempo });
+    setLoopSelection(false);
+    setTempo(ladderBpm(ladder));
+    void playback.play(); // the tap is the gesture that lets audio start; a playing band jumps into the new loop
+  };
+  const stepBarLoop = (step: (l: Ladder) => Ladder) => {
+    if (!barLoop) return;
+    const ladder = step(barLoop.ladder);
+    setBarLoop({ ...barLoop, ladder });
+    setTempo(ladderBpm(ladder));
+  };
+  const stopBarLoop = () => {
+    if (!barLoop) return;
+    setTempo(barLoop.tempoBefore);
+    setBarLoop(null);
+    if (playback.status === "playing") void playback.toggle();
+  };
   // the phone on the music stand mustn't sleep mid-chorus (any mode: Study, Practice, Coach)
   useWakeLock(playback.status === "playing");
 
@@ -511,6 +536,7 @@ export function App() {
     edit({ type: "newTune" });
     setTempo(baseTune.tempo);
     setLoopSelection(false);
+    setBarLoop(null);
     const mine = pendingLinkRef.current ? null : readVersions().find((v) => v.tuneId === baseTune.id);
     if (mine) {
       edit(versionEdit(mine));
@@ -964,12 +990,26 @@ export function App() {
                       onSelect={setSelectedId}
                       showWashes={view === "reharm"}
                       playhead={playback.position}
-                      loopBars={playback.status === "playing" || loopSelection ? loop : null}
+                      loopBars={playback.status === "playing" || loopSelection || barLoop ? loop : null}
                       lastBar={sheetLastBar}
                       activeChordId={cursorChordId}
                       onChord={goToChord}
                     />
                   </div>
+                  {barLoop ? (
+                    <BarLadder bar={barLoop.bar} ladder={barLoop.ladder} onNailed={() => stepBarLoop(nailed)} onSlower={() => stepBarLoop(slower)} onStop={stopBarLoop} />
+                  ) : (
+                    trickyBar !== null && (
+                      <button
+                        type="button"
+                        data-loop-bar
+                        onClick={() => startBarLoop(trickyBar)}
+                        className="mt-2 cursor-pointer font-marker text-sm text-ink-soft underline decoration-dotted hover:text-ink pointer-coarse:min-h-10"
+                      >
+                        🐢 Loop bar {trickyBar} slowly, then speed up
+                      </button>
+                    )
+                  )}
                   {foldable(fold) && !forcedOpen(fold) && (
                     <button
                       type="button"
