@@ -51,7 +51,10 @@ const SALAMANDER_URL = LOCAL_PIANO ? `${import.meta.env.BASE_URL}audio/salamande
 const SAMPLED_MIDDLE = ["A1", "C2", "D#2", "F#2", "A2", "C3", "D#3", "F#3", "A3", "C4", "D#4", "F#4", "A4", "C5", "D#5", "F#5", "A5", "C6"];
 /** Every sample the self-hosted set holds: A0 to C8, one every minor third. */
 export const SALAMANDER_FULL = ["A0", "C1", "D#1", "F#1", ...SAMPLED_MIDDLE, "D#6", "F#6", "A6", "C7", "D#7", "F#7", "A7", "C8"];
-const SAMPLED = LOCAL_PIANO ? SALAMANDER_FULL : SAMPLED_MIDDLE;
+/** A phone loads the middle 18 (about 1.3 MB) and stretches them to the ends; a desktop with the
+ * self-hosted set loads all 30 (about 2 MB) for real low and high octaves. */
+const ON_PHONE = typeof window !== "undefined" && typeof window.matchMedia === "function" && window.matchMedia("(pointer: coarse)").matches;
+const SAMPLED = LOCAL_PIANO && !ON_PHONE ? SALAMANDER_FULL : SAMPLED_MIDDLE;
 const LOAD_TIMEOUT_MS = 12000;
 
 /** Straight eighth-note offbeat for bossa, ballad, and straight-8th feels. */
