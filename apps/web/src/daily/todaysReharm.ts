@@ -1,4 +1,4 @@
-import { BUNDLED_TUNES, generateMoves, type Tune } from "@reharm/theory-core";
+import { BUNDLED_TUNES, buildPathway, generateMoves, type Tune } from "@reharm/theory-core";
 import { writeDeepLink } from "../deepLink";
 import { localPuzzleNumber, REHARM_EPOCH } from "./dailyStatus";
 
@@ -26,14 +26,34 @@ export interface TodaysReharm extends DailyCandidate {
 /** The dial levels a daily may use: L4 ("Out") is a later step, not a first impression. */
 const MAX_LEVEL = 3;
 
-/** Every accepted move on these tunes up to level 3, in a fixed order so the pick is stable. */
+/**
+ * The tunes a daily may use: the bundled ones plus the Same Tune, New Mood tunes. Those load on
+ * demand (`@reharm/theory-core/moods`), so they stay out of the entry chunk.
+ */
+export async function dailyTunes(): Promise<Tune[]> {
+  return [...BUNDLED_TUNES, ...(await import("@reharm/theory-core/moods")).MOOD_TUNES];
+}
+
+/**
+ * The moves up to level 3 on the tunes that ship a full melody, in a fixed order so the pick is
+ * stable. A chords-only tune never makes the daily: the point is hearing the tune you know over the
+ * new chords. A move counts only when the dial at its level plays it (the density caps leave some
+ * accepted moves out), so the link lands on chords you actually hear.
+ */
 export function dailyCandidates(tunes: readonly Tune[]): DailyCandidate[] {
   return tunes
-    .flatMap((tune) =>
-      generateMoves(tune)
-        .accepted.filter((m) => m.level <= MAX_LEVEL)
-        .map((m) => ({ tuneId: tune.id, tuneTitle: tune.title, moveId: m.id, moveTitle: m.title, level: m.level })),
-    )
+    .filter((tune) => tune.melodyCoverage === "full")
+    .flatMap((tune) => {
+      const { accepted } = generateMoves(tune);
+      const played = new Map<number, Set<string>>();
+      const plays = (level: number, id: string) => {
+        if (!played.has(level)) played.set(level, new Set(buildPathway(accepted, level).map((m) => m.id)));
+        return played.get(level)!.has(id);
+      };
+      return accepted
+        .filter((m) => m.level <= MAX_LEVEL && plays(m.level, m.id))
+        .map((m) => ({ tuneId: tune.id, tuneTitle: tune.title, moveId: m.id, moveTitle: m.title, level: m.level }));
+    })
     .sort((a, b) => (a.tuneId === b.tuneId ? a.moveId.localeCompare(b.moveId) : a.tuneId.localeCompare(b.tuneId)));
 }
 
@@ -53,8 +73,8 @@ export function pickDaily(candidates: readonly DailyCandidate[], n: number): Dai
   return candidates[i];
 }
 
-/** Today's reharm as a link, or null when no tune offers a move. */
-export function todaysReharm(now: Date = new Date(), tunes: readonly Tune[] = BUNDLED_TUNES): TodaysReharm | null {
-  const pick = pickDaily(dailyCandidates(tunes), localPuzzleNumber(now, REHARM_EPOCH));
+/** Today's reharm (from `dailyCandidates`) as a link, or null when no tune offers a move. */
+export function todaysReharm(candidates: readonly DailyCandidate[], now: Date = new Date()): TodaysReharm | null {
+  const pick = pickDaily(candidates, localPuzzleNumber(now, REHARM_EPOCH));
   return pick && { ...pick, search: writeDeepLink({ tune: pick.tuneId, level: pick.level, move: pick.moveId, play: true }) };
 }
