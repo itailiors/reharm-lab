@@ -1,40 +1,40 @@
-# Handoff (2026-12-16, all open PRs merged)
+# Handoff (2026-12-16, Duet backlog)
 
 ## Goal
-The review queue is done: #76 and #79 to #85 are merged to `main`. Back to the MVP P0 list in `docs/plans/mvp-release.md`.
+Work through the open items of the Duet backlog: the ranked list of 14 in the Claude Doc "What Reharm Lab should be" and the six pieces in "Reharm Lab as one calm path". The repo's `docs/plans/` lag behind those two docs, so read them first (Claude Docs MCP, ids NNQ6hL5n7h2aK5VQHaJV3Q and UQxwagmnzCokZWNUAHnJ5e).
 
 ## Done
-- #76 Harmonic X-Ray (More tools), with a readable title and one label per moving guide tone.
-- #79 Same Tune, New Mood (12 tunes, `moods/` page). #83 tune of the week (`?week`).
-- #80 voicing dock, #84 tricky-bar loop, #81 calmer first screen, #82 before & after clip, #85 repo checks (`npm run ci`).
-- The mood link's ▶ card names the mood (it rode in with #84).
+- #76 and #78 to #86 are on `main`: Harmonic X-Ray, start card and My version, Same Tune New Mood (12 tunes, plus the mood row on the tune), voicing dock, calm first screen, before & after clip, tune of the week, tricky-bar loop, session gates, folder notes.
+- This PR: Today's reharm picks only tunes with a full melody, on a move the dial plays (Duet item 13, `apps/web/src/daily/todaysReharm.ts`).
 
 ## In progress
-- Nothing. #82 to #85 were merged with `--admin`, without waiting for their checks: confirm `main`'s latest CI run is green.
+- Nothing.
 
 ## Next 3 steps
-1. Try the merged features together on the live demo, on laptop and phone: #80 and #84 both appear after a chord tap.
-2. Itai: P0 item 8 hardware checks and the share clip's sound take.
-3. P0 item 12: tag v1.0.0 with a GitHub Release, then launch per item 13.
+1. Duet item 9: type the changes yourself on the front door (StartCard; theory-core already parses chord symbols). Verify it in the demo build.
+2. Duet item 8: a tune shelf on the start card, easy to advanced.
+3. Then item 11 (phone pass: two-octave scrolling keyboard, overlap, touch targets of at least 44 px), then 10 (Ask line, answered by the engine first), then 12 (path ribbon).
+
+## Also open
+- Duet item 7, sound pass. Samples are already self-hosted. Still to do: piano loudness layers, a convolution room reverb, a limiter, the band balanced under your piano, bass and brushes. Itai's ears decide.
+- Duet item 14: 12 mood tunes against a target of 20 to 30 (public domain only).
+- MVP P0 item 8 hardware checks (Itai), then tag v1.0.0 (P0 item 12) and launch (13).
+- "Possible duplicate tritone sub in the Coach list" (`docs/plans/mvp-release.md`): never checked. Check it before the tag.
+- #76 small flaws: overlay labels print b9/#11/Db7 instead of ♭/♯; the × wraps on a phone.
 
 ## Never tried by ear or hardware
-- #82 clip recording, on a phone.
-- #79 melodies were typed by hand: check them against a printed source.
-- #76 with a real camera and MIDI keyboard.
-
-## Small open flaws
-- #76: overlay labels print "b9", "#11", "Db7" while chord names use ♭ and ♯; on a phone the × button wraps; no watermark on the recording; the name is close to "Engine X-ray".
+- #82 clip recording on a phone; #79 melodies against a printed source; #76 with a real camera and MIDI keyboard.
 
 ## Decisions and why
 - Samples are committed to the repo, so previews that block other sites still play them.
-- No melodies for copyrighted tunes are hosted or bundled; they come from files the user supplies.
+- No melodies of copyrighted tunes are hosted or bundled; they come from files the user supplies.
 
 ## Gotchas
-- `npm run knip` has crashed on Windows ("Expected an absolute path, received C:"); CI on Linux runs it.
-- PR branches were also updated by another Claude session while being merged: fetch first, and never chain a merge after a push with `;`.
+- `npm run knip` crashes on Windows ("Expected an absolute path, received C:"); CI on Linux runs it.
+- Local e2e on this PC needs a Playwright browser, which isn't installed (chromium_headless_shell-1255 missing). CI runs e2e.
 - Never import `@reharm/theory-core/subsheet` statically in the web app: it puts 72 kB of charts back in the entry chunk.
 - The app's base styles colour every h2 navy: a dark page must set its own heading colour.
 - Under the full `npm test`, heavy tests can time out on low RAM; each passes alone.
 - First-run hints are capped at 22 words (`chipText.test.ts`); hint copy changes also mean updating `e2e/learn.spec.ts`.
 - The e2e suite runs against `dist-demo` on port 4175: `npm run build:demo` first.
-- `PLAN.md` and `docs/STATE_OF_THE_UNION.md` are reference; the plans are `docs/plans/mvp-release.md` and `docs/plans/v1-focus.md`.
+- Fetch before merging: other Claude sessions update PR branches too.

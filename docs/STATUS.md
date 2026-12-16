@@ -17,11 +17,13 @@ missing:
   - iPad Safari check of the in-browser music reader (memory, speed, the 13 MB wasm)
   - Mirror the reader's model files (16 MB on Hugging Face) to a repo you control
   - Heavy property tests and e2e specs time out under the full suite when the PC is low on RAM
+  - Local Playwright browser not installed on the PC, so e2e only runs in CI
+  - Duet backlog open: typed changes, tune shelf, phone pass, Ask line, path ribbon, sound pass
 assets_pending: []
 analytics: ""
 next_optimize: ""
 links:
   - https://itailiors.github.io/reharm-lab/
 ---
-v1 plan items 1-9 done. MVP P0 items 1-7 done. Next: Itai's hardware checks, then tag v1.0.0.
+v1 plan items 1-9 done. MVP P0 items 1-7 done. Duet backlog items 1-6 and 13 done; next: 9 (typed changes), 8 (tune shelf).
 PDF/photo crop and in-browser OMR (copista-2m) shipped in #60; status-app task a71a8d917700 stays open until the iPad test. See docs/HANDOFF.md.
