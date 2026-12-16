@@ -102,7 +102,7 @@ export async function importLocally(url: string, reservedIds: ReadonlySet<string
     return { id, title: tune.title, bars: formBars(tune), warnings, updated };
   });
   const setlists = parsed.playlist ? { ...store.setlists, [parsed.playlist]: imported.map((s) => s.id) } : store.setlists;
-  await save({ tunes, setlists });
+  await save({ ...store, tunes, setlists }); // keeps the melodies entered so far
   return { playlist: parsed.playlist, imported };
 }
 

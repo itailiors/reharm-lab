@@ -77,6 +77,14 @@ describe("demo iReal imports (on-device, this browser only)", () => {
     expect(await importedMelody(id)).toBeUndefined();
   });
 
+  it("an iReal import keeps the melodies entered before it", async () => {
+    const notes = [{ at: { bar: 1, beat: 1 }, beats: 2, pitch: "E5" }];
+    await saveLocalMelody("coop-blues", notes);
+    await importLocally(playlist, new Set());
+    reload();
+    expect(await importedMelody("coop-blues")).toEqual(notes);
+  });
+
   it("rejects a non-iReal link with the parser's message", async () => {
     await expect(importLocally("https://example.com", new Set())).rejects.toThrow(/iReal Pro link/);
   });
