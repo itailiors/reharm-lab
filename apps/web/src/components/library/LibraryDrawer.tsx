@@ -280,7 +280,7 @@ export function LibraryDrawer({ currentId, onLoad, onClose, onDeleted, onAddMelo
                           )}
                         </span>
                       </button>
-                      {DEMO && t.source !== "ireal" ? null : confirmDelete === t.id ? (
+                      {DEMO && t.source !== "ireal" && t.source !== "manual" ? null : confirmDelete === t.id ? (
                         <span className="flex shrink-0 items-center gap-2 font-marker text-sm">
                           Delete?
                           <button type="button" onClick={() => remove(t.id)} className="cursor-pointer underline" style={{ color: pen.red }}>

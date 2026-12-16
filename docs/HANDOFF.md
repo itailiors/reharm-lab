@@ -4,15 +4,15 @@
 Work through the open items of the Duet backlog: the ranked list of 14 in the Claude Doc "What Reharm Lab should be" and the six pieces in "Reharm Lab as one calm path". The repo's `docs/plans/` lag behind those two docs, so read them first (Claude Docs MCP, ids NNQ6hL5n7h2aK5VQHaJV3Q and UQxwagmnzCokZWNUAHnJ5e).
 
 ## Done
-- #76 and #78 to #86 are on `main`: Harmonic X-Ray, start card and My version, Same Tune New Mood (12 tunes, plus the mood row on the tune), voicing dock, calm first screen, before & after clip, tune of the week, tricky-bar loop, session gates, folder notes.
-- This PR: Today's reharm picks only tunes with a full melody, on a move the dial plays (Duet item 13, `apps/web/src/daily/todaysReharm.ts`).
+- #76 and #78 to #87 are on `main`: Harmonic X-Ray, start card and My version, Same Tune New Mood, voicing dock, calm first screen, before & after clip, tune of the week, tricky-bar loop, session gates, folder notes, Today's reharm with full melodies only (item 13).
+- This PR: Duet item 9, type the changes on the start card. Parser `packages/theory-core/src/import/typed.ts` (| bars, / holds, % repeats, `| |` rings on, N.C., leading 3/4, key from the last home chord), `POST /api/import/chart`, demo keeps it in IndexedDB, form `components/learn/TypeChanges.tsx`, e2e `e2e/typeChanges.spec.ts`.
 
 ## In progress
 - Nothing.
 
 ## Next 3 steps
-1. Duet item 9: type the changes yourself on the front door (StartCard; theory-core already parses chord symbols). Verify it in the demo build.
-2. Duet item 8: a tune shelf on the start card, easy to advanced.
+1. Duet item 8: a tune shelf on the start card, easy to advanced.
+2. Pre-existing bug found in review, not fixed yet: in the demo, an iReal import drops entered melodies (`demoImports.ts` importLocally saves without `...store`). One line; ask Itai.
 3. Then item 11 (phone pass: two-octave scrolling keyboard, overlap, touch targets of at least 44 px), then 10 (Ask line, answered by the engine first), then 12 (path ribbon).
 
 ## Also open

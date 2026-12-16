@@ -7,6 +7,7 @@ import {
   importedTune,
   importedTunes,
   importLocally,
+  importTypedLocally,
   removeImported,
   saveLocalMelody,
   type ImportStore,
@@ -79,5 +80,25 @@ describe("demo iReal imports (on-device, this browser only)", () => {
 
   it("rejects a non-iReal link with the parser's message", async () => {
     await expect(importLocally("https://example.com", new Set())).rejects.toThrow(/iReal Pro link/);
+  });
+});
+
+describe("demo typed changes (on-device, this browser only)", () => {
+  it("keeps typed changes across reloads, next to iReal imports and entered melodies; the same title updates", async () => {
+    await importLocally(playlist, new Set());
+    const notes = [{ at: { bar: 1, beat: 1 }, beats: 2, pitch: "E5" }];
+    await saveLocalMelody("coop-blues", notes);
+    const r = await importTypedLocally({ title: "Typed One", text: "Dm7 | G7 | Cmaj7 |" });
+    expect(r).toEqual({ playlist: null, imported: [{ id: "typed-typed-one", title: "Typed One", bars: 3, warnings: [], updated: false }] });
+    reload();
+    expect((await importedTunes()).map((s) => s.tune.title)).toEqual(["Song One", "Song Two", "Typed One"]);
+    expect(await importedMelody("coop-blues")).toEqual(notes);
+    expect((await importTypedLocally({ title: "Typed One", text: "Dm7 G7 | Cmaj7 |" })).imported[0]).toMatchObject({ bars: 2, updated: true });
+    expect(await removeImported("typed-typed-one")).toBe(true);
+  });
+
+  it("rejects unreadable chords with the bar and the text", async () => {
+    await expect(importTypedLocally({ title: "Bad", text: "Cmaj7 | Hm7 |" })).rejects.toThrow(/bar 2: “Hm7”/);
+    expect(await importedTunes()).toEqual([]);
   });
 });

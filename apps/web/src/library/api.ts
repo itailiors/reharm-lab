@@ -1,7 +1,7 @@
-import { BUNDLED_TUNES, bundledTuneSummary, isMoodTuneId, withMelody, type NoteEvent, type Tune, type TuneSummary } from "@reharm/theory-core";
+import { BUNDLED_TUNES, bundledTuneSummary, isMoodTuneId, withMelody, type NoteEvent, type Tune, type TuneSummary, type TypedChart } from "@reharm/theory-core";
 import { DEMO } from "../demo";
 import { apiFetch, reportApiUnreachable } from "./apiStatus";
-import { importedMelody, importedSetlists, importedTune, importedTunes, importLocally, removeImported, saveLocalMelody } from "./demoImports";
+import { importedMelody, importedSetlists, importedTune, importedTunes, importLocally, importTypedLocally, removeImported, saveLocalMelody } from "./demoImports";
 
 export type { TuneSummary };
 
@@ -70,7 +70,7 @@ const demoTunes = async (): Promise<TuneSummary[]> => {
     ...(await importedTunes()).map(({ tune, style, warnings }) => ({
       ...summary(tune),
       style,
-      source: "ireal",
+      source: tune.source.kind, // "ireal", or "manual" for typed changes: either can be deleted
       warnings,
       setlists: lists.filter(([, ids]) => ids.includes(tune.id)).map(([name]) => name),
     })),
@@ -106,6 +106,21 @@ export const saveMelody = (id: string, notes: NoteEvent[]): Promise<Tune> =>
         method: "PUT",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ notes }),
+      });
+/** Changes typed on the front door → a tune in the library (the demo keeps it in this browser). */
+export const importChart = (chart: TypedChart): Promise<ImportResult> =>
+  DEMO
+    ? Promise.resolve().then(async () => {
+        try {
+          return await importTypedLocally(chart);
+        } catch (e) {
+          throw asLibraryError(e);
+        }
+      })
+    : call<ImportResult>("/import/chart", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(chart),
       });
 export const importIReal = (url: string): Promise<ImportResult> =>
   DEMO
