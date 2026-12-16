@@ -1,6 +1,6 @@
-import { bundledTuneSummary, chroma, formBars, generateMoves, IRealParseError, KEYS, parseIRealUrl, BUNDLED_TUNES, splitTransposedId, transposeTune, withMelody, type Tune } from "@reharm/theory-core";
+import { bundledTuneSummary, ChartTextError, chroma, formBars, generateMoves, IRealParseError, KEYS, parseIRealUrl, parseTypedChart, BUNDLED_TUNES, splitTransposedId, transposeTune, withMelody, type Tune } from "@reharm/theory-core";
 import { findBundledTune } from "@reharm/theory-core/subsheet";
-import { issues, melodyBody } from "./validation";
+import { chartBody, issues, melodyBody } from "./validation";
 import { Hono } from "hono";
 import { demoExplain, loadDemoExplanations, DEMO_EXPLANATIONS_FILE } from "./demo";
 import { explainMove, ExplainError, MODEL } from "./explain";
@@ -118,6 +118,28 @@ export async function createApp(opts: AppOptions) {
         return out;
       });
       return c.json({ playlist: parsed.playlist, imported });
+    });
+
+    /**
+     * POST /api/import/chart { title, text }
+     * Changes typed on the front door ("Am7 | D7 | Gmaj7 |"), for people without iReal Pro. Saved as
+     * `typed-<title>`; typing the same title again updates it in place and keeps an entered melody.
+     */
+    app.post("/import/chart", async (c) => {
+      const body = chartBody.safeParse(await c.req.json().catch(() => null));
+      if (!body.success) return c.json({ error: issues(body.error) }, 400);
+      let song;
+      try {
+        song = parseTypedChart(body.data);
+      } catch (err) {
+        if (err instanceof ChartTextError) return c.json({ error: err.message }, 422);
+        throw err;
+      }
+      const { tune, style, warnings } = song;
+      const old = repo.getTune(tune.id);
+      const kept = old && old.melody.length > 0 ? { melody: old.melody, melodyCoverage: old.melodyCoverage } : {};
+      repo.upsertTune({ ...tune, ...kept }, { style, warnings });
+      return c.json({ playlist: null, imported: [{ id: tune.id, title: tune.title, bars: formBars(tune), warnings, updated: !!old }] });
     });
   }
 

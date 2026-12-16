@@ -60,6 +60,7 @@ describe("read-only demo mode", () => {
 
   it("refuses every write", async () => {
     expect((await call(app, "/api/import/ireal", json("POST", { url: PLAYLIST }))).status).toBe(403);
+    expect((await call(app, "/api/import/chart", json("POST", { title: "T", text: "C7 |" }))).status).toBe(403);
     expect((await call(app, `/api/tunes/${referenceTune.id}`, json("DELETE"))).status).toBe(403);
     expect((await call(app, `/api/tunes/${referenceTune.id}/melody`, json("PUT", { notes: [] }))).status).toBe(403);
     expect((await call(app, "/api/practice/sessions", json("POST", { mode: "coach" }))).status).toBe(403);
@@ -156,6 +157,23 @@ describe("library mode: import + practice history", () => {
     expect((await call(app, "/api/import/ireal", json("POST", { url: "not a link" }))).status).toBe(422);
     const sets = await call(app, "/api/setlists");
     expect(sets.body).toEqual([{ id: 1, name: "Test Set", tuneIds: ["test-one-itai-lior", "test-two-itai-lior"] }]);
+  });
+
+  it("saves typed changes as a tune; the same title updates it; unreadable chords get a 422", async () => {
+    const first = await call(app, "/api/import/chart", json("POST", { title: "Typed Test", text: "Dm7 | G7 | Cmaj7 | % |" }));
+    expect(first.status).toBe(200);
+    expect(first.body).toEqual({ playlist: null, imported: [{ id: "typed-typed-test", title: "Typed Test", bars: 4, warnings: [], updated: false }] });
+    const tune = (await call(app, "/api/tunes/typed-typed-test")).body;
+    expect(tune).toMatchObject({ key: { tonic: "C", mode: "major" }, source: { kind: "manual" } });
+    const again = await call(app, "/api/import/chart", json("POST", { title: "Typed Test", text: "Dm7 G7 | Cmaj7 |" }));
+    expect(again.body.imported[0]).toMatchObject({ bars: 2, updated: true });
+    const bad = await call(app, "/api/import/chart", json("POST", { title: "Typed Test", text: "Dm7 | Q7 |" }));
+    expect(bad.status).toBe(422);
+    expect(bad.body.error).toMatch(/bar 2: “Q7”/);
+    expect((await call(app, "/api/import/chart", json("POST", {}))).status).toBe(400);
+    expect((await call(app, "/api/import/chart", json("POST", { title: {}, text: "C7 |" }))).status).toBe(400);
+    expect((await call(app, "/api/import/chart", json("POST", { title: "  ", text: "C7 |" }))).status).toBe(422);
+    expect((await call(app, `/api/tunes/typed-typed-test`, json("DELETE"))).status).toBe(200);
   });
 
   it("saves an entered melody, keeps it through a re-import, and clears it", async () => {

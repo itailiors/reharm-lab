@@ -46,7 +46,7 @@ import { StartCard } from "./components/learn/StartCard";
 import { MyVersionBar } from "./components/learn/MyVersionBar";
 import { MoodRow } from "./components/mood/MoodRow";
 import { forgetVersion, keepVersion, matchesVersion, readVersions, versionEdit, type MyVersion } from "./library/myVersions";
-import { fetchTunes } from "./library/api";
+import { fetchTunes, importChart } from "./library/api";
 import { toast } from "./components/Toaster";
 import { DEMO_STUDY_HINT } from "./components/learn/hints";
 import { OriginalStamp } from "./components/OriginalStamp";
@@ -462,6 +462,12 @@ export function App() {
       onImport={() => {
         setStartOffer(false);
         setLibraryOpen(true);
+      }}
+      onTyped={async (chart) => {
+        const { imported } = await importChart(chart);
+        await loadTune(imported[0].id);
+        setStartOffer(false);
+        toast(`${imported[0].title} is on the stand: ${imported[0].bars} bars, chords only.`);
       }}
       onDismiss={() => setStartOffer(false)}
     />

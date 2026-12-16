@@ -1,8 +1,9 @@
 import { useState } from "react";
-import type { TuneSummary } from "@reharm/theory-core";
+import type { TuneSummary, TypedChart } from "@reharm/theory-core";
 import { SketchBox } from "../../design/rough";
 import { paper, seedOf } from "../../design/tokens";
 import { weekStreak, type MyVersion } from "../../library/myVersions";
+import { TypeChanges } from "./TypeChanges";
 
 interface Props {
   /** The tune on the stand now (staying on it closes the card). */
@@ -15,6 +16,8 @@ interface Props {
   onOpen: (id: string) => void;
   onSetlist: () => void;
   onImport: () => void;
+  /** Save changes typed on the card and put the tune on the stand (rejects with a readable message). */
+  onTyped: (chart: TypedChart) => Promise<void>;
   onDismiss: () => void;
 }
 
@@ -24,10 +27,12 @@ const MAX_TUNES_SHOWN = 6;
 /**
  * The front door (vision: "What Reharm Lab should be"): a returning visit starts from the tune
  * you're working on. Your kept versions come first, then a few tunes from the library, then the
- * setlist and the iReal import. Staying on the tune that's already up just closes the card.
+ * setlist, the iReal import and typing the changes yourself. Staying on the tune that's already up
+ * just closes the card.
  */
-export function StartCard({ currentId, currentTitle, versions, tunes, onOpen, onSetlist, onImport, onDismiss }: Props) {
+export function StartCard({ currentId, currentTitle, versions, tunes, onOpen, onSetlist, onImport, onTyped, onDismiss }: Props) {
   const [allMine, setAllMine] = useState(false);
+  const [typing, setTyping] = useState(false);
   const mine = allMine ? versions : versions.slice(0, MAX_VERSIONS_SHOWN);
   const mineIds = new Set(versions.map((v) => v.tuneId));
   const others = (tunes ?? []).filter((t) => !mineIds.has(t.id)).slice(0, MAX_TUNES_SHOWN);
@@ -88,9 +93,15 @@ export function StartCard({ currentId, currentTitle, versions, tunes, onOpen, on
           </div>
         )}
 
+        {typing ? (
+          <TypeChanges onSubmit={onTyped} onCancel={() => setTyping(false)} />
+        ) : (
         <div className="mt-4 flex flex-wrap items-center gap-3">
           <button type="button" onClick={onImport} className={`${chip} bg-ink text-paper-light hover:bg-ink`}>
             Bring a chart from iReal Pro
+          </button>
+          <button type="button" data-start-type onClick={() => setTyping(true)} className={chip}>
+            ✍ Type the changes
           </button>
           <button type="button" onClick={onSetlist} className={chip}>
             📚 Whole setlist
@@ -104,6 +115,7 @@ export function StartCard({ currentId, currentTitle, versions, tunes, onOpen, on
             Stay on {currentTitle}
           </button>
         </div>
+        )}
       </section>
     </SketchBox>
   );

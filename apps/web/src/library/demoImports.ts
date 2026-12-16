@@ -1,4 +1,4 @@
-import { formBars, parseIRealUrl, type NoteEvent, type Tune } from "@reharm/theory-core";
+import { formBars, parseIRealUrl, parseTypedChart, type NoteEvent, type Tune, type TypedChart } from "@reharm/theory-core";
 
 /*
  * iReal Pro imports in the static demo, kept in this browser only (IndexedDB, or memory when it's
@@ -104,6 +104,15 @@ export async function importLocally(url: string, reservedIds: ReadonlySet<string
   const setlists = parsed.playlist ? { ...store.setlists, [parsed.playlist]: imported.map((s) => s.id) } : store.setlists;
   await save({ ...store, tunes, setlists }); // keeps the melodies entered so far
   return { playlist: parsed.playlist, imported };
+}
+
+/** Keep changes typed on the front door (see theory-core's typed.ts). Same result shape as the API's. */
+export async function importTypedLocally(chart: TypedChart) {
+  const { tune, style, warnings } = parseTypedChart(chart); // throws ChartTextError with a readable message
+  const store = await load();
+  const updated = tune.id in store.tunes;
+  await save({ ...store, tunes: { ...store.tunes, [tune.id]: { tune, style, warnings } } });
+  return { playlist: null, imported: [{ id: tune.id, title: tune.title, bars: formBars(tune), warnings, updated }] };
 }
 
 export async function removeImported(id: string): Promise<boolean> {
