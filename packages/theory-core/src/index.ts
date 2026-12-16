@@ -36,6 +36,7 @@ export * from "./vocabulary";
 export * from "./motif";
 export * from "./import/ireal";
 export * from "./import/typed";
+export * from "./shelf";
 export { someday } from "./fixtures/someday";
 export { coopBlues } from "./fixtures/coopBlues";
 import { coopBlues } from "./fixtures/coopBlues";

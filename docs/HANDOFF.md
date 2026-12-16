@@ -4,16 +4,16 @@
 Work through the open items of the Duet backlog: the ranked list of 14 in the Claude Doc "What Reharm Lab should be" and the six pieces in "Reharm Lab as one calm path". The repo's `docs/plans/` lag behind those two docs, so read them first (Claude Docs MCP, ids NNQ6hL5n7h2aK5VQHaJV3Q and UQxwagmnzCokZWNUAHnJ5e).
 
 ## Done
-- #76 and #78 to #87 are on `main`: Harmonic X-Ray, start card and My version, Same Tune New Mood, voicing dock, calm first screen, before & after clip, tune of the week, tricky-bar loop, session gates, folder notes, Today's reharm with full melodies only (item 13).
-- This PR: Duet item 9, type the changes on the start card. Parser `packages/theory-core/src/import/typed.ts` (| bars, / holds, % repeats, `| |` rings on, N.C., leading 3/4, key from the last home chord), `POST /api/import/chart`, demo keeps it in IndexedDB, form `components/learn/TypeChanges.tsx`, e2e `e2e/typeChanges.spec.ts`.
+- #76 and #78 to #89 are on `main`: Harmonic X-Ray, start card and My version, Same Tune New Mood, voicing dock, calm first screen, before & after clip, tune of the week, tricky-bar loop, session gates, folder notes, Today's reharm (item 13), type the changes (item 9, `theory-core/src/import/typed.ts`), demo iReal import keeps melodies (#89).
+- This PR: Duet item 8, the tune shelf. `theory-core/src/shelf.ts` orders the bundled and mood tunes by score = distinct degrees + 2 × chord types beyond two + bars/16 + tempo over 100 / 40 (easy < 5, medium < 12, advanced). It names the L2 moves each tune teaches and the ones it brings in. Start card: "Next on the shelf" (the first tune you haven't kept), and all 15 tunes in three groups. Shelf tunes open at L2. Built in idle time (`apps/web/src/learn/shelf.ts`).
 
 ## In progress
 - Nothing.
 
 ## Next 3 steps
-1. Duet item 8: a tune shelf on the start card, easy to advanced.
-2. Pre-existing bug found in review, not fixed yet: in the demo, an iReal import drops entered melodies (`demoImports.ts` importLocally saves without `...store`). One line; ask Itai.
-3. Then item 11 (phone pass: two-octave scrolling keyboard, overlap, touch targets of at least 44 px), then 10 (Ask line, answered by the engine first), then 12 (path ribbon).
+1. Duet item 11: phone pass (two-octave scrolling keyboard, overlap, touch targets of at least 44 px).
+2. Item 10: Ask line, answered by the engine first.
+3. Item 12: path ribbon (Hear · Voice · Play · Keep).
 
 ## Also open
 - Duet item 7, sound pass. Samples are already self-hosted. Still to do: piano loudness layers, a convolution room reverb, a limiter, the band balanced under your piano, bass and brushes. Itai's ears decide.

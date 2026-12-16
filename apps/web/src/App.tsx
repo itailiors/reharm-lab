@@ -17,7 +17,8 @@ import {
   referenceTune,
   type TuneSummary,
   sortedHarmony,
-  type ReharmMove, isMoodTuneId, moodInfo, type MoodId} from "@reharm/theory-core";
+  type ReharmMove, isMoodTuneId, moodInfo, type MoodId, type ShelfTune, SHELF_LEVEL} from "@reharm/theory-core";
+import { loadShelf } from "./learn/shelf";
 import { Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { player, prefetchAudio } from "./audio/player";
 import { OfflineBanner } from "./components/OfflineBanner";
@@ -445,15 +446,41 @@ export function App() {
       live = false;
     };
   }, [startOffer]);
+  // the shelf needs no library: the bundled and mood tunes ship with the app
+  const [shelf, setShelf] = useState<ShelfTune[] | null>(null);
+  useEffect(() => {
+    if (!startOffer) return;
+    let live = true;
+    loadShelf()
+      .then((s) => live && setShelf(s))
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, [startOffer]);
   const startCard = startOffer && (
     <StartCard
       currentId={baseTune.id}
       currentTitle={baseTune.title}
       versions={versions}
       tunes={startTunes}
+      shelf={shelf}
       onOpen={(id) => {
         setStartOffer(false);
         if (id !== baseTune.id) void loadTune(id).catch(() => toast("That tune couldn't be opened just now.", { tone: "warn" }));
+      }}
+      onOpenShelf={(id) => {
+        setStartOffer(false);
+        const yours = versions.some((v) => v.tuneId === id);
+        if (id === baseTune.id) {
+          if (!yours) edit({ type: "dial", level: SHELF_LEVEL });
+          return;
+        }
+        openAtLevel.current = { id, level: SHELF_LEVEL };
+        void loadTune(id).catch(() => {
+          openAtLevel.current = null;
+          toast("That tune couldn't be opened just now.", { tone: "warn" });
+        });
       }}
       onSetlist={() => {
         setStartOffer(false);
@@ -559,16 +586,23 @@ export function App() {
   const pendingLinkRef = useRef(pendingLink);
   pendingLinkRef.current = pendingLink;
   const firstTune = useRef(true);
+  /** Set by the tune shelf just before it loads a tune: open it at this level (unless it's yours). */
+  const openAtLevel = useRef<{ id: string; level: number } | null>(null);
   useEffect(() => {
     edit({ type: "newTune" });
     setTempo(baseTune.tempo);
     setLoopSelection(false);
     setBarLoop(null);
     const mine = pendingLinkRef.current ? null : readVersions().find((v) => v.tuneId === baseTune.id);
+    const shelfLevel = openAtLevel.current?.id === baseTune.id ? openAtLevel.current.level : null;
+    openAtLevel.current = null;
     if (mine) {
       edit(versionEdit(mine));
       if (mine.mood) setMood(mine.mood);
       if (!firstTune.current) toast(`Your version of ${baseTune.title} is back on the stand.`);
+    } else if (shelfLevel !== null) {
+      // opened from the tune shelf: the dial at the level whose moves the shelf named
+      edit({ type: "dial", level: shelfLevel });
     } else if (isMoodTuneId(baseTune.id)) {
       // a mood tune opens as written, so the mood row is the one change a newcomer hears
       edit({ type: "dial", level: 0 });
