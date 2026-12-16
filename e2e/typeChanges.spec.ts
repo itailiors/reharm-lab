@@ -29,7 +29,8 @@ test("type the changes on the start card: the line reads the chart, a bad chord 
   await expect(page.getByRole("heading", { level: 1, name: "Typed Test Tune" })).toBeVisible();
   await expect(card).toHaveCount(0);
 
-  // it stays in this browser: a reload brings it back on the stand
+  // the address bar follows the stand (debounced), and the tune stays in this browser: a reload brings it back
+  await expect(page).toHaveURL(/[?&]tune=typed-typed-test-tune\b/);
   await page.reload();
   await expect(page.getByRole("heading", { level: 1, name: "Typed Test Tune" })).toBeVisible();
 });
