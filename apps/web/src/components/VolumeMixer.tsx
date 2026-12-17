@@ -17,6 +17,8 @@ interface Props {
   className?: string;
   /** The tune's meter, so the band styles offered fit it (a waltz has no bossa). */
   beatsPerBar?: number;
+  /** No pill of its own: it sits inside the transport's tempo-and-volume pill. */
+  bare?: boolean;
 }
 
 const CHANNEL_META: ReadonlyArray<{
@@ -61,7 +63,7 @@ const formatDb = (db: number) => `${db > 0 ? `+${db}` : db} dB`;
  * - Upright Bass
  * - Drums
  */
-export function VolumeMixer({ compact = false, className = "", beatsPerBar = 4 }: Props) {
+export function VolumeMixer({ compact = false, className = "", beatsPerBar = 4, bare = false }: Props) {
   const db = useSyncExternalStore(subscribeMasterVolume, getMasterVolume);
   const channels = useSyncExternalStore(subscribeChannelVolumes, getChannelVolumes);
   const feelChanged = useBandFeelChanged();
@@ -96,7 +98,7 @@ export function VolumeMixer({ compact = false, className = "", beatsPerBar = 4 }
       <div
         role="group"
         aria-label="Master volume"
-        className="inline-flex items-center gap-1.5 rounded-full border-2 border-ink/70 bg-paper-light/80 px-2.5 py-0.5 font-marker text-xs text-ink"
+        className={`inline-flex items-center gap-1.5 font-marker text-xs text-ink ${bare ? "" : "rounded-full border-2 border-ink/70 bg-paper-light/80 px-2.5 py-0.5"}`}
       >
         <button
           type="button"

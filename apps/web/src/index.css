@@ -335,11 +335,23 @@ html {
     user-select: none;
   }
 }
+/*
+ * Every button, tab, toggle, select and slider is at least 44 x 44 px on a touch screen, text links
+ * like "Skip" and "More shapes" included. Exempt: glossary chips and chord chips inside a sentence
+ * (WCAG 2.5.8's inline exception) and the circle of fifths' keys, which are sized as a ring.
+ * e2e/phone.spec.ts fails on any target that slips under.
+ */
 @media (pointer: coarse) {
-  button.rounded-full:not([data-circle-key]),
+  button:not([data-chip]):not([data-circle-key]),
+  [role="button"]:not([data-chip]),
   [role="tab"],
   [role="radio"]:not([data-circle-key]),
+  summary,
   select {
+    min-height: 44px;
+    min-width: 44px;
+  }
+  input[type="range"] {
     min-height: 44px;
   }
   label:has(> input[type="checkbox"]) {
