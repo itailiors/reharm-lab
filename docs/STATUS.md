@@ -2,6 +2,8 @@
 updated: 2026-12-17
 project: TheWoodshed
 waiting_on_me:
+  - Pick a host for the chord reader and set a Console spending limit on its key's workspace
+  - Try "Read them off a photo or PDF" (Type the changes) on your own pages and a PDF (npm run dev)
   - Try the phone pass on the live demo: scrolling keys, folded sheet following Play, chord taps in moves
   - Check the 12 mood-tune melodies against a printed source
   - Try Harmonic X-Ray with a real camera and MIDI keyboard

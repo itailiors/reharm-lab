@@ -107,6 +107,70 @@ export const saveMelody = (id: string, notes: NoteEvent[]): Promise<Tune> =>
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ notes }),
       });
+/** The chords a vision model read off a lead-sheet page (`apps/api/src/readChart.ts`), for the player to check. */
+export interface PageReading {
+  title: string;
+  tonic: string;
+  minor: boolean;
+  meter: string;
+  bars: string[];
+  /** 1-based bars to check first. */
+  unsure: number[];
+  notes: string[];
+}
+/**
+ * The hosted chord reader the static demo calls (an API server with READ_CHART_PUBLIC=true), set at build
+ * time; unset, the demo offers no reading and still makes no request anywhere.
+ */
+const READER_URL = (import.meta.env.VITE_READER_URL as string | undefined)?.replace(/\/+$/, "");
+export const canReadCharts = !DEMO || !!READER_URL;
+
+/** Longest side a photo is sent at: plenty for chord symbols (the test pages read well at 800–950 px). */
+const SEND_PX = 2400;
+
+/**
+ * A photo shrunk to SEND_PX on its long side as a JPEG, so a 12 MP phone picture stays well under the
+ * reader's 5 MB image limit and uploads fast. PDFs, small pictures and anything the browser can't
+ * decode (HEIC outside Safari) go as they are, and the server says what it can't take.
+ */
+async function forSending(page: Blob): Promise<Blob> {
+  if (!page.type.startsWith("image/")) return page;
+  try {
+    const bitmap = await createImageBitmap(page);
+    const scale = SEND_PX / Math.max(bitmap.width, bitmap.height);
+    if (scale >= 1 && page.size < 4 * 1024 * 1024) {
+      bitmap.close();
+      return page;
+    }
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.round(bitmap.width * Math.min(1, scale));
+    canvas.height = Math.round(bitmap.height * Math.min(1, scale));
+    const g = canvas.getContext("2d")!;
+    g.fillStyle = "#fff"; // a transparent PNG would turn black in a JPEG
+    g.fillRect(0, 0, canvas.width, canvas.height);
+    g.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    bitmap.close();
+    return (await new Promise<Blob | null>((r) => canvas.toBlob(r, "image/jpeg", 0.9))) ?? page;
+  } catch {
+    return page;
+  }
+}
+
+async function hostedRead(page: Blob): Promise<PageReading> {
+  const res = await fetch(`${READER_URL}/api/read-chart`, { method: "POST", body: page }).catch(() => null);
+  if (!res) throw new LibraryError("Can't reach the chord reader. Check your connection, or type the chords in.");
+  const body = await res.json().catch(() => null);
+  if (!res.ok) throw new LibraryError(body?.error ?? `The chord reader failed (HTTP ${res.status}).`, res.status);
+  return body as PageReading;
+}
+
+/** Sends the page to the API (the library's, or the hosted reader in the demo), which has Anthropic read it and stores nothing. */
+export const readChart = async (page: Blob): Promise<PageReading> => {
+  if (DEMO && !READER_URL) throw new LibraryError("The demo can't read lead sheets.", 403);
+  const body = await forSending(page);
+  return DEMO ? hostedRead(body) : call<PageReading>("/read-chart", { method: "POST", body });
+};
+
 /** Changes typed on the front door → a tune in the library (the demo keeps it in this browser). */
 export const importChart = (chart: TypedChart): Promise<ImportResult> =>
   DEMO

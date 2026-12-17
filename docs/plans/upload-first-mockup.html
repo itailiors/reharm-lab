@@ -1,0 +1,80 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Upload-first mockup: clean chart vs teacher's pencil</title>
+<style>
+  body { margin: 0; padding: 24px; background: #191a1d; color: #e8e6e1; font: 15px/1.45 system-ui, sans-serif; }
+  h1 { font-size: 20px; margin: 0 0 4px; }
+  p.note { color: #9b988f; margin: 0 0 20px; }
+  .tabs button { font: inherit; padding: 8px 16px; border: 1px solid #4a4a50; background: none; color: inherit; cursor: pointer; }
+  .tabs button[aria-pressed="true"] { background: #e8b45a; color: #191a1d; border-color: #e8b45a; }
+  .view { margin-top: 16px; display: grid; grid-template-columns: minmax(0, 2fr) minmax(220px, 1fr); gap: 20px; max-width: 1100px; }
+  .view[hidden] { display: none; }
+  @media (max-width: 760px) { .view { grid-template-columns: 1fr; } }
+  .bars { display: grid; grid-template-columns: repeat(4, 1fr); row-gap: 52px; }
+  .bar { position: relative; border-left: 2px solid currentColor; min-height: 56px; display: flex; align-items: center; padding-left: 10px; font-size: 22px; }
+  .bar:nth-child(4n) { border-right: 2px solid currentColor; }
+  .paper { background: #f6f1e4; color: #222; padding: 48px 64px 56px 24px; font-family: Georgia, serif; transform: rotate(-.4deg); }
+  .paper .bar { font-style: italic; }
+  .pencil { font: 600 19px "Segoe Print", "Bradley Hand", cursive; color: #b3261e; position: absolute; top: -26px; left: 8px; white-space: nowrap; font-style: normal; }
+  .struck { text-decoration: line-through 2px #b3261e; }
+  .clean .bar { font-size: 18px; }
+  .clean .new { color: #e8b45a; font-weight: 600; }
+  .clean small { position: absolute; bottom: -20px; left: 10px; color: #9b988f; font-size: 13px; }
+  ol { margin: 0; padding-left: 20px; }
+  li { margin-bottom: 14px; }
+  .side.pen { font-family: "Segoe Print", "Bradley Hand", cursive; font-size: 14px; }
+</style>
+
+<h1>Your lead sheet, reharmonized: two looks</h1>
+<p class="note">Design mockup on a made-up 8-bar chart. Hand-written example moves, not app output.</p>
+
+<div class="tabs">
+  <button data-v="pencil" aria-pressed="true">A. Teacher's pencil on your page</button><button data-v="clean" aria-pressed="false">B. Clean new chart</button>
+</div>
+
+<section class="view" id="pencil">
+  <div class="paper"><div class="bars">
+    <div class="bar">Dm7</div>
+    <div class="bar"><span class="pencil">① D♭9♯11</span><span class="struck">G7</span></div>
+    <div class="bar">Cmaj7</div>
+    <div class="bar"><span class="pencil">② Em7♭5 A7alt</span><span class="struck">A7</span></div>
+    <div class="bar">Dm7</div>
+    <div class="bar"><span class="pencil">③ Fm9 B♭13</span><span class="struck">G7</span></div>
+    <div class="bar">Cmaj7</div>
+    <div class="bar"><span class="pencil">④ …then A7alt</span>Cmaj7</div>
+  </div></div>
+  <ol class="side pen">
+    <li>Tritone sub. The bass walks D, D♭, C.</li>
+    <li>Give A7 its own ii. Two chords of motion instead of one.</li>
+    <li>Backdoor. Land on C from ♭VII instead of V.</li>
+    <li>Turn it around so the top of the form pulls you in.</li>
+  </ol>
+</section>
+
+<section class="view" id="clean" hidden>
+  <div class="clean"><div class="bars">
+    <div class="bar">Dm7</div>
+    <div class="bar new">D♭9♯11<small>was G7</small></div>
+    <div class="bar">Cmaj7</div>
+    <div class="bar new">Em7♭5 A7alt<small>was A7</small></div>
+    <div class="bar">Dm7</div>
+    <div class="bar new">Fm9 B♭13<small>was G7</small></div>
+    <div class="bar">Cmaj7</div>
+    <div class="bar new">Cmaj7 A7alt<small>was Cmaj7</small></div>
+  </div></div>
+  <ol class="side">
+    <li><b>Bar 2, tritone sub.</b> The bass walks D, D♭, C.</li>
+    <li><b>Bar 4, related ii.</b> Two chords of motion instead of one.</li>
+    <li><b>Bar 6, backdoor.</b> Land on C from ♭VII instead of V.</li>
+    <li><b>Bar 8, turnaround.</b> The top of the form pulls you in.</li>
+  </ol>
+</section>
+
+<script>
+  const buttons = document.querySelectorAll('.tabs button');
+  buttons.forEach(b => b.onclick = () => buttons.forEach(x => {
+    x.setAttribute('aria-pressed', x === b);
+    document.getElementById(x.dataset.v).hidden = x !== b;
+  }));
+</script>

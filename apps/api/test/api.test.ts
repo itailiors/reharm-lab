@@ -68,6 +68,8 @@ describe("read-only demo mode", () => {
     const stamp = { moveId: "modal.backdoorTwoFive@10.1", ruleId: "modal.backdoorTwoFive", keyTonic: "F", level: 3, bar: 10, beat: 1 };
     expect((await call(app, "/api/catches", json("POST", { catches: [stamp] }))).status).toBe(403);
     expect((await call(app, "/api/catches/summary")).status).toBe(404);
+    // reading a lead sheet spends money: never in the demo
+    expect((await call(app, "/api/read-chart", { method: "POST", body: new Uint8Array([0x25, 0x50, 0x44, 0x46]) })).status).toBe(403);
   });
 
   it("serves Deep Dives from the pre-generated file and never calls Anthropic", async () => {
