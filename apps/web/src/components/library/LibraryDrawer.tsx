@@ -4,6 +4,7 @@ import { SketchBox, SketchRule } from "../../design/rough";
 import { paper, pen, seedOf } from "../../design/tokens";
 import { DEMO } from "../../demo";
 import { deleteTune, fetchSetlists, fetchTunes, importIReal, LibraryError, type ImportResult, type Setlist, type TuneSummary } from "../../library/api";
+import { BringATune, type BringWay } from "../learn/BringATune";
 
 interface Props {
   currentId: string;
@@ -13,10 +14,14 @@ interface Props {
   onDeleted?: (id: string, title: string) => void;
   /** Put a tune on the stand with its melody entry open (offered right after an import: iReal charts carry chords only). */
   onAddMelody?: (id: string) => Promise<void>;
+  /** The other ways to bring a tune (typed, or off a photo or PDF): they open on the start card. */
+  onBring?: (way: BringWay) => void;
+  /** The tune on the stand, when it can take a melody: its title and whether it has one yet. */
+  melody?: { title: string; has: boolean };
 }
 
-/** The setlist drawer: your saved tunes, setlists from iReal playlists, and the import box. */
-export function LibraryDrawer({ currentId, onLoad, onClose, onDeleted, onAddMelody }: Props) {
+/** The setlist drawer: your saved tunes, setlists from iReal playlists, and every way to bring a tune. */
+export function LibraryDrawer({ currentId, onLoad, onClose, onDeleted, onAddMelody, onBring, melody }: Props) {
   const [tunes, setTunes] = useState<TuneSummary[] | null>(null);
   const [lists, setLists] = useState<Setlist[]>([]);
   const [error, setError] = useState<string | null>(null);
@@ -136,8 +141,31 @@ export function LibraryDrawer({ currentId, onLoad, onClose, onDeleted, onAddMelo
             {(
             <section aria-labelledby="import-h" className="space-y-2">
               <h3 id="import-h" className="font-marker text-lg font-bold uppercase">
-                Import from iReal Pro
+                Bring a tune
               </h3>
+              {onBring && (
+                <div data-drawer-bring>
+                  <BringATune
+                    onWay={onBring}
+                    melodyFor={
+                      onAddMelody && melody
+                        ? {
+                            ...melody,
+                            // the tune is already on the stand: nothing loads, so no busy row
+                            onOpen: () => {
+                              onClose();
+                              void onAddMelody(currentId);
+                            },
+                          }
+                        : undefined
+                    }
+                    chip="tap-lg cursor-pointer rounded-full border-2 border-ink px-3 font-marker text-sm hover:-rotate-1 hover:bg-paper-shade"
+                  />
+                </div>
+              )}
+              <h4 className="pt-1 font-hand text-sm text-ink-soft">
+                Or paste a link from iReal Pro
+              </h4>
               <textarea
                 ref={linkRef}
                 value={link}

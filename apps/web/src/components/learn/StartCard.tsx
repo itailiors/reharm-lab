@@ -1,8 +1,9 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { BUNDLED_TUNES, type ShelfTune, type TuneSummary, type TypedChart } from "@reharm/theory-core";
 import { SketchBox } from "../../design/rough";
 import { paper, seedOf } from "../../design/tokens";
 import { weekStreak, type MyVersion } from "../../library/myVersions";
+import { BringATune, type BringWay } from "./BringATune";
 import { TuneShelf } from "./TuneShelf";
 import { TypeChanges } from "./TypeChanges";
 
@@ -23,6 +24,10 @@ interface Props {
   onImport: () => void;
   /** Save changes typed on the card and put the tune on the stand (rejects with a readable message). */
   onTyped: (chart: TypedChart) => Promise<void>;
+  /** The melody entry for the tune on the stand (left out when it can't take one). */
+  melody?: { has: boolean; onOpen: () => void };
+  /** A way in chosen in the setlist drawer's "Bring a tune" (a new `at` each pick). */
+  startWay?: { way: BringWay; at: number } | null;
   onDismiss: () => void;
 }
 
@@ -33,12 +38,18 @@ const BUNDLED_IDS = new Set(BUNDLED_TUNES.map((t) => t.id));
 /**
  * The front door (vision: "What Reharm Lab should be"): a returning visit starts from the tune
  * you're working on. Your kept versions come first, then the tune shelf (next tune, easy to
- * advanced), then a few of your own tunes from the library, then the setlist, the iReal import and
- * typing the changes yourself. Staying on the tune that's already up just closes the card.
+ * advanced), then a few of your own tunes from the library, then every way to bring a tune of your
+ * own (`BringATune`), then the setlist. Staying on the tune that's already up just closes the card.
  */
-export function StartCard({ currentId, currentTitle, versions, tunes, shelf, onOpen, onOpenShelf, onSetlist, onImport, onTyped, onDismiss }: Props) {
+export function StartCard({ currentId, currentTitle, versions, tunes, shelf, onOpen, onOpenShelf, onSetlist, onImport, onTyped, melody, startWay, onDismiss }: Props) {
   const [allMine, setAllMine] = useState(false);
-  const [typing, setTyping] = useState(false);
+  const [way, setWay] = useState<BringWay | null>(startWay?.way ?? null);
+  // a pick in the drawer while the card is up: a page goes into the open box (it asks before
+  // replacing typed chords); "Type the changes" leaves an open box, and what's in it, alone
+  useEffect(() => {
+    if (!startWay) return;
+    setWay((w) => (w && startWay.way.kind === "type" ? w : startWay.way));
+  }, [startWay]);
   const mine = allMine ? versions : versions.slice(0, MAX_VERSIONS_SHOWN);
   const mineIds = new Set(versions.map((v) => v.tuneId));
   // The shelf offers the bundled tunes (it loads a moment later; leaving them out from the start
@@ -103,16 +114,16 @@ export function StartCard({ currentId, currentTitle, versions, tunes, shelf, onO
           </div>
         )}
 
-        {typing ? (
-          <TypeChanges onSubmit={onTyped} onCancel={() => setTyping(false)} />
+        {way ? (
+          <TypeChanges onSubmit={onTyped} onCancel={() => setWay(null)} initialPage={way.kind === "page" ? way.file : undefined} />
         ) : (
+          <div className="mt-4">
+            <h3 className="font-hand text-sm text-ink-soft">Bring a tune of your own</h3>
+            <BringATune onIReal={onImport} onWay={setWay} melodyFor={melody && { title: currentTitle, ...melody }} chip={chip} />
+          </div>
+        )}
+        {!way && (
         <div className="mt-4 flex flex-wrap items-center gap-3">
-          <button type="button" onClick={onImport} className={`${chip} bg-ink text-paper-light hover:bg-ink`}>
-            Bring a chart from iReal Pro
-          </button>
-          <button type="button" data-start-type onClick={() => setTyping(true)} className={chip}>
-            ✍ Type the changes
-          </button>
           <button type="button" onClick={onSetlist} className={chip}>
             📚 Whole setlist
           </button>

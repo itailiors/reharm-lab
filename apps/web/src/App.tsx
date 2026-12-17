@@ -44,6 +44,7 @@ import { findHeroMove, heroDone, heroStep, linkSkipsHero, markHeroDone, type Her
 import { HeroDemoCard } from "./components/learn/HeroDemoCard";
 import { FirstRunHint } from "./components/learn/FirstRunHint";
 import { StartCard } from "./components/learn/StartCard";
+import type { BringWay } from "./components/learn/BringATune";
 import { MyVersionBar } from "./components/learn/MyVersionBar";
 import { MoodRow } from "./components/mood/MoodRow";
 import { forgetVersion, keepVersion, matchesVersion, readVersions, versionEdit, type MyVersion } from "./library/myVersions";
@@ -445,6 +446,35 @@ export function App() {
       !(heroOffer && hero),
   );
   const [startTunes, setStartTunes] = useState<TuneSummary[] | null>(null);
+  /** A way in picked in the setlist drawer's "Bring a tune": the start card opens on it. */
+  const [startWay, setStartWay] = useState<{ way: BringWay; at: number } | null>(null);
+  const bringTune = (way: BringWay) => {
+    setLibraryOpen(false);
+    if (heroOffer) {
+      if (heroRun) stopHero();
+      markHeroDone();
+      setHeroOffer(false);
+    }
+    setStartWay({ way, at: Date.now() });
+    setStartOffer(true);
+    window.scrollTo({ top: 0, behavior: prefersReducedMotion() ? "auto" : "smooth" });
+  };
+  // the card closed: the next time it opens, it opens on its choices again
+  useEffect(() => {
+    if (!startOffer) setStartWay(null);
+  }, [startOffer]);
+  /** Study mode with the melody entry open and in view (it mounts once the tune renders in Study). */
+  const openMelodyPanel = () => {
+    void setMode("study");
+    setMelodyOpen(true);
+    let tries = 0;
+    const scroll = () => {
+      const el = document.getElementById("melody-panel");
+      if (el) el.scrollIntoView({ block: "nearest", behavior: prefersReducedMotion() ? "auto" : "smooth" });
+      else if (tries++ < 20) setTimeout(scroll, 50);
+    };
+    scroll();
+  };
   // "All your versions": the start card again, at the top of the page
   const showVersions = () => {
     setStartOffer(true);
@@ -474,6 +504,18 @@ export function App() {
   }, [startOffer]);
   const startCard = startOffer && (
     <StartCard
+      startWay={startWay}
+      melody={
+        canEditMelody
+          ? {
+              has: baseTune.melody.length > 0,
+              onOpen: () => {
+                setStartOffer(false);
+                openMelodyPanel();
+              },
+            }
+          : undefined
+      }
       currentId={baseTune.id}
       currentTitle={baseTune.title}
       versions={versions}
@@ -815,18 +857,12 @@ export function App() {
           currentId={baseTune.id}
           onLoad={loadTune}
           onAddMelody={async (id) => {
-            await loadTune(id);
-            void setMode("study");
-            setMelodyOpen(true);
-            // the panel mounts once the tune has rendered in Study, so wait for it
-            let tries = 0;
-            const scroll = () => {
-              const el = document.getElementById("melody-panel");
-              if (el) el.scrollIntoView({ block: "nearest", behavior: prefersReducedMotion() ? "auto" : "smooth" });
-              else if (tries++ < 20) setTimeout(scroll, 50);
-            };
-            scroll();
+            if (id !== baseTune.id) await loadTune(id);
+            setStartOffer(false);
+            openMelodyPanel();
           }}
+          onBring={bringTune}
+          melody={canEditMelody ? { title: baseTune.title, has: baseTune.melody.length > 0 } : undefined}
           onClose={() => setLibraryOpen(false)}
           onDeleted={(id, title) => {
             setVersions(forgetVersion(id));
