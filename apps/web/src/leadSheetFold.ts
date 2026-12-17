@@ -22,7 +22,7 @@ export interface FoldInput {
 }
 
 /** Folding hides at least a line: a 6-bar tune keeps all its bars. */
-const foldable =({ narrow, bars }: Pick<FoldInput, "narrow" | "bars">) => narrow && bars > FOLD_BARS + 2;
+const foldable = ({ narrow, bars }: Pick<FoldInput, "narrow" | "bars">) => narrow && bars > FOLD_BARS + 2;
 
 /** Something past the fold needs the whole sheet, so the fold button has nothing to do. */
 export const forcedOpen = ({ playing, focusBar }: Pick<FoldInput, "playing" | "focusBar">) =>
