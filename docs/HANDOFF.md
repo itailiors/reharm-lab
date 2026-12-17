@@ -1,36 +1,49 @@
-# Handoff (2026-12-12, MVP P0 items 5 and 7: accuracy pass, release hygiene)
+# Handoff (2026-12-15, chord reader built and limited; hosting next)
 
 ## Goal
-v1 plan (`docs/plans/v1-focus.md`) is done; now the P0 release hygiene in `docs/plans/mvp-release.md`, then tag v1.0.0 and post.
+Headline feature: bring your lead sheet (photo or PDF), get it reharmonized, learn the moves.
+Plan and test results: `docs/plans/upload-first.md`. One PR for this branch at the end, after Itai reviews.
 
-## Done
-- This branch, 0dd7ee8: P0 item 5 accuracy pass. OG card re-rendered at 22 rules / 10 claims (`apps/web/scripts/og-card.html`, `public/og-image.png`); README rule library says twenty-two and lists the gospel and Barry Harris pack; new `apps/web/src/publicCounts.test.ts` fails if the card or README count drifts from `RULES` / `PROOFS`. v1-focus items 7 and 9 marked done (#68, #66).
-- P0 items 1 to 4 were already built: Credits & licences dialog and README section, musician-name policy, Catcher beta label, Tally feedback link plus `bug.yml` issue template. Item 6 (GIF) done earlier.
-- v1 items 1 to 9 all on main (#59 to #73). SUB SHEET bridge merged (#70, #74).
-
-- This branch (see git log): P0 item 7 release hygiene, results in `mvp-release.md` item 7. e2e 84/84 with axe, Lighthouse live mobile 79/100/100/100 and desktop 99/100/100/100, console empty, all modes fit 400 px, deep links fine. Fixed a bundle regression: the SUB SHEET charts left the theory-core barrel for `@reharm/theory-core/subsheet` (API imports it; the web demo `import()`s it only for `subsheet-*` ids).
+## Done (branch `claude/reharm-lab-marketing-ux-2b3694`, see git log for push state)
+- 3eba41f: Setlist → "Reharmonize your lead sheet" (page beside a bar grid, typed chords).
+- 56d9a54: `POST /api/read-chart` and "✨ Read the chords for me"; unsure bars flagged red.
+- 5d61569: hosting limits and CORS (`readQuota.ts`); a demo build with `VITE_READER_URL` calls it.
+  How it works and env vars: `.claude/rules/api.md`.
+- d9c02d5: code-review fixes (photo downscale, size/page limits, in-flight reserve, refunds).
+- Live test on 9 pages (scratch database, Itai's key in the worktree's `apps/api/.env`):
+  phone photos 88/88 chords, all on Haiku alone, about $0.0025 a page; 150-153 of 158 bars in place.
+  The 5 small web images (Sonnet) score 129-139/153, dragged down by one unreadable page.
+- Static demo build → local public reader verified in the browser (CORS, A Train 31/31 bars).
 
 ## In progress
-- Nothing. Branch `claude/next-steps-f2976e`; see git log for push state.
+- Nothing half-built. PR #76 (Harmonic X-Ray, another session) touches `App.tsx` and `screens.ts`.
 
 ## Next 3 steps
-1. After this deploys: paste the live URL into a card validator to see the re-rendered OG card (22 rules / 10 claims). Optional: mobile TBT is 660 ms, the one weak Lighthouse metric.
-2. Itai: P0 item 8 hardware checks (Harmony Catcher with a real keyboard, real iReal imports, Firefox fallback message), and record the share clip's sound take (`HEADED=1 node videos/scripts/15-share-before-after.mjs`, OBS; `VERTICAL=1` for Shorts).
-3. P0 item 12: tag v1.0.0 with a GitHub Release from `git log`, then launch per item 13. Still open with Itai: the iPad "Read the notes" test and mirroring the OMR model files (`BASE` in `src/omr/reader.ts`).
+1. Itai: review the branch and try "Read the chords for me" on your own pages, including a PDF
+   (`npm run dev`, library mode; it spends a fraction of a cent a page).
+2. Itai picks a host for the reader. It needs Node 22, a writable file for `READ_USAGE_FILE`,
+   `ANTHROPIC_API_KEY`, `DEMO_MODE=true`, `READ_CHART_PUBLIC=true`. Set a Console spending limit too.
+3. Build the Pages demo with `VITE_READER_URL=<host>` (deploy workflow env), then open the PR (/finish).
 
 ## Decisions and why
-- Counts are held by a test rather than generated into the card: the card is a hand-rendered PNG, so a failing test is the cheapest prompt to re-render.
-- No melodies for copyrighted tunes are hosted or bundled; they come from files the user supplies, read on the device only.
-- Omit `accept` on the melody file input: iPad Safari greys out `.mxl`.
+- Code, not the model, writes repeats out: the model only reads marks, so the form is deterministic.
+  The first run, with the model writing them out, placed bars about as well but cost more and was slower.
+- A chordless first bar is dropped as a pickup: Haiku kept pickups despite the prompt.
+- `tidyBar()` maps "BbmA7" to maj7: that font's maj7 made Haiku's chords unparseable and sent every
+  Autumn Leaves photo to Sonnet.
+- Images under 600 px go straight to Sonnet: Haiku misread 325-469 px pages, read 798-950 px photos.
+- Free at launch with limits, no paid tier (proposed, not explicitly approved).
 
 ## Gotchas
-- Never import `@reharm/theory-core/subsheet` statically in the web app: it puts the 72 kB of charts back in the entry chunk.
-- Lighthouse: the chrome-devtools MCP may fail to connect; `npx -y lighthouse@13.7.0 <url> --chrome-flags="--headless=new"` with `CHROME_PATH` set works.
-- Re-rendering the OG card on Windows: give Chrome absolute paths and a `file:///C:/...` URL, or it treats the page as a host name (noted in og-card.html).
-- Plan files can lag the code: grep and `git log -S` before building a step (P0 1 to 4 and v1 item 6 were already shipped).
-- Under the full `npm test`, heavy tests time out (this run: `harmonyCatcher.catch.test.ts`); each passes alone. Close Ableton/Unity and rerun.
-- First-run hints are capped at 22 words (`chipText.test.ts`); changing hint copy also means updating `e2e/learn.spec.ts`.
-- Local `main` can lag `origin/main`; diff against `origin/main` when reviewing a branch.
-- A new export only its own file uses fails CI (knip). The e2e suite runs against `dist-demo`: `npm run build:demo` first.
-- Vendored `src/omr/copisteria/` is ignored by knip; don't refactor it.
-- `PLAN.md` and `docs/STATE_OF_THE_UNION.md` are reference and history; the plans are `docs/plans/mvp-release.md` and `docs/plans/v1-focus.md`.
+- Test pages (copyrighted, never commit): 9 pages in
+  `%TEMP%\claude\f59da15d970c1629\ce15ca8d-adfa-49c3-9241-037177fcd392\scratchpad\blind\page1-9.png`.
+  Runner and bar keys: `...\b142d339-ae4b-4727-a099-33202f74089e\scratchpad\run-endpoint.mjs`
+  and `rescore.mjs`. A reboot may clear both.
+- Run a temp API with `REHARM_DB=<scratch>` on 8787 for live tests. Stopping it orphans a node process:
+  kill it by PID after checking its command line has no `watch` (`.claude/rules/api.md`).
+- The per-visitor limit trusts `x-forwarded-for`; the monthly cap and the Console limit are the real stops.
+- PDF pages are counted by `/Type /Page`; compressed object streams count as 0 and pass.
+- A permission rule blocks writing `apps/api/.env.example`, so env vars are documented in the API rules.
+- Rebuilding `dist-demo` with `VITE_READER_URL` changes the e2e target: rebuild without it after.
+- Still open: P0 item 8 hardware checks, v1.0.0 tag and launch (`docs/plans/mvp-release.md` 8, 12, 13).
+- Never import `@reharm/theory-core/subsheet` statically in the web app. Knip fails on unused exports.
