@@ -152,11 +152,21 @@ export function TypeChanges({ onSubmit, onCancel }: Props) {
           <p className="font-marker" style={scan.unsure.length ? { color: pen.red } : undefined}>
             {scan.unsure.length ? `Check ${whereBars(scan.unsure)} against the page first: the reader wasn't sure.` : "Check every bar against the page before you open it."}
           </p>
-          {scan.notes.map((n) => (
+          {scan.notes.slice(0, 2).map((n) => (
             <p key={n} className="text-ink-soft">
               {n}
             </p>
           ))}
+          {scan.notes.length > 2 && (
+            <details className="text-ink-soft">
+              <summary className="cursor-pointer font-marker">{scan.notes.length - 2} more from the reader</summary>
+              {scan.notes.slice(2).map((n) => (
+                <p key={n} className="mt-1">
+                  {n}
+                </p>
+              ))}
+            </details>
+          )}
         </div>
       )}
       <div className="space-y-1">
