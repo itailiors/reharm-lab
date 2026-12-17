@@ -62,23 +62,27 @@ export function TransportBar({ status, source, bandSource = null, onToggle, temp
 
       {pulse.count ? <CountInDisplay count={pulse.count} size="sm" /> : <BeatPulse {...pulse} />}
 
-      {status === "loading" ? <LoadingLine /> : extras && <TrioMixer />}
+      {status === "loading" && <LoadingLine />}
 
-      <label className="flex items-center gap-2 text-sm">
-        <span>♩ = {tempo}</span>
-        <input
-          type="range"
-          min={60}
-          max={260}
-          step={2}
-          value={tempo}
-          onChange={(e) => onTempo(Number(e.target.value))}
-          className="w-28 accent-[var(--color-ink)]"
-          aria-label="Tempo"
-        />
-      </label>
+      {/* tempo and volume: one pill that stays in one place whatever "Band" opens around it */}
+      <div data-transport-sound className="flex flex-wrap items-center gap-x-4 gap-y-0 rounded-3xl border-2 border-ink/70 bg-paper-light/80 px-3 py-0.5">
+        <label className="flex items-center gap-2 text-sm">
+          <span>♩ = {tempo}</span>
+          <input
+            type="range"
+            min={60}
+            max={260}
+            step={2}
+            value={tempo}
+            onChange={(e) => onTempo(Number(e.target.value))}
+            className="w-28 accent-[var(--color-ink)]"
+            aria-label="Tempo"
+          />
+        </label>
+        <VolumeMixer bare beatsPerBar={pulse.beatsPerBar} />
+      </div>
 
-      <VolumeMixer beatsPerBar={pulse.beatsPerBar} />
+      {status !== "loading" && extras && <TrioMixer />}
 
       <button
         type="button"

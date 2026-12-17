@@ -46,7 +46,7 @@ export function ClipCard({ tune, before, after, bars, onClose }: Props) {
     <section data-clip-card aria-label="Before and after clip" className="mb-4 rounded-lg border-2 border-dashed border-ink-soft bg-paper-light/70 p-3 text-ink">
       <div className="flex items-start gap-2">
         <h2 className="font-marker text-lg">🎧 Before & after clip</h2>
-        <button type="button" onClick={onClose} aria-label="Close the clip" className="ml-auto cursor-pointer rounded-full px-2 font-marker text-lg text-ink-soft hover:text-ink pointer-coarse:min-h-10">
+        <button type="button" onClick={onClose} aria-label="Close the clip" className="ml-auto cursor-pointer rounded-full px-2 font-marker text-lg text-ink-soft hover:text-ink pointer-coarse:min-h-11">
           ×
         </button>
       </div>

@@ -35,6 +35,8 @@ export interface PenKeyboardProps {
   wrong?: PenMark[];
   /** Draw the big red checkmark. */
   check?: boolean;
+  /** Centre the checkmark over this key instead of at the keyboard's right end (a scrolling strip). */
+  checkNear?: number;
   /** Show the LH / RH split marker at G3 (MIDI 55). Default true. */
   showSplit?: boolean;
   onKey?: (midi: number) => void;
@@ -80,6 +82,7 @@ export function PenKeyboard({
   missing = [],
   wrong = [],
   check,
+  checkNear,
   showSplit = true,
   onKey,
   onKeyUp,
@@ -117,7 +120,7 @@ export function PenKeyboard({
   const playedSet = new Set(played);
   const visibleTarget = target.filter((m) => !playedSet.has(m));
   const keyState = JSON.stringify([low, high, visibleTarget, played, pending, splitX, TOP, WH, hands]);
-  const markState = JSON.stringify([missing, wrong, check, TOP, ticks, rings, guides, WH]);
+  const markState = JSON.stringify([missing, wrong, check, checkNear, TOP, ticks, rings, guides, WH]);
   const handOf = new Map(hands.map((h) => [h.midi, h.hand]));
   const handWash = (m: number) => (handOf.get(m) === "L" ? wash.brick : handOf.get(m) === "R" ? wash.blue : null);
 
@@ -219,7 +222,8 @@ export function PenKeyboard({
         add(rc.ellipse(c.x, c.y, 29, 27, { stroke, strokeWidth: 1.6, roughness: 0.8, seed: seedOf("g2" + m) }));
       });
       if (check) {
-        const x = width - 70;
+        const near = checkNear === undefined ? null : center(checkNear);
+        const x = near ? Math.max(0, Math.min(width - 70, near.x - 26)) : width - 70; // the mark is 52 wide
         add(rc.path(`M ${x} 26 L ${x + 16} 44 L ${x + 52} 4`, { ...red, strokeWidth: 4, roughness: 1.2, seed: 77 }));
       }
     },

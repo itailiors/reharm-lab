@@ -75,7 +75,7 @@ function TuneCard({ tune, initialMood, index }: { tune: Tune; initialMood: MoodI
               aria-pressed={on}
               data-mood={m.id}
               onClick={() => pick(m.id)}
-              className={`cursor-pointer rounded-full border-2 px-2.5 py-0.5 font-marker text-sm transition-transform hover:-rotate-2 pointer-coarse:min-h-10 ${on ? "text-paper-light" : "border-ink bg-paper"}`}
+              className={`cursor-pointer rounded-full border-2 px-2.5 py-0.5 font-marker text-sm transition-transform hover:-rotate-2 pointer-coarse:min-h-11 ${on ? "text-paper-light" : "border-ink bg-paper"}`}
               style={on ? { background: MOOD_WASH[m.id], borderColor: MOOD_WASH[m.id] } : undefined}
             >
               {m.label}
@@ -116,14 +116,14 @@ function TuneCard({ tune, initialMood, index }: { tune: Tune; initialMood: MoodI
           aria-pressed={melody}
           data-show-melody
           onClick={() => setMelody((v) => !v)}
-          className="cursor-pointer font-marker text-sm text-ink-soft underline decoration-dotted hover:text-ink pointer-coarse:min-h-10"
+          className="cursor-pointer font-marker text-sm text-ink-soft underline decoration-dotted hover:text-ink pointer-coarse:min-h-11"
         >
           {melody ? "Hide melody" : "Show melody"}
         </button>
         <a
           href={appLink(tune, mood)}
           data-open-app
-          className="rounded-full border-2 border-ink bg-paper px-3 py-0.5 font-marker text-sm no-underline hover:-rotate-1 hover:bg-paper-shade pointer-coarse:min-h-10"
+          className="rounded-full border-2 border-ink bg-paper px-3 py-0.5 font-marker text-sm no-underline hover:-rotate-1 hover:bg-paper-shade pointer-coarse:min-h-11"
         >
           ▶ Play it in Reharm Lab
         </a>

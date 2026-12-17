@@ -21,9 +21,10 @@ export default defineConfig({
     trace: "retain-on-failure",
   },
   projects: [
-    { name: "chromium", use: { ...devices["Desktop Chrome"] } },
-    // a phone (Chromium with Pixel 5's viewport, touch and user agent), for the lesson, Coach, path and chip specs only
-    { name: "mobile", use: { ...devices["Pixel 5"] }, testMatch: /(learn|coach|path|chips|voicingDock|barLoop)\.spec\.ts$/ },
+    // phone.spec.ts is about touch screens only
+    { name: "chromium", use: { ...devices["Desktop Chrome"] }, testIgnore: /phone\.spec\.ts$/ },
+    // a phone (Chromium with Pixel 5's viewport, touch and user agent), for the lesson, Coach, path, chip and phone specs only
+    { name: "mobile", use: { ...devices["Pixel 5"] }, testMatch: /(learn|coach|path|chips|voicingDock|barLoop|phone)\.spec\.ts$/ },
   ],
   webServer: {
     command: `npm run preview -w @reharm/web -- --outDir dist-demo --port ${PORT} --strictPort`,

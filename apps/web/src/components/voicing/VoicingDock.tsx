@@ -3,6 +3,7 @@ import { prettyNote, symbol, voicingForms, VOICING_STYLES, type ChordEvent, type
 import { player } from "../../audio/player";
 import { ChordName } from "../ChordName";
 import { PenKeyboard } from "../practice/PenKeyboard";
+import { ScrollKeys } from "../practice/ScrollKeys";
 
 /**
  * The voicing dock: tap a chord on the lead sheet and its shape shows right under the page,
@@ -43,9 +44,17 @@ export function VoicingDock({ chord, narrow = false, onClose }: Props) {
   const midis = form.notes.map((n) => n.midi);
   const lo = Math.min(...midis);
   const hi = Math.max(...midis);
-  // just the keys in play, from a C to a B, so the keyboard stays readable on a phone
-  const low = Math.max(21, lo - (lo % 12) - (narrow ? 0 : 12));
+  // a wide screen shows the keys in play from a C to a B, with an octave of room below;
+  // a phone gets two octaves of full-size keys that scroll to the shape (ScrollKeys)
+  const low = Math.max(21, lo - (lo % 12) - 12);
   const high = Math.min(108, hi + (11 - (hi % 12)));
+  const keyMarks = {
+    target: midis,
+    hands: form.notes.map((n) => ({ midi: n.midi, hand: n.hand })),
+    keyLabels: form.notes.map((n) => ({ midi: n.midi, label: keyWord(n.degree) })),
+    labels: form.notes.map((n) => ({ midi: n.midi, label: prettyNote(n.name) })),
+    showSplit: false,
+  };
   const left = form.notes.filter((n) => n.hand === "L");
   const right = form.notes.filter((n) => n.hand === "R");
   const names = (ns: typeof form.notes) => ns.map((n) => prettyNote(n.name)).join(" ");
@@ -64,29 +73,18 @@ export function VoicingDock({ chord, narrow = false, onClose }: Props) {
               data-dock-style={s.id}
               aria-pressed={s.id === style}
               onClick={() => setStyle(s.id)}
-              className={`cursor-pointer rounded-full border-2 border-ink px-2.5 py-0.5 font-marker text-sm pointer-coarse:min-h-10 ${s.id === style ? "bg-ink text-paper-light" : "bg-paper hover:bg-paper-shade"}`}
+              className={`cursor-pointer rounded-full border-2 border-ink px-2.5 py-0.5 font-marker text-sm ${s.id === style ? "bg-ink text-paper-light" : "bg-paper hover:bg-paper-shade"}`}
             >
               {s.label}
             </button>
           ))}
         </div>
-        <button type="button" onClick={onClose} aria-label="Close how to play" className="ml-auto cursor-pointer rounded-full px-2 font-marker text-lg text-ink-soft hover:text-ink pointer-coarse:min-h-10">
+        <button type="button" onClick={onClose} aria-label="Close how to play" className="ml-auto cursor-pointer rounded-full px-2 font-marker text-lg text-ink-soft hover:text-ink">
           ×
         </button>
       </div>
       <p className="mt-1 font-hand text-sm text-ink-soft">{form.fellBack ? "This chord doesn't fit that style, so here it is packed close." : HINT[style]}</p>
-      <div className="mt-2 overflow-x-auto">
-        <PenKeyboard
-          low={low}
-          high={high}
-          target={midis}
-          hands={form.notes.map((n) => ({ midi: n.midi, hand: n.hand }))}
-          keyLabels={form.notes.map((n) => ({ midi: n.midi, label: keyWord(n.degree) }))}
-          labels={form.notes.map((n) => ({ midi: n.midi, label: prettyNote(n.name) }))}
-          showSplit={false}
-          short={narrow}
-        />
-      </div>
+      <div className="mt-2">{narrow ? <ScrollKeys focus={midis} {...keyMarks} short /> : <PenKeyboard low={low} high={high} {...keyMarks} />}</div>
       <p className="mt-1 text-sm" data-dock-hands>
         {left.length > 0 && (
           <>

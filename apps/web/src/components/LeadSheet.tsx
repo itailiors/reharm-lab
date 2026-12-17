@@ -568,33 +568,6 @@ export function LeadSheet({
         </g>
       )}
 
-      {/* chord click targets, from each symbol to the next chord (or the barline). Drawn under the
-          moves' targets, so a click inside a wash still opens its move. */}
-      {onChord &&
-        chords
-          .filter((c) => c.at.bar >= firstBar && c.at.bar <= lastBar)
-          .map((c) => {
-            const g = geo(c.at.bar);
-            const x1 = beatX(c.at.bar, c.at.beat) - 6;
-            const next = chords.find((o) => o.at.bar === c.at.bar && o.at.beat > c.at.beat);
-            const x2 = next ? beatX(next.at.bar, next.at.beat) - 8 : g.x + g.w - 2;
-            return (
-              <rect
-                key={`ct${c.id}`}
-                data-chord-target={c.id}
-                x={x1}
-                y={g.y0 + 34}
-                width={Math.max(12, x2 - x1)}
-                height={36}
-                fill="transparent"
-                className="cursor-pointer"
-                onClick={() => onChord(c.id)}
-              >
-                <title>{`${prettySymbol(symbol(c))}: show this chord`}</title>
-              </rect>
-            );
-          })}
-
       {/* click targets: one Tab stop per move (its first segment; a move wrapping onto the next
           line has a second, click-only segment), Enter / Space opens it like a click */}
       {segs.map((s, i) => {
@@ -622,6 +595,35 @@ export function LeadSheet({
           />
         );
       })}
+
+      {/* chord click targets, from each symbol to the next chord (or the barline). Drawn over the
+          moves' targets: a tap on a chord symbol shows that chord (How to play), even inside a
+          move; a tap anywhere else in the wash (its label, the notes) still opens the move. */}
+      {onChord &&
+        chords
+          .filter((c) => c.at.bar >= firstBar && c.at.bar <= lastBar)
+          .map((c) => {
+            const g = geo(c.at.bar);
+            const x1 = beatX(c.at.bar, c.at.beat) - 6;
+            const next = chords.find((o) => o.at.bar === c.at.bar && o.at.beat > c.at.beat);
+            const x2 = next ? beatX(next.at.bar, next.at.beat) - 8 : g.x + g.w - 2;
+            return (
+              <rect
+                key={`ct${c.id}`}
+                data-chord-target={c.id}
+                x={x1}
+                y={g.y0 + 34}
+                width={Math.max(12, x2 - x1)}
+                height={36}
+                fill="transparent"
+                className="cursor-pointer"
+                onClick={() => onChord(c.id)}
+              >
+                <title>{`${prettySymbol(symbol(c))}: show this chord`}</title>
+              </rect>
+            );
+          })}
+
     </svg>
   );
 }

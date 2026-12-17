@@ -46,8 +46,8 @@ import { GlossaryChip } from "../learn/GlossaryChip";
 import { GlossText } from "../learn/GlossText";
 import { MidiMonitorToggle } from "../MidiMonitorToggle";
 import { ModeSwitch, type AppMode } from "../ModeSwitch";
-import { phoneKeyboardRows, whiteCount } from "../practice/keyboardRows";
 import { PenKeyboard } from "../practice/PenKeyboard";
+import { ScrollKeys } from "../practice/ScrollKeys";
 import { QwertyToggle } from "../QwertyToggle";
 import { notForUs } from "../Shortcuts";
 import { oneOf, readObject, writeJson } from "../../storage";
@@ -389,15 +389,13 @@ export function VoicingsPage({ midi, onMode, review = null, tune, onOpenReferenc
           hands,
         }
       : { target, labels, guides, hands, pending };
-  // a phone gets just the keys in play (all of a ii–V–I's, so the rows don't jump between chords),
-  // higher row on top like a grand staff, both rows at the same key size. The bass is left off:
-  // grading treats it as optional, it's named in the LH/RH line, and a row just for it would push
-  // everything else off the screen.
-  // (a whole head spans too much for that: there the keys cover this chord and its neighbours)
+  // a phone gets two octaves or more of full-size keys that scroll to this chord's shape, covering
+  // all of a ii–V–I's keys so the range doesn't jump between chords (a whole head spans too much:
+  // there it covers this chord and its neighbours). The bass counts too: the keys narrow before
+  // any note of the shape scrolls out of view.
   const near = head && path ? path.slice(Math.max(0, step - 1), step + 2) : path;
-  const inPlay = (near ?? [current]).flatMap((f) => f.notes.slice(1).map((n) => n.midi));
-  const rows = narrow ? [...phoneKeyboardRows(inPlay)].reverse() : [{ low: 36, high: 84 }];
-  const widest = Math.max(...rows.map((r) => whiteCount(r.low, r.high)));
+  const inPlay = (near ?? [current]).flatMap((f) => f.notes.map((n) => n.midi));
+  const focus = current.notes.map((n) => n.midi);
   const playedShape = grade?.playedForm;
   // hear it, play it: under the keys on a wide screen, in the docked bar on a phone
   const btn = narrow ? "cursor-pointer rounded-full border-2 border-ink px-3 py-0.5 font-marker text-sm" : "tap-lg cursor-pointer rounded-full border-2 border-ink px-4 font-marker";
@@ -477,11 +475,13 @@ export function VoicingsPage({ midi, onMode, review = null, tune, onOpenReferenc
       }
     >
       {narrow && actions}
-      {rows.map((r, i) => (
-        <div key={r.low} style={{ width: `${(100 * whiteCount(r.low, r.high)) / widest}%` }}>
-          <PenKeyboard {...r} {...marks} check={i === 0 && marks.check} showSplit={false} slim={narrow} short={narrow} onKey={tapKey} />
-        </div>
-      ))}
+      {narrow ? (
+        // degrees written on the keys, not above them, so the docked strip stays short enough to
+        // leave the shape controls in view
+        <ScrollKeys focus={focus} span={inPlay} {...marks} labels={[]} keyLabels={marks.labels ?? []} showSplit={false} slim short onKey={tapKey} />
+      ) : (
+        <PenKeyboard low={36} high={84} {...marks} showSplit={false} onKey={tapKey} />
+      )}
     </div>
   );
   // the beginner three first (Shells leading), then the rest in the mixer's order
