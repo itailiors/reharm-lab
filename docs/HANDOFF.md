@@ -11,7 +11,7 @@ Duet backlog (Claude Docs "What Reharm Lab should be", ids NNQ6hL5n7h2aK5VQHaJV3
 - Verified live on a scratch DB: a photo read in ~40 s into 39 bars, saved as `typed-…`, opened.
 
 ## In progress
-- Nothing. Branch not yet in a PR (one PR at the end, after Itai tries it).
+- Nothing.
 
 ## Next 3 steps
 1. Itai: try the reader on your own pages and a PDF (`npm run dev`, start card → Type the changes).
