@@ -10,6 +10,8 @@ interface Props {
   /** Save the chart and put it on the stand. Rejects with a readable message. */
   onSubmit: (chart: TypedChart) => Promise<void>;
   onCancel: () => void;
+  /** A page picked before the box opened ("Bring a tune"): opened (and read) straight away. */
+  initialPage?: File;
 }
 
 const HOW = "Put | between bars and a space between chords in a bar. / holds a beat, % repeats a bar.";
@@ -22,7 +24,7 @@ const HOW = "Put | between bars and a space between chords in a bar. / holds a b
  * reader is on (`canReadCharts`) a vision model fills the box for the player to check against the
  * page, starting with the bars it wasn't sure of.
  */
-export function TypeChanges({ onSubmit, onCancel }: Props) {
+export function TypeChanges({ onSubmit, onCancel, initialPage }: Props) {
   const [title, setTitle] = useState("");
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
@@ -61,6 +63,16 @@ export function TypeChanges({ onSubmit, onCancel }: Props) {
       setScanning(false);
     }
   };
+
+  // a page picked on "Bring a tune" opens once (StrictMode runs effects twice in dev); a later pick
+  // while the box is open goes through openPage too, which asks before replacing typed chords
+  const openedPage = useRef<File | null>(null);
+  useEffect(() => {
+    if (!initialPage || openedPage.current === initialPage) return;
+    openedPage.current = initialPage;
+    void openPage(initialPage);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only for a newly picked page
+  }, [initialPage]);
 
   const reading = useMemo(() => {
     if (!text.trim()) return null;

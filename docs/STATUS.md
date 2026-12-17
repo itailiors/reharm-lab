@@ -1,9 +1,9 @@
 ---
-updated: 2026-12-17
+updated: 2026-12-18
 project: TheWoodshed
 waiting_on_me:
   - Pick a host for the chord reader and set a Console spending limit on its key's workspace
-  - Try "Read them off a photo or PDF" (Type the changes) on your own pages and a PDF (npm run dev)
+  - Try "Chords from a photo or PDF" (start card / Setlist) on your pages, phone and PC (npm run dev)
   - Try the phone pass on the live demo: scrolling keys, folded sheet following Play, chord taps in moves
   - Check the 12 mood-tune melodies against a printed source
   - Try Harmonic X-Ray with a real camera and MIDI keyboard
@@ -19,12 +19,12 @@ missing:
   - iPad Safari check of the in-browser music reader (memory, speed, the 13 MB wasm)
   - Mirror the reader's model files (16 MB on Hugging Face) to a repo you control
   - Heavy property tests and e2e specs time out under the full suite when the PC is low on RAM
-  - Duet backlog open: imports in one place, export, More tools menu, Ask line, path ribbon, sound pass
+  - Duet backlog open: export, More tools menu, Ask line, path ribbon, sound pass
 assets_pending: []
 analytics: ""
 next_optimize: ""
 links:
   - https://itailiors.github.io/reharm-lab/
 ---
-v1 plan items 1-9 done. MVP P0 items 1-7 done. Duet backlog items 1-6, 8, 9, 11 and 13 done; next: imports in one place, export.
+v1 plan items 1-9 done. MVP P0 items 1-7 done. Duet backlog items 1-6, 8, 9, 11 and 13 done, plus imports in one place (Bring a tune); next: reader hosting, export.
 PDF/photo crop and in-browser OMR (copista-2m) shipped in #60; status-app task a71a8d917700 stays open until the iPad test. See docs/HANDOFF.md.

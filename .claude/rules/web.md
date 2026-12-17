@@ -6,7 +6,7 @@ paths:
 # Web app rules and gotchas
 
 ## Architecture (do not break these)
-- **Demo mode:** the static `build:demo` makes **zero `/api` requests**. The one exception is a build with `VITE_READER_URL` set: Type the changes' "📷 Read them off a photo or PDF" then posts the page to that hosted reader, and only when the player clicks it. Writes are no-ops, and **reads of practice history come from the seeded `demoHistory.json`**, which the UI always labels as a sample. Never present seeded data as real.
+- **Demo mode:** the static `build:demo` makes **zero `/api` requests**. The one exception is a build with `VITE_READER_URL` set: a page picked with "📷 Chords from a photo or PDF" (Bring a tune, on the start card and in the setlist drawer) or Type the changes' "📷 Read them off a photo or PDF" is posted to that hosted reader, only when the player picks one, and the line saying it goes to an AI service shows beside the chip before the pick. Writes are no-ops, and **reads of practice history come from the seeded `demoHistory.json`**, which the UI always labels as a sample. Never present seeded data as real.
 - **Audio:**
   - `player.ts` is Tone-free; `engine.ts` (lazy) owns Tone.js.
   - The band is scheduled with look-ahead. **Live notes use `Tone.immediate()`**, never `Tone.now()` (+100 ms).
