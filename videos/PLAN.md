@@ -1,5 +1,7 @@
 # Reharm Lab showcase clips: plan and shot scripts
 
+Before scripting, cutting or rendering a clip for posting, load the `video-playbook` skill in App-Marketing-HQ: its `docs/video-playbooks/` (start with `reharm.md`) is the authority for hooks, length, safe area and loudness. This file holds only the Reharm Lab recording harness and shot list.
+
 Short silent clips (20–45 s) of the features that look best on screen, recorded from the **static demo build**. The demo makes zero `/api` requests and never writes, so the real practice database (`apps/api/data/reharm.sqlite`) is never touched. Every clip runs in a fresh browser profile. The harness also fails a clip if the page makes any `/api` request.
 
 ## Formats

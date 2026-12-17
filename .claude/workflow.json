@@ -4,7 +4,7 @@
   "handoffAtTokens": 150000,
   "rulesFile": "docs/taste.md",
   "checks": [
-    "`npm run ci` passes (the same steps as the GitHub check: typecheck, tests, knip, both builds).",
+    "`npm run ci` passes (the same steps as the GitHub check: typecheck, tests, knip, both builds, Playwright e2e on the demo build).",
     "UI: screenshots in the browser preview at 390 px and 1280 px wide, in the demo build or Study mode (never the real database).",
     "Audio or timing: note onsets checked against the grid or chart in a test, not by ear alone."
   ],

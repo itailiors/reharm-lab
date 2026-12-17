@@ -38,3 +38,5 @@ Brief before building, the small-change lane, "Checked:"/"Not checked:" before d
 - UI changes: screenshots at 390 px and 1280 px in the browser preview (demo build or Study mode), looked at against `docs/taste.md`, and a `fresh-viewer` take-away that matches the brief's Goal.
 - Audio or timing changes: onsets checked against the grid in a test, plus a list of what Itai should listen for (tune, bar, speaker).
 - Never send writes to the real database while verifying.
+
+<!-- repo-maker kit v1 -->
