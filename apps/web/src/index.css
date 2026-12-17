@@ -358,3 +358,36 @@ html {
     min-height: 44px;
   }
 }
+
+/*
+ * Print or save as PDF (src/print): while the printed sheet is mounted, it is the only thing on the
+ * page. Washes print in colour; the paper itself stays white, to spare the ink.
+ */
+.print-sheet {
+  display: none;
+}
+@media print {
+  @page {
+    margin: 12mm;
+  }
+  body:has(> .print-sheet) {
+    background: none;
+  }
+  body:has(> .print-sheet) > :not(.print-sheet) {
+    display: none !important;
+  }
+  .print-sheet {
+    display: block;
+    print-color-adjust: exact;
+  }
+  /* fits US Letter and A4 alike: the first drawing shares its page with the title */
+  .print-first svg {
+    max-height: 225mm;
+  }
+  .print-next {
+    break-before: page;
+  }
+  .print-next svg {
+    max-height: 250mm;
+  }
+}

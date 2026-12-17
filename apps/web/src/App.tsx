@@ -39,6 +39,8 @@ import { ClipCard } from "./share/ClipCard";
 import { HiddenLineSlot } from "./components/line/HiddenLineSlot"; // [hidden-line]
 import { LevelDial, PedalLink } from "./components/LevelDial";
 import { MoreItem } from "./components/MoreMenu";
+import { PrintSheet } from "./print/PrintSheet";
+import { usePrint } from "./print/usePrint";
 import { markReharmHeard, useMoreToolsStage } from "./learn/moreTools";
 import { findHeroMove, heroDone, heroStep, linkSkipsHero, markHeroDone, type HeroRun } from "./learn/heroDemo";
 import { HeroDemoCard } from "./components/learn/HeroDemoCard";
@@ -247,6 +249,7 @@ export function App() {
   }, [dockReharm, cursorChordId, original, shownChords]);
 
   const [clipOpen, setClipOpen] = useState(false);
+  const printSheet = usePrint();
   const usedCategories = [...new Set(pathway.map((m) => m.category))];
 
   // ── playback ──
@@ -716,11 +719,14 @@ export function App() {
     help: () => setHelpOpen(true),
   });
 
+  // a mood swaps the chords at level 0, so it is named instead of "As written"
+  const versionLine = [mood && moodInfo(mood).label, level > 0 ? `Level ${level}` : !mood && "As written", `in ${prettyNote(tune.key.tonic)}${tune.key.mode === "minor" ? " minor" : ""}`, `${tempo} bpm`]
+    .filter(Boolean)
+    .join(" · ");
   const playPromptView = playPrompt && (
     <PlayPrompt
       title={tune.title}
-      // a mood swaps the chords at level 0, so it is named instead of "As written"
-      detail={[mood && moodInfo(mood).label, level > 0 ? `Level ${level}` : !mood && "As written", `in ${prettyNote(tune.key.tonic)}${tune.key.mode === "minor" ? " minor" : ""}`, `${tempo} bpm`].filter(Boolean).join(" · ")}
+      detail={versionLine}
       onPlay={playFromLink}
       onClose={closePlayPrompt}
     />
@@ -1045,6 +1051,15 @@ export function App() {
                     }}
                   />
                   <MoreItem
+                    icon="🖨"
+                    label="Print or save as PDF"
+                    hint="The whole tune on paper: your reharm, the chords it replaced, and a line per move"
+                    onClick={() => {
+                      close();
+                      printSheet.print();
+                    }}
+                  />
+                  <MoreItem
                     icon="🎧"
                     label="Before & after clip"
                     hint="Record a few bars as written, then your version, as a short audio clip to save or send"
@@ -1105,6 +1120,7 @@ export function App() {
           </div>
         </div>
 
+        {printSheet.printing && <PrintSheet tune={tune} original={original} realized={realized} moves={pathway} level={level} tempo={tempo} detail={versionLine} marked={moodChanged} />}
         {clipOpen && <ClipCard tune={tune} before={original} after={realized} bars={bars} onClose={() => setClipOpen(false)} />}
 
         <div className="grid grid-cols-1 items-start gap-6 md:grid-cols-[minmax(0,1fr)_320px] lg:grid-cols-[minmax(0,1fr)_420px]">

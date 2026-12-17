@@ -51,6 +51,10 @@ interface Props {
   fit?: boolean;
   /** Bars per line: 4 (the page as printed) or 2 (a phone held upright, so the notes stay readable). */
   perSystem?: 2 | 4;
+  /** The tune's own chords a move replaced, written small above the reharm (the printed sheet). */
+  originals?: ChordEvent[];
+  /** A later page of the same form (the printed sheet): no time signature on its first line. */
+  continued?: boolean;
 }
 
 // Treble-clef staff positions (0 = bottom line E4) for key-signature accidentals.
@@ -133,6 +137,8 @@ export function LeadSheet({
   onChord,
   fit = false,
   perSystem = 4,
+  originals,
+  continued = false,
 }: Props) {
   const PER_SYS = perSystem;
   const W = PAGE_W[perSystem];
@@ -411,7 +417,7 @@ export function LeadSheet({
                 {ks.flats ? "♭" : "♯"}
               </text>
             ))}
-            {sys === 0 && (
+            {sys === 0 && !continued && (
               <g className="font-marker" fontWeight={700} fontSize={25} textAnchor="middle">
                 <text x={LEFT + 52 + ks.count * 11} y={g.staffTop + 19}>
                   {tune.meter[0]}
@@ -541,6 +547,15 @@ export function LeadSheet({
               )}
             </g>
           );
+        })}
+
+      {/* the chords a move replaced, small, between the move's name and the reharm */}
+      {originals
+        ?.filter((c) => c.at.bar >= firstBar && c.at.bar <= lastBar)
+        .map((c) => {
+          const g = geo(c.at.bar);
+          const crowd = originals.filter((o) => o.at.bar === c.at.bar).length;
+          return <ChordText key={`was${c.id}`} x={beatX(c.at.bar, c.at.beat) - 4} y={g.y0 + 35} symbol={symbol(c)} size={crowd >= 3 ? 15 : 19} soft />;
         })}
 
       {/* loop region brackets */}
