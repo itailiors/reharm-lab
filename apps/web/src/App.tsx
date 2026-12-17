@@ -66,7 +66,7 @@ import { Reveal, useRevealState } from "./components/Reveal";
 import { countOpen } from "./usage/panelOpens";
 import { SideRail } from "./components/SideRail";
 import { prefersReducedMotion, useNarrow, useSqueezed, useTouchFirst } from "./device/media";
-import { FOLD_BARS, foldable, forcedOpen, lastShownBar } from "./leadSheetFold";
+import { FOLD_BARS, foldButtonShown, lastShownBar, sheetWindow } from "./leadSheetFold";
 import { useWakeLock } from "./device/wakeLock";
 import { SketchBox, SketchFilters, SketchRule } from "./design/rough";
 import { CATEGORY_LABEL, CATEGORY_WASH, paper, seedOf } from "./design/tokens";
@@ -173,6 +173,7 @@ export function App() {
    */
   const setSelectedId = (id: string | null) => {
     setChordCursor(null);
+    setDockReharm(null);
     edit({ type: "select", id });
   };
   const pick = (alt: ReharmMove) => edit({ type: "pick", id: alt.id });
@@ -182,6 +183,8 @@ export function App() {
   // The chord cursor (⇧ ← →): walks the tune's own changes, opening the move over each one
   // (theory-core's `stepChord`). It goes stale on its own once another move is opened.
   const [chordCursor, setChordCursor] = useState<ChordCursor | null>(null);
+  // a reharm chord tapped inside a wash: its move opens and How to play shows that chord
+  const [dockReharm, setDockReharm] = useState<string | null>(null);
   const [chordTick, setChordTick] = useState(0);
   const cursorChordId = liveChordCursor(chordCursor, original, selectedId)?.chordId ?? null;
   // Study's secondary panels fold away (one click each); see Reveal for why folded means unmounted
@@ -199,6 +202,7 @@ export function App() {
   const stepChordBy = (dir: 1 | -1) => {
     const next = stepChord(original, pathway, chordCursor, selectedId, dir);
     if (!next) return;
+    setDockReharm(null);
     if (!chordsOpen) setChordsOpen(true); // stepping lands focus on the chord's row, so the list must be there
     setChordCursor(next);
     setChordTick((t) => t + 1);
@@ -210,7 +214,16 @@ export function App() {
   /** A click on a chord (its symbol on the lead sheet, or its name in Chord by chord): the cursor goes there. */
   const goToChord = (chordId: string) => {
     const next = placeChordCursor(original, pathway, chordId, selectedId);
-    if (!next) return; // a reharm chord: it sits inside a wash, which opens its move
+    if (!next) {
+      // a reharm chord: open the move it belongs to, and show the chord itself in How to play
+      const over = pathway.find((m) => m.chords.some((c) => c.id === chordId));
+      if (!over) return;
+      setChordCursor(null);
+      setDockReharm(chordId);
+      if (over.id !== selectedId) edit({ type: "select", id: over.id });
+      return;
+    }
+    setDockReharm(null);
     setChordCursor(next);
     setChordTick((t) => t + 1);
     setCursorFollow(false);
@@ -226,10 +239,11 @@ export function App() {
 
   // The voicing dock: the chord sounding where the cursor sits (the reharm's chord when a move covers it)
   const dockChord = useMemo(() => {
+    if (dockReharm) return shownChords.find((c) => c.id === dockReharm) ?? null;
     const at = cursorChordId ? original.find((c) => c.id === cursorChordId) : null;
     if (!at) return null;
     return shownChords.find((c) => c.at.bar === at.at.bar && c.at.beat === at.at.beat) ?? at;
-  }, [cursorChordId, original, shownChords]);
+  }, [dockReharm, cursorChordId, original, shownChords]);
 
   const [clipOpen, setClipOpen] = useState(false);
   const usedCategories = [...new Set(pathway.map((m) => m.category))];
@@ -526,7 +540,9 @@ export function App() {
       original.find((c) => c.id === cursorChordId)?.at.bar ?? 0,
     ) || null,
   };
-  const sheetLastBar = lastShownBar(fold);
+  const sheetLastBar = lastShownBar(fold); // the Hidden Line overlay, drawn from bar 1
+  // the lead sheet itself: on a phone it stays folded while the band plays, following the playing line
+  const sheetWin = sheetWindow({ ...fold, playBar: playback.position?.bar ?? null });
   const midi = useMidi();
   // how much the move cards' lessons explain: the ⚙ setting, then the player's own runs (never the demo's sample)
   const explain = useExplainSetting();
@@ -869,7 +885,7 @@ export function App() {
 
         {/* the demo is a portfolio link: one line says what this is, before any control (one hint per view) */}
         {/* a first visit opens on one move heard A/B; the demo's one-line hint waits until it's closed */}
-        {heroCard || startCard || (DEMO && <FirstRunHint screen="study" text={DEMO_STUDY_HINT} className="-mt-3 mb-3 text-base" />)}
+        {heroCard || startCard || (DEMO && <FirstRunHint screen="study" text={DEMO_STUDY_HINT} className="-mt-3 mb-3" />)}
 
         {/* ── toolbar ── */}
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
@@ -1104,13 +1120,14 @@ export function App() {
                       showWashes={view === "reharm"}
                       playhead={playback.position}
                       loopBars={playback.status === "playing" || loopSelection || barLoop ? loop : null}
-                      lastBar={sheetLastBar}
+                      firstBar={sheetWin.first}
+                      lastBar={sheetWin.last}
                       activeChordId={cursorChordId}
                       onChord={goToChord}
                       marked={moodChanged}
                     />
                   </div>
-                  {dockChord && <VoicingDock chord={dockChord} narrow={narrow} onClose={() => setChordCursor(null)} />}
+                  {dockChord && <VoicingDock chord={dockChord} narrow={narrow} onClose={() => (setChordCursor(null), setDockReharm(null))} />}
                   {barLoop ? (
                     <BarLadder bar={barLoop.bar} ladder={barLoop.ladder} onNailed={() => stepBarLoop(nailed)} onSlower={() => stepBarLoop(slower)} onStop={stopBarLoop} />
                   ) : (
@@ -1119,22 +1136,22 @@ export function App() {
                         type="button"
                         data-loop-bar
                         onClick={() => startBarLoop(trickyBar)}
-                        className="mt-2 cursor-pointer font-marker text-sm text-ink-soft underline decoration-dotted hover:text-ink pointer-coarse:min-h-10"
+                        className="mt-2 cursor-pointer font-marker text-sm text-ink-soft underline decoration-dotted hover:text-ink pointer-coarse:min-h-11"
                       >
                         🐢 Loop bar {trickyBar} slowly, then speed up
                       </button>
                     )
                   )}
-                  {foldable(fold) && !forcedOpen(fold) && (
+                  {foldButtonShown(fold) && (
                     <button
                       type="button"
                       data-lead-sheet-fold
-                      aria-expanded={sheetLastBar === bars}
+                      aria-expanded={sheetOpen}
                       aria-controls="lead-sheet-bars"
                       onClick={() => setSheetOpen((o) => !o)}
                       className="tap-lg mt-2 cursor-pointer rounded-full border-2 border-ink px-3 font-marker hover:bg-paper-shade"
                     >
-                      {sheetLastBar === bars ? `Show bars 1–${FOLD_BARS} ▴` : `Show all ${bars} bars ▾`}
+                      {sheetOpen ? `Show bars 1–${FOLD_BARS} ▴` : `Show all ${bars} bars ▾`}
                     </button>
                   )}
                 </div>

@@ -14,7 +14,7 @@ export function BarLadder({ bar, ladder, onNailed, onSlower, onStop }: { bar: nu
         <p className="font-marker text-base">
           Looping bar {bar} · ♩ = {bpm}
         </p>
-        <button type="button" onClick={onStop} aria-label="Stop looping this bar" className="cursor-pointer font-marker text-lg text-ink-soft hover:text-ink pointer-coarse:min-h-10 pointer-coarse:min-w-10">
+        <button type="button" onClick={onStop} aria-label="Stop looping this bar" className="cursor-pointer font-marker text-lg text-ink-soft hover:text-ink">
           ×
         </button>
       </div>
@@ -40,7 +40,7 @@ export function BarLadder({ bar, ladder, onNailed, onSlower, onStop }: { bar: nu
             type="button"
             data-ladder-nailed
             onClick={onNailed}
-            className="cursor-pointer rounded-full border-2 border-ink bg-paper px-3 py-0.5 font-marker text-sm hover:-rotate-1 hover:bg-paper-shade pointer-coarse:min-h-10"
+            className="cursor-pointer rounded-full border-2 border-ink bg-paper px-3 py-0.5 font-marker text-sm hover:-rotate-1 hover:bg-paper-shade pointer-coarse:min-h-11"
           >
             ✓ Nailed it{ladder.rung < top ? ", faster" : ""}
           </button>
@@ -49,7 +49,7 @@ export function BarLadder({ bar, ladder, onNailed, onSlower, onStop }: { bar: nu
             data-ladder-slower
             onClick={onSlower}
             disabled={ladder.rung === 0}
-            className="cursor-pointer rounded-full border-2 border-dashed border-ink-faint px-3 py-0.5 font-marker text-sm text-ink-soft hover:border-ink hover:text-ink disabled:cursor-default disabled:opacity-40 pointer-coarse:min-h-10"
+            className="cursor-pointer rounded-full border-2 border-dashed border-ink-faint px-3 py-0.5 font-marker text-sm text-ink-soft hover:border-ink hover:text-ink disabled:cursor-default disabled:opacity-40 pointer-coarse:min-h-11"
           >
             Slower
           </button>

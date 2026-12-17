@@ -23,15 +23,18 @@ export function FirstRunHint({ screen, hidden = false, text, className = "" }: P
   const [dismissed, setDismissed] = useRevealState(`hint.${screen}`);
   if (dismissed || hidden) return null;
   return (
-    <p role="note" data-first-run-hint={screen} className={`flex flex-wrap items-baseline gap-x-3 gap-y-1 font-hand text-sm text-ink-soft ${className}`}>
-      <span>{text ?? FIRST_RUN_HINTS[screen]}</span>
+    // a quiet margin note: the text and a small ✕ on one line, the ✕'s 44 px touch area overlapping
+    // the line's padding so a phone gets no extra row for it
+    <p role="note" data-first-run-hint={screen} className={`flex items-start gap-2 font-hand text-sm text-ink-soft ${className}`}>
+      <span className="flex-1">{text ?? FIRST_RUN_HINTS[screen]}</span>
       <button
         type="button"
         onClick={() => setDismissed(true)}
-        className="cursor-pointer font-marker text-xs underline decoration-dotted hover:text-ink pointer-coarse:min-h-11 pointer-coarse:min-w-11"
+        className="-my-2.5 -mr-2 inline-grid min-h-9 min-w-9 shrink-0 cursor-pointer place-items-center rounded-full font-marker text-sm hover:bg-paper-shade hover:text-ink"
         aria-label="Got it: dismiss this tip"
+        title="Got it"
       >
-        ✕ Got it
+        ✕
       </button>
     </p>
   );

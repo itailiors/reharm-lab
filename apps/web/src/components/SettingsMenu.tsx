@@ -77,10 +77,16 @@ function ExplainChoice() {
 export function SettingsMenu() {
   const [open, setOpenState] = useState(false);
   const [credits, setCredits] = useState(false);
-  // the header wraps on phones and can put the ⚙ at the left edge: open toward the side with room
+  // the header wraps on phones and can put the ⚙ anywhere in the row: open toward the side with
+  // room, and on a phone span the screen (12 px in from each edge) so nothing runs off the side
   const [alignLeft, setAlignLeft] = useState(false);
+  const [phoneSpan, setPhoneSpan] = useState<{ left: number; width: number } | null>(null);
   const setOpen = (v: boolean) => {
-    if (v && button.current) setAlignLeft(button.current.getBoundingClientRect().right < window.innerWidth / 2);
+    if (v && button.current) {
+      setAlignLeft(button.current.getBoundingClientRect().right < window.innerWidth / 2);
+      const at = root.current?.getBoundingClientRect().left ?? 0;
+      setPhoneSpan(window.innerWidth < 640 ? { left: 12 - at, width: window.innerWidth - 24 } : null);
+    }
     setOpenState(v);
   };
   const id = useId();
@@ -129,7 +135,8 @@ export function SettingsMenu() {
         hidden={!open}
         role="group"
         aria-label="Settings"
-        className={`absolute ${alignLeft ? "left-0" : "right-0"} top-full z-40 mt-2 w-max max-w-[calc(100vw-1.5rem)] rounded-lg border-2 border-ink bg-paper-light p-3 shadow-[3px_3px_0_var(--color-ink)]`}
+        style={phoneSpan ?? undefined}
+        className={`absolute ${phoneSpan ? "" : alignLeft ? "left-0 w-max" : "right-0 w-max"} top-full z-40 mt-2 max-w-[calc(100vw-1.5rem)] rounded-lg border-2 border-ink bg-paper-light p-3 shadow-[3px_3px_0_var(--color-ink)]`}
       >
         <div className="flex items-center gap-3 font-marker text-sm">
           <span>Colours</span>
