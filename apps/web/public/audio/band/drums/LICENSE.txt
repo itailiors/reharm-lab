@@ -1,0 +1,3 @@
+Drum kit from the Fluid R3 GM soundfont by Frank Wen (MIT).
+WebAudioFont conversion by Sergey Surikov (https://github.com/surikov/webaudiofontdata, MIT).
+See docs/licences.md.

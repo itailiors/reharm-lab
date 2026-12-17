@@ -1,5 +1,4 @@
 {
-  "model": "sonnet",
   "hooks": {
     "SessionStart": [
       {
@@ -30,8 +29,8 @@
         "hooks": [
           {
             "type": "command",
-            "timeout": 180,
-            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/verify-on-stop.mjs\" . ts,tsx \"npm run typecheck && npm test\""
+            "timeout": 240,
+            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/verify-on-stop.mjs\" . ts,tsx \"npm run typecheck && npm test && npm run knip\""
           }
         ]
       }

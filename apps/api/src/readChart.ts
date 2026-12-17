@@ -1,6 +1,6 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
-import { chartProblems, chroma, KEYS } from "@reharm/theory-core";
+import { chroma, KEYS, parseTypedChord } from "@reharm/theory-core";
 import { z } from "zod";
 
 /*
@@ -225,7 +225,14 @@ export function tidyBar(chords: string): string {
     .join(" ");
 }
 
-/** Tidy the model's answer into what the lead-sheet screen fills in. */
+const HOLD = /^(?:\/|%|N\.?C\.?)$/i;
+
+/** 1-based bars with a chord the Type-the-changes box can't read (its own parser decides). */
+function unreadableBars(bars: string[]): number[] {
+  return bars.flatMap((b, i) => (b.split(/\s+/).some((t) => t && !HOLD.test(t) && !parseTypedChord(t)) ? [i + 1] : []));
+}
+
+/** Tidy the model's answer into what the Type-the-changes box fills in. */
 function toChartReading(r: Reading, model: string): ChartReading {
   const printed = r.bars.map((b) => ({ ...b, chords: tidyBar(b.chords), ending: Number.isInteger(b.ending) && b.ending > 0 ? b.ending : 0 }));
   // A chart can't open on a held chord: leading bars without one are a pickup or an intro the model kept.
@@ -248,13 +255,11 @@ function toChartReading(r: Reading, model: string): ChartReading {
   // the model numbers printed bars; the grid shows every bar played, so a printed bar can be in it twice
   const unsurePrinted = new Set(r.unsure.map((n) => n - 1 - lead));
   const unsure = new Set(order.from.flatMap((p, k) => (unsurePrinted.has(p) ? [k + 1] : [])));
-  for (const p of chartProblems(bars)) unsure.add(p.bar);
+  for (const bar of unreadableBars(bars)) unsure.add(bar);
   const meter = r.meter.trim() || "4/4";
   const notes = r.notes.map((n) => n.trim()).filter(Boolean);
   if (lead) notes.unshift(`Left out ${lead === 1 ? "an opening bar" : `${lead} opening bars`} with no chord (a pickup?).`);
   if (bars.length > new Set(order.from).size) notes.unshift(`Repeats written out: ${printed.length} printed bars play as ${bars.length}. Check the endings.`);
-  if (meter !== "4/4") notes.unshift(`The page is in ${meter}; the grid is 4/4 only for now, so check how the bars line up.`);
-  if (!tonic) notes.push(`Couldn't tell the key (read “${r.keyTonic}”); pick it yourself.`);
   return { title: r.title.trim(), tonic: tonic ?? "C", minor: r.minor, meter, bars, unsure: [...unsure].sort((a, b) => a - b), notes, model };
 }
 
@@ -324,11 +329,11 @@ export async function readChart(bytes: Uint8Array, deps: ReadDeps = {}): Promise
       if (!usable(res)) continue;
       const reading = toChartReading(res.parsed_output!, res.model);
       const chords = reading.bars.some(Boolean);
-      log(`[read-chart] ${res.model} · ${res.parsed_output!.bars.length} printed bars · ${res.parsed_output!.unsure.length} unsure · ${chartProblems(reading.bars).length} unreadable`);
+      log(`[read-chart] ${res.model} · ${res.parsed_output!.bars.length} printed bars · ${res.parsed_output!.unsure.length} unsure · ${unreadableBars(reading.bars).length} unreadable`);
       // the sharp model's answer wins when there is one with chords in it
       if (chords || !best) best = reading;
       // a few unsure bars are for the player to check; more than that, or a chord that can't be read, is worth a second look
-      if (chords && !chartProblems(reading.bars).length && res.parsed_output!.unsure.length <= UNSURE_BARS_OK) break;
+      if (chords && !unreadableBars(reading.bars).length && res.parsed_output!.unsure.length <= UNSURE_BARS_OK) break;
     }
     if (!best) throw new ReadError("The reader couldn't make sense of that page. Type the chords in, or try a sharper photo.", 502);
     if (!best.bars.some(Boolean)) throw new ReadError("No chord symbols found on that page.", 422);

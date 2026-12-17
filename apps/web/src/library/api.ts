@@ -1,7 +1,7 @@
-import { BUNDLED_TUNES, bundledTuneSummary, withMelody, type NoteEvent, type Tune, type TuneSummary } from "@reharm/theory-core";
+import { BUNDLED_TUNES, bundledTuneSummary, isMoodTuneId, withMelody, type NoteEvent, type Tune, type TuneSummary, type TypedChart } from "@reharm/theory-core";
 import { DEMO } from "../demo";
 import { apiFetch, reportApiUnreachable } from "./apiStatus";
-import { importedMelody, importedSetlists, importedTune, importedTunes, importLocally, removeImported, saveLocalMelody } from "./demoImports";
+import { importedMelody, importedSetlists, importedTune, importedTunes, importLocally, importTypedLocally, removeImported, saveLocalMelody } from "./demoImports";
 
 export type { TuneSummary };
 
@@ -47,8 +47,13 @@ async function call<T>(path: string, init?: RequestInit): Promise<T> {
 const DEMO_SETLIST = "Demo library";
 const summary = (t: Tune): TuneSummary => bundledTuneSummary(t, [DEMO_SETLIST]);
 // The SUB SHEET charts (~70 kB) load only when a link asks for one, so they stay out of the entry chunk.
+// The Same Tune, New Mood tunes (`mood-…`) load the same way.
 const findTune = async (id: string): Promise<Tune | undefined> =>
-  id.startsWith("subsheet-") ? (await import("@reharm/theory-core/subsheet")).findBundledTune(id) : BUNDLED_TUNES.find((t) => t.id === id);
+  id.startsWith("subsheet-")
+    ? (await import("@reharm/theory-core/subsheet")).findBundledTune(id)
+    : isMoodTuneId(id)
+      ? (await import("@reharm/theory-core/moods")).findMoodTune(id)
+      : BUNDLED_TUNES.find((t) => t.id === id);
 
 async function bundled(id: string): Promise<Tune> {
   const t = (await findTune(id)) ?? (await importedTune(id));
@@ -65,7 +70,7 @@ const demoTunes = async (): Promise<TuneSummary[]> => {
     ...(await importedTunes()).map(({ tune, style, warnings }) => ({
       ...summary(tune),
       style,
-      source: "ireal",
+      source: tune.source.kind, // "ireal", or "manual" for typed changes: either can be deleted
       warnings,
       setlists: lists.filter(([, ids]) => ids.includes(tune.id)).map(([name]) => name),
     })),
@@ -103,7 +108,7 @@ export const saveMelody = (id: string, notes: NoteEvent[]): Promise<Tune> =>
         body: JSON.stringify({ notes }),
       });
 /** The chords a vision model read off a lead-sheet page (`apps/api/src/readChart.ts`), for the player to check. */
-export interface ChartReading {
+export interface PageReading {
   title: string;
   tonic: string;
   minor: boolean;
@@ -151,20 +156,36 @@ async function forSending(page: Blob): Promise<Blob> {
   }
 }
 
-async function hostedRead(page: Blob): Promise<ChartReading> {
+async function hostedRead(page: Blob): Promise<PageReading> {
   const res = await fetch(`${READER_URL}/api/read-chart`, { method: "POST", body: page }).catch(() => null);
   if (!res) throw new LibraryError("Can't reach the chord reader. Check your connection, or type the chords in.");
   const body = await res.json().catch(() => null);
   if (!res.ok) throw new LibraryError(body?.error ?? `The chord reader failed (HTTP ${res.status}).`, res.status);
-  return body as ChartReading;
+  return body as PageReading;
 }
 
 /** Sends the page to the API (the library's, or the hosted reader in the demo), which has Anthropic read it and stores nothing. */
-export const readChart = async (page: Blob): Promise<ChartReading> => {
+export const readChart = async (page: Blob): Promise<PageReading> => {
   if (DEMO && !READER_URL) throw new LibraryError("The demo can't read lead sheets.", 403);
   const body = await forSending(page);
-  return DEMO ? hostedRead(body) : call<ChartReading>("/read-chart", { method: "POST", body });
+  return DEMO ? hostedRead(body) : call<PageReading>("/read-chart", { method: "POST", body });
 };
+
+/** Changes typed on the front door → a tune in the library (the demo keeps it in this browser). */
+export const importChart = (chart: TypedChart): Promise<ImportResult> =>
+  DEMO
+    ? Promise.resolve().then(async () => {
+        try {
+          return await importTypedLocally(chart);
+        } catch (e) {
+          throw asLibraryError(e);
+        }
+      })
+    : call<ImportResult>("/import/chart", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(chart),
+      });
 export const importIReal = (url: string): Promise<ImportResult> =>
   DEMO
     ? Promise.resolve().then(async () => {

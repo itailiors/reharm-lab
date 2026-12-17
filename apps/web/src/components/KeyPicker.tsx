@@ -18,7 +18,7 @@ interface Props {
 
 /** The marker font has no accidentals, so the ½-step buttons use the music font, at a size you can hit. */
 const HALF_STEP =
-  "grid h-7 w-7 aspect-square cursor-pointer place-items-center rounded-full border-2 border-dashed border-ink-faint font-music text-lg leading-none hover:border-ink hover:bg-paper-shade pointer-coarse:h-9 pointer-coarse:w-9";
+  "grid h-7 w-7 aspect-square cursor-pointer place-items-center rounded-full border-2 border-dashed border-ink-faint font-music text-lg leading-none hover:border-ink hover:bg-paper-shade pointer-coarse:h-9 pointer-coarse:w-9 max-sm:hidden";
 const label = (k: string, mode: Props["mode"]) => `${prettyNote(k)}${mode === "minor" ? "m" : ""}`;
 const step = (k: string, semis: number) => KEYS.find((x) => chroma(x) === (chroma(k) + semis + 12) % 12)!;
 

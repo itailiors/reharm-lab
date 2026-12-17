@@ -1,4 +1,5 @@
-import { parseNote } from "@reharm/theory-core";
+import { isMoodId, MOOD_ID_PREFIX, parseNote, type MoodId } from "@reharm/theory-core";
+import { tuneOfWeek } from "./library/tuneOfWeek";
 
 /**
  * A shareable reharm: `?tune=coop-blues&key=Bb&level=3&play=1`.
@@ -26,10 +27,12 @@ export interface DeepLink {
   tempo?: number;
   /** Offer to start the band straight away (a ▶ prompt: audio needs a click). */
   play: boolean;
+  /** A Same Tune, New Mood tune in one of its moods (`mood=sad`). */
+  mood?: MoodId;
 }
 
 const TEMPO_RANGE = [40, 320] as const;
-const KNOWN = ["tune", "key", "level", "move", "pick", "keep", "tempo", "play"];
+const KNOWN = ["tune", "key", "level", "move", "pick", "keep", "tempo", "play", "mood"];
 
 const list = (v: string | null) =>
   (v ?? "")
@@ -102,9 +105,18 @@ export function readBridgeLink(search: string): BridgeLink {
   };
 }
 
-/** Read a query string (`location.search`). Null when it carries none of our parameters. */
-export function readDeepLink(search: string): DeepLink | null {
+/**
+ * Read a query string (`location.search`). Null when it carries none of our parameters.
+ * `?week` is the video bio link: it stands for this week's tune in its mood, ready to play.
+ */
+export function readDeepLink(search: string, today: Date = new Date()): DeepLink | null {
   const p = new URLSearchParams(search);
+  const week = p.has("week") && !p.get("tune")?.trim() ? tuneOfWeek(today) : null;
+  if (week) {
+    p.set("tune", MOOD_ID_PREFIX + week.slug);
+    p.set("mood", week.mood);
+    if (!p.has("play")) p.set("play", "1");
+  }
   // a slug (known or not) belongs to the bridge, not to the reharm: it doesn't make this a reharm link
   if (SLUG.test(p.get("move")?.trim() ?? "")) p.delete("move");
   if (!KNOWN.some((k) => p.has(k))) return null;
@@ -121,6 +133,7 @@ export function readDeepLink(search: string): DeepLink | null {
     keep: list(p.get("keep")),
     tempo: tempo >= TEMPO_RANGE[0] && tempo <= TEMPO_RANGE[1] ? Math.round(tempo) : undefined,
     play: ["1", "true", "yes", ""].includes(p.get("play") ?? "no"),
+    ...(isMoodId(p.get("mood")?.trim()) ? { mood: p.get("mood")!.trim() as MoodId } : {}),
   };
 }
 
@@ -140,6 +153,7 @@ export function writeDeepLink(l: Partial<DeepLink>): string {
   put("pick", l.picks?.join(","));
   put("keep", l.keep?.join(","));
   put("tempo", l.tempo);
+  put("mood", l.mood);
   if (l.play) parts.push("play=1");
   return parts.length ? `?${parts.join("&")}` : "";
 }

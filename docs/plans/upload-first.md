@@ -32,7 +32,7 @@ Exact chords read, reading order. Answer key transcribed by Claude, not yet spot
 
 Mockup of the two looks: `upload-first-mockup.html`.
 
-Built (not yet merged): step 2. Setlist → "Reharmonize your lead sheet": open a photo or PDF, type the bars, reharm (4/4 only). Next: the reading server, which fills the same boxes; then hosting and the API key (Itai sets those up).
+Built (not yet merged), 2026-12-17: steps 2 and 3, folded into Type the changes (#88) on the start card. "📷 Read them off a photo or PDF" opens the page beside the box, `POST /api/read-chart` fills it (four bars a line), and the bars the reader wasn't sure of are named by line. Without a reader (static demo) the button only opens the page to copy from. Scores on the 9 test pages: phone photos 88/88 chords and 150 to 153 of 158 bars in place. Next: hosting and the API key (Itai sets those up), then step 4.
 
 ## Launch and feedback
 - Don't wait for upload: invite 5 to 10 pianists now with "paste your iReal chart".

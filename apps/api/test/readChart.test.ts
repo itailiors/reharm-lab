@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import Anthropic from "@anthropic-ai/sdk";
-import { chartProblems } from "@reharm/theory-core";
+import { readTypedChanges } from "@reharm/theory-core";
 import { FAST_MODEL, MAX_IMAGE_BYTES, MAX_PAGE_BYTES, pdfPageCount, playingOrder, readChart, ReadError, SHARP_MODEL, sniffPage, tidyBar, type ReadClient } from "../src/readChart";
 
 // ── tiny fake pages: only their headers matter here ──
@@ -93,7 +93,8 @@ describe("tidyBar", () => {
   it("turns a font's spellings into ones the importer reads", () => {
     expect(tidyBar("BbmA7  EbmA7")).toBe("Bbmaj7 Ebmaj7");
     expect(tidyBar("Gm Gb7(b13 / #9)")).toBe("Gm Gb7(b13#9)");
-    expect(chartProblems([tidyBar("Gm Gb7(b13/#9)"), tidyBar("BbmA7")])).toEqual([]);
+    // and the Type-the-changes box takes what comes out
+    expect(() => readTypedChanges([tidyBar("Gm Gb7(b13/#9)"), tidyBar("BbmA7")].join(" | "))).not.toThrow();
     // a real minor chord and a minor-major one are left alone
     expect(tidyBar("Cm7 CmMaj7")).toBe("Cm7 CmMaj7");
   });
@@ -150,7 +151,8 @@ describe("readChart", () => {
     expect(r.bars).toEqual(["F#m7", "B7"]);
     expect(r.tonic).toBe("Gb");
     expect(r.minor).toBe(true);
-    expect(r.notes).toEqual(["The page is in 3/4; the grid is 4/4 only for now, so check how the bars line up."]);
+    expect(r.meter).toBe("3/4");
+    expect(r.notes).toEqual([]);
   });
 
   it("writes out a repeat with two endings, and marks every played copy of an unsure printed bar", async () => {

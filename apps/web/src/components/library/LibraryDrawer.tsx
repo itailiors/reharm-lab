@@ -4,7 +4,6 @@ import { SketchBox, SketchRule } from "../../design/rough";
 import { paper, pen, seedOf } from "../../design/tokens";
 import { DEMO } from "../../demo";
 import { deleteTune, fetchSetlists, fetchTunes, importIReal, LibraryError, type ImportResult, type Setlist, type TuneSummary } from "../../library/api";
-import { LeadSheetImport } from "./LeadSheetImport";
 
 interface Props {
   currentId: string;
@@ -30,7 +29,6 @@ export function LibraryDrawer({ currentId, onLoad, onClose, onDeleted, onAddMelo
   const [loadingId, setLoadingId] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
   const linkRef = useRef<HTMLTextAreaElement>(null);
-  const [leadSheet, setLeadSheet] = useState(false);
 
   const refresh = useCallback(async () => {
     try {
@@ -46,15 +44,10 @@ export function LibraryDrawer({ currentId, onLoad, onClose, onDeleted, onAddMelo
   useEffect(() => {
     void refresh();
     linkRef.current?.focus();
-  }, [refresh]);
-
-  // not while the lead sheet is open: a stray Escape would throw away a half-typed chart
-  useEffect(() => {
-    if (leadSheet) return;
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [leadSheet, onClose]);
+  }, [refresh, onClose]);
 
   const shown = useMemo(() => {
     if (!tunes) return [];
@@ -118,18 +111,6 @@ export function LibraryDrawer({ currentId, onLoad, onClose, onDeleted, onAddMelo
     }
   };
 
-  if (leadSheet) {
-    return (
-      <LeadSheetImport
-        onCancel={() => setLeadSheet(false)}
-        onImported={async (id) => {
-          await onLoad(id);
-          onClose();
-        }}
-      />
-    );
-  }
-
   return (
     <div className="fixed inset-0 z-40 flex bg-ink/20" role="dialog" aria-modal="true" aria-labelledby="library-h" onClick={onClose}>
       <div className="h-full w-full max-w-[520px] overflow-y-auto bg-paper p-4 shadow-2xl md:p-6" onClick={(e) => e.stopPropagation()}>
@@ -150,15 +131,6 @@ export function LibraryDrawer({ currentId, onLoad, onClose, onDeleted, onAddMelo
                 ✕
               </button>
             </header>
-
-            <button
-              type="button"
-              data-open-lead-sheet
-              onClick={() => setLeadSheet(true)}
-              className="tap-lg cursor-pointer rounded-full border-2 border-ink bg-ink px-4 font-marker text-paper-light hover:-rotate-1"
-            >
-              📄 Reharmonize your lead sheet
-            </button>
 
             {/* import: in the demo it parses on the device and keeps tunes in this browser only (v1-focus item 4) */}
             {(
@@ -308,7 +280,7 @@ export function LibraryDrawer({ currentId, onLoad, onClose, onDeleted, onAddMelo
                           )}
                         </span>
                       </button>
-                      {DEMO && t.source !== "ireal" ? null : confirmDelete === t.id ? (
+                      {DEMO && t.source !== "ireal" && t.source !== "manual" ? null : confirmDelete === t.id ? (
                         <span className="flex shrink-0 items-center gap-2 font-marker text-sm">
                           Delete?
                           <button type="button" onClick={() => remove(t.id)} className="cursor-pointer underline" style={{ color: pen.red }}>

@@ -11,7 +11,7 @@
     },
     "apps/web": {
       "entry": ["scripts/*.ts", "src/learn/testStorage.ts"],
-      "ignore": ["src/omr/copisteria/**"]
+      "ignore": ["src/omr/copisteria/**", "public/audio/**"]
     },
     "packages/theory-core": {}
   }

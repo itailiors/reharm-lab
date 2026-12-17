@@ -70,6 +70,16 @@ describe("deep links", () => {
   });
 });
 
+describe("mood links", () => {
+  it("reads and writes a Same Tune, New Mood link, and drops a mood that isn't one", () => {
+    const l = readDeepLink("?tune=mood-jingle-bells&mood=sad&play=1");
+    expect(l).toMatchObject({ tune: "mood-jingle-bells", mood: "sad", play: true });
+    expect(readDeepLink("?tune=mood-jingle-bells&mood=angry")?.mood).toBeUndefined();
+    expect(readDeepLink("?mood=jazz")?.mood).toBe("jazz");
+    expect(writeDeepLink({ tune: "mood-twinkle", mood: "dreamy", play: true })).toBe("?tune=mood-twinkle&mood=dreamy&play=1");
+  });
+});
+
 describe("Reharm Daily links", () => {
   it("?mode=changes opens the Changes tab and isn't a reharm link", () => {
     expect(readBridgeLink("?mode=changes&from=reharm-daily")).toEqual({ mode: "changes", concept: undefined, from: "reharm-daily" });

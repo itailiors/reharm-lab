@@ -1,49 +1,39 @@
-# Handoff (2026-12-15, chord reader built and limited; hosting next)
+# Handoff (2026-12-17, chord reader folded into Type the changes)
 
 ## Goal
-Headline feature: bring your lead sheet (photo or PDF), get it reharmonized, learn the moves.
-Plan and test results: `docs/plans/upload-first.md`. One PR for this branch at the end, after Itai reviews.
+Duet backlog (Claude Docs "What Reharm Lab should be", ids NNQ6hL5n7h2aK5VQHaJV3Q and UQxwagmnzCokZWNUAHnJ5e) plus the upload-first headline (`docs/plans/upload-first.md`).
 
-## Done (branch `claude/reharm-lab-marketing-ux-2b3694`, see git log for push state)
-- 3eba41f: Setlist → "Reharmonize your lead sheet" (page beside a bar grid, typed chords).
-- 56d9a54: `POST /api/read-chart` and "✨ Read the chords for me"; unsure bars flagged red.
-- 5d61569: hosting limits and CORS (`readQuota.ts`); a demo build with `VITE_READER_URL` calls it.
-  How it works and env vars: `.claude/rules/api.md`.
-- d9c02d5: code-review fixes (photo downscale, size/page limits, in-flight reserve, refunds).
-- Live test on 9 pages (scratch database, Itai's key in the worktree's `apps/api/.env`):
-  phone photos 88/88 chords, all on Haiku alone, about $0.0025 a page; 150-153 of 158 bars in place.
-  The 5 small web images (Sonnet) score 129-139/153, dragged down by one unreadable page.
-- Static demo build → local public reader verified in the browser (CORS, A Train 31/31 bars).
+## Done
+- On main: #76, #78 to #91 (X-Ray, start card, moods, voicing dock, type the changes, tune shelf, kit).
+- This branch: `POST /api/read-chart` (`readChart.ts`, limits in `readQuota.ts`, `.claude/rules/api.md`).
+  Merged with main; the reader now fills Type the changes ("📷 Read them off a photo or PDF"), page beside
+  the box, unsure bars named by line. The separate lead-sheet screen and `chordChart.ts` are gone.
+- Verified live on a scratch DB: a photo read in ~40 s into 39 bars, saved as `typed-…`, opened.
 
 ## In progress
-- Nothing half-built. PR #76 (Harmonic X-Ray, another session) touches `App.tsx` and `screens.ts`.
+- Nothing. Branch not yet in a PR (one PR at the end, after Itai tries it).
 
 ## Next 3 steps
-1. Itai: review the branch and try "Read the chords for me" on your own pages, including a PDF
-   (`npm run dev`, library mode; it spends a fraction of a cent a page).
-2. Itai picks a host for the reader. It needs Node 22, a writable file for `READ_USAGE_FILE`,
-   `ANTHROPIC_API_KEY`, `DEMO_MODE=true`, `READ_CHART_PUBLIC=true`. Set a Console spending limit too.
-3. Build the Pages demo with `VITE_READER_URL=<host>` (deploy workflow env), then open the PR (/finish).
+1. Itai: try the reader on your own pages and a PDF (`npm run dev`, start card → Type the changes).
+2. Itai picks a host for the reader (Node 22, writable `READ_USAGE_FILE`, key, `DEMO_MODE=true`,
+   `READ_CHART_PUBLIC=true`) and sets a Console spending limit; then build Pages with `VITE_READER_URL`.
+3. Duet items 11 (phone pass), 10 (Ask line), 12 (path ribbon).
+
+## Also open
+- Duet 7 sound pass and 14 (more mood tunes); MVP P0 8 hardware checks, then v1.0.0 and launch.
+- Duplicate tritone sub in the Coach list (`mvp-release.md`): check before the tag.
 
 ## Decisions and why
-- Code, not the model, writes repeats out: the model only reads marks, so the form is deterministic.
-  The first run, with the model writing them out, placed bars about as well but cost more and was slower.
-- A chordless first bar is dropped as a pickup: Haiku kept pickups despite the prompt.
-- `tidyBar()` maps "BbmA7" to maj7: that font's maj7 made Haiku's chords unparseable and sent every
-  Autumn Leaves photo to Sonnet.
-- Images under 600 px go straight to Sonnet: Haiku misread 325-469 px pages, read 798-950 px photos.
-- Free at launch with limits, no paid tier (proposed, not explicitly approved).
+- The reader keeps its own JSON; the web writes it as typed text (`library/pageText.ts`) and the key
+  comes from the box's own guess, so there is one way to type chords and one key rule.
+- Code, not the model, writes repeats out; Haiku still slips on repeats sometimes (one live read
+  played the A section three times), so the notes ask the player to check the endings.
 
 ## Gotchas
-- Test pages (copyrighted, never commit): 9 pages in
-  `%TEMP%\claude\f59da15d970c1629\ce15ca8d-adfa-49c3-9241-037177fcd392\scratchpad\blind\page1-9.png`.
-  Runner and bar keys: `...\b142d339-ae4b-4727-a099-33202f74089e\scratchpad\run-endpoint.mjs`
-  and `rescore.mjs`. A reboot may clear both.
-- Run a temp API with `REHARM_DB=<scratch>` on 8787 for live tests. Stopping it orphans a node process:
-  kill it by PID after checking its command line has no `watch` (`.claude/rules/api.md`).
-- The per-visitor limit trusts `x-forwarded-for`; the monthly cap and the Console limit are the real stops.
-- PDF pages are counted by `/Type /Page`; compressed object streams count as 0 and pass.
-- A permission rule blocks writing `apps/api/.env.example`, so env vars are documented in the API rules.
-- Rebuilding `dist-demo` with `VITE_READER_URL` changes the e2e target: rebuild without it after.
-- Still open: P0 item 8 hardware checks, v1.0.0 tag and launch (`docs/plans/mvp-release.md` 8, 12, 13).
-- Never import `@reharm/theory-core/subsheet` statically in the web app. Knip fails on unused exports.
+- Test pages (never commit): `%TEMP%\claude\f59da15d970c1629\ce15ca8d-…\scratchpad\blind\page1-9.png`;
+  scorer `run-endpoint.mjs` in this session's scratchpad. The browser pane's file_upload sets them.
+- Temp API: `REHARM_DB=<scratch> npx --prefix apps/api tsx apps/api/src/index.ts`, kill by PID after.
+- `npm run knip` crashes on Windows; CI runs it. Heavy tests time out under the full suite; rerun alone.
+- Never import `@reharm/theory-core/subsheet` statically in the web app.
+- e2e runs against `dist-demo` on 4175 and needs a Playwright browser this PC lacks; CI runs it.
+- Fetch before merging: other sessions update main often.

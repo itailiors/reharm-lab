@@ -40,9 +40,21 @@ import type { Arrangement, CountState, Instrument, InstrumentSource, LoadPart, L
  * first Play (or earlier, when the browser is idle).
  */
 
-/** Salamander Grand Piano samples (CC-BY 3.0, Alexander Holm), hosted by the Tone.js project. */
-const SALAMANDER_URL = "https://tonejs.github.io/audio/salamander/";
-const SAMPLED = ["A1", "C2", "D#2", "F#2", "A2", "C3", "D#3", "F#3", "A3", "C4", "D#4", "F#4", "A4", "C5", "D#5", "F#5", "A5", "C6"];
+/**
+ * Salamander Grand Piano samples (CC-BY 3.0, Alexander Holm). Self-hosted when the build has them
+ * (`npm run fetch:piano` puts them in public/audio/salamander/): the whole keyboard, a sample every
+ * minor third, served from the app's own site, so they load wherever the page does. Otherwise the
+ * Tone.js project's copy, A1 to C6 (a page that blocks other sites then falls back to the synth).
+ */
+const LOCAL_PIANO = import.meta.env.VITE_LOCAL_PIANO === "1";
+const SALAMANDER_URL = LOCAL_PIANO ? `${import.meta.env.BASE_URL}audio/salamander/` : "https://tonejs.github.io/audio/salamander/";
+const SAMPLED_MIDDLE = ["A1", "C2", "D#2", "F#2", "A2", "C3", "D#3", "F#3", "A3", "C4", "D#4", "F#4", "A4", "C5", "D#5", "F#5", "A5", "C6"];
+/** Every sample the self-hosted set holds: A0 to C8, one every minor third. */
+export const SALAMANDER_FULL = ["A0", "C1", "D#1", "F#1", ...SAMPLED_MIDDLE, "D#6", "F#6", "A6", "C7", "D#7", "F#7", "A7", "C8"];
+/** A phone loads the middle 18 (about 1.3 MB) and stretches them to the ends; a desktop with the
+ * self-hosted set loads all 30 (about 2 MB) for real low and high octaves. */
+const ON_PHONE = typeof window !== "undefined" && typeof window.matchMedia === "function" && window.matchMedia("(pointer: coarse)").matches;
+const SAMPLED = LOCAL_PIANO && !ON_PHONE ? SALAMANDER_FULL : SAMPLED_MIDDLE;
 const LOAD_TIMEOUT_MS = 12000;
 
 /** Straight eighth-note offbeat for bossa, ballad, and straight-8th feels. */
@@ -58,10 +70,34 @@ interface NoteEvent {
 }
 
 /**
+ * Swing comping figures for one 4/4 bar: [position in beats, length in beats, velocity]. A
+ * position with .5 is the swung offbeat ("2&" = 1.5). Short stabs, at most two a bar, offbeats
+ * leaning a little louder than downbeats; a figure that ends on 3.5 ("4&") anticipates the next chord.
+ */
+const SWING_FIGURES: readonly (readonly (readonly [number, number, number])[])[] = [
+  [[0, 0.5, 0.44], [1.5, 0.3, 0.4]], // Charleston: 1, 2&
+  [[1.5, 0.3, 0.42], [3.5, 0.6, 0.42]], // Red Garland: 2&, push on 4&
+  [[3.5, 0.6, 0.44]], // lay out, then push the next bar
+  [[0.5, 0.3, 0.4], [2, 0.7, 0.38]], // 1&, 3
+  [[1, 0.35, 0.36], [2.5, 0.3, 0.4]], // 2, 3&
+  [[2, 0.9, 0.4]], // one long chord on 3 (space)
+  [[0, 0.45, 0.42], [2.5, 0.3, 0.38]], // 1, 3&
+  [[1.5, 0.45, 0.42]], // a single stab on 2&
+];
+
+/** A small deterministic hash: the same tune and bar always pick the same figure. */
+function seeded(id: string, n: number): number {
+  let h = 2166136261 ^ n;
+  for (let k = 0; k < id.length; k++) h = Math.imul(h ^ id.charCodeAt(k), 16777619);
+  h = Math.imul(h ^ (h >>> 15), 2246822507);
+  return (h ^ (h >>> 13)) >>> 0;
+}
+
+/**
  * Turn a chord list into a meter- and feel-aware piano comping part:
  * - 3/4 waltz: bass on 1 (and 5th on 3), RH on 1 and the swung "2&".
- * - 4/4 swing: Charleston ("1", swung "2&") + Red Garland / Sonny Clark "4&" anticipation,
- *   alternating on multi-bar chords with a syncopated "1&", "3", "4&" groove so beats 3–4 stay alive.
+ * - 4/4 swing: one of SWING_FIGURES per bar (seeded): sparse offbeat stabs, with "4&" anticipations
+ *   of the next chord.
  * - 4/4 bossa / straight8: straight-eighth syncopated clave ("1", "2&", "3&", "4&") locking with the drums.
  * - 4/4 ballad: warm half-note pads on 1 and 3 with a gentle pickup on "4&".
  * `tune.feel` is the feel the band plays (the band style may override the chart's), and
@@ -75,6 +111,8 @@ export function arrange(tune: Tune, chords: ChordEvent[], swing = DEFAULT_SWING,
   const offbeat = swung ? SWING_OFFBEAT : STRAIGHT_OFFBEAT;
   const voicings = voiceProgression(chords, { style: voicing });
   const events: NoteEvent[] = [];
+  /** Downbeats already played early, on the "4&" before them: their right-hand stab is dropped. */
+  const pushed = new Set<number>();
 
   chords.forEach((c, i) => {
     const v = voicings[i];
@@ -123,24 +161,25 @@ export function arrange(tune: Tune, chords: ChordEvent[], swing = DEFAULT_SWING,
         events.push({ beat: segStart + 2, notes: rh(), dur: Math.min(1.8, (segLen - 2) * 0.9), vel: 0.4 });
         if (segLen >= 4) events.push({ beat: segStart + 3 + STRAIGHT_OFFBEAT, notes: rh(), dur: 0.4, vel: 0.32 });
       } else {
-        // 4/4 swing: Charleston (1, 2&) + Red Garland / Sonny Clark 4& anticipation;
-        // on continuation bars of a held chord, vary with 1&, 3, 4& so comping breathes.
-        if (barIdx % 2 === 0) {
-          events.push({ beat: segStart, notes: rh(), dur: 0.85, vel: 0.5 });
-          events.push({ beat: segStart + 1 + SWING_OFFBEAT, notes: rh(), dur: 0.45, vel: 0.42 });
-          if (segLen >= 4) {
-            events.push({ beat: segStart + 3 + SWING_OFFBEAT, notes: rh(), dur: 0.32, vel: 0.38 });
-          }
-        } else {
-          events.push({ beat: segStart + SWING_OFFBEAT, notes: rh(), dur: 0.42, vel: 0.4 });
-          events.push({ beat: segStart + 2, notes: rh(), dur: 0.8, vel: 0.45 });
-          if (segLen >= 4) {
-            events.push({ beat: segStart + 3 + SWING_OFFBEAT, notes: rh(), dur: 0.32, vel: 0.38 });
-          }
+        // 4/4 swing, comped like a trio pianist rather than a metronome: at most two short stabs a
+        // bar, mostly on the swung offbeats, from a small bank of figures picked per bar (seeded by
+        // the tune, so a pass repeats as written). A figure that ends on "4&" plays the NEXT chord
+        // there and lets the downbeat go by: the push into the bar is what makes it swing.
+        const next = off + bpb >= L ? voicings[i + 1] : undefined;
+        const figure = segLen >= 4 ? SWING_FIGURES[seeded(tune.id, Math.round(segStart)) % SWING_FIGURES.length] : SWING_FIGURES[0];
+        for (const [pos, dur, vel] of figure) {
+          const at = segStart + (Number.isInteger(pos) ? pos : Math.floor(pos) + SWING_OFFBEAT);
+          if (at >= segStart + segLen) continue;
+          const anticipate = pos === 3.5 && next !== undefined;
+          events.push({ beat: at, notes: anticipate && next ? next.upper : rh(), dur, vel });
+          if (anticipate) pushed.add(segStart + segLen);
         }
       }
     }
   });
+  const comp = events.filter((e) => e.lh || !pushed.has(e.beat));
+  events.length = 0;
+  events.push(...comp);
   for (const n of tune.melody) {
     const start = absBeat(n.at, bpb);
     const [from, to] = swung ? [swingTime(start, swing), swingTime(start + n.beats, swing)] : [start, start + n.beats];
@@ -502,6 +541,15 @@ export class AudioEngine {
   // `playerInstrument` -> `playerPianoBus` so the Player/Master Piano volume slider
   // controls them independently of the backing band's comping piano.
 
+  /** A live copy of everything the engine plays (the before-and-after clip records it). `stop` ends the copy. */
+  tapOutput(): { stream: MediaStream; stop: () => void } {
+    const ctx = Tone.getContext().rawContext as AudioContext;
+    const tap = ctx.createMediaStreamDestination();
+    const out = Tone.getDestination();
+    out.connect(tap);
+    return { stream: tap.stream, stop: () => out.disconnect(tap) };
+  }
+
   playNotes(midis: number[], seconds: number, delay: number, vel = 0.6) {
     const freqs = midis.map((m) => Tone.Frequency(m, "midi").toFrequency());
     const target = this.playerInstrument ?? this.instrument;
@@ -568,7 +616,8 @@ export class AudioEngine {
 function makeFallbackPianoSynth(): Tone.PolySynth {
   const synth = new Tone.PolySynth(Tone.Synth, {
     oscillator: { type: "triangle8" },
-    envelope: { attack: 0.004, decay: 0.6, sustain: 0.18, release: 1.1 },
+    // a struck string dies away on its own: no held sustain level (that's what made it sound electric)
+    envelope: { attack: 0.003, decay: 2.4, sustain: 0, release: 0.9, decayCurve: "exponential" },
   });
   synth.maxPolyphony = 48;
   return synth;

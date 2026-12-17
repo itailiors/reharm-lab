@@ -23,5 +23,11 @@ export const melodyBody = z.object({
     .max(4000),
 });
 
+/** Changes typed on the front door: the parser itself says what's wrong with the text. */
+export const chartBody = z.object({
+  title: z.string().max(80),
+  text: z.string().max(20_000),
+});
+
 /** A zod failure as one readable line: `field: message; other: message`. */
 export const issues = (err: z.ZodError) => err.issues.map((i) => `${i.path.join(".") || "body"}: ${i.message}`).join("; ");

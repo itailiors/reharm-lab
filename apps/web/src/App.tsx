@@ -15,9 +15,10 @@ import {
   prettyNote,
   realize,
   referenceTune,
+  type TuneSummary,
   sortedHarmony,
-  type ReharmMove,
-} from "@reharm/theory-core";
+  type ReharmMove, isMoodTuneId, moodInfo, type MoodId, type ShelfTune, SHELF_LEVEL} from "@reharm/theory-core";
+import { loadShelf } from "./learn/shelf";
 import { Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { player, prefetchAudio } from "./audio/player";
 import { OfflineBanner } from "./components/OfflineBanner";
@@ -33,6 +34,8 @@ import { PanelBoundary } from "./components/PanelBoundary";
 import { useMidi } from "./midi/useMidi";
 import { KeyPicker } from "./components/KeyPicker";
 import { LeadSheet } from "./components/LeadSheet";
+import { VoicingDock } from "./components/voicing/VoicingDock";
+import { ClipCard } from "./share/ClipCard";
 import { HiddenLineSlot } from "./components/line/HiddenLineSlot"; // [hidden-line]
 import { LevelDial, PedalLink } from "./components/LevelDial";
 import { MoreItem } from "./components/MoreMenu";
@@ -40,6 +43,12 @@ import { markReharmHeard, useMoreToolsStage } from "./learn/moreTools";
 import { findHeroMove, heroDone, heroStep, linkSkipsHero, markHeroDone, type HeroRun } from "./learn/heroDemo";
 import { HeroDemoCard } from "./components/learn/HeroDemoCard";
 import { FirstRunHint } from "./components/learn/FirstRunHint";
+import { StartCard } from "./components/learn/StartCard";
+import { MyVersionBar } from "./components/learn/MyVersionBar";
+import { MoodRow } from "./components/mood/MoodRow";
+import { forgetVersion, keepVersion, matchesVersion, readVersions, versionEdit, type MyVersion } from "./library/myVersions";
+import { fetchTunes, importChart } from "./library/api";
+import { toast } from "./components/Toaster";
 import { DEMO_STUDY_HINT } from "./components/learn/hints";
 import { OriginalStamp } from "./components/OriginalStamp";
 import { usePedalLevel } from "./midi/pedal";
@@ -63,8 +72,12 @@ import { SketchBox, SketchFilters, SketchRule } from "./design/rough";
 import { CATEGORY_LABEL, CATEGORY_WASH, paper, seedOf } from "./design/tokens";
 import { trackEvent } from "./analytics";
 import { readBridgeLink, readDeepLink, type DeepLink } from "./deepLink";
-import { DailyPill, DailyRailLink, DailyReturnPill } from "./daily/DailyLinks";
-import { TodaysReharmPill } from "./daily/TodaysReharmPill";
+import { BarLadder } from "./components/practice/BarLadder";
+import { ladderBpm, nailed, slower, startLadder, type Ladder } from "./practice/tempoLadder";
+import { tuneOfWeek } from "./library/tuneOfWeek";
+import { DailyRailLink, DailyReturnPill } from "./daily/DailyLinks";
+import { useTodaysReharm } from "./daily/TodaysReharmPill";
+import { DAILY_HUB_URL } from "./daily/dailyStatus";
 import { useDailyStatus } from "./daily/useDailyStatus";
 import { PlayPrompt } from "./components/PlayPrompt";
 import { Kbd, ShortcutsHelp, STUDY_SHORTCUTS } from "./components/Shortcuts";
@@ -75,6 +88,7 @@ import {
   ChangesPage,
   CoachPage,
   EngineXRay,
+  HandsCamPage,
   ImprovHeatmap,
   LibraryDrawer,
   PracticeDashboard,
@@ -100,6 +114,7 @@ const FEEL: Record<string, string> = { waltz: "jazz waltz", swing: "swing", boss
 export function App() {
   // ── a deep link (`?tune=…&key=Bb&level=3&play=1`), as the page was opened ──
   const [initialLink] = useState<DeepLink | null>(() => readDeepLink(window.location.search));
+  const [weekTune] = useState(() => tuneOfWeek());
   // ── a Reharm Daily link (`?mode=changes`, `?move=tritone-sub`, `?from=reharm-daily`) ──
   // Read once: the address bar is rewritten to the reharm, so these act on arrival only.
   const [bridge] = useState(() => readBridgeLink(window.location.search));
@@ -110,8 +125,9 @@ export function App() {
     if (initialLink || bridge.from !== undefined) trackEvent("Listen-link open");
   }, [initialLink, bridge.from]);
   // ── the tune on the stand, its key, and the link still waiting to be applied ──
-  const { baseTune, tune, keyTonic, changeKey, showInKey, loadTune, setMelody, backToReference, pendingLink, linkApplied } =
+  const { baseTune, tune, keyTonic, changeKey, showInKey, loadTune, setMelody, backToReference, pendingLink, linkApplied, mood, setMood, moodChanged } =
     useTuneOnStand(initialLink);
+  const moodTune = isMoodTuneId(baseTune.id);
   const [libraryOpen, setLibraryOpen] = useState(false);
   const bars = formBars(tune);
 
@@ -121,6 +137,9 @@ export function App() {
   const [editor, edit] = usePathwayEditor(accepted);
   const { level, picks: forced, kept, selectedId } = editor;
   const [view, setView] = useState<"reharm" | "original">("reharm");
+  // ── My version: the reharm you kept for each tune, in this browser (library/myVersions.ts) ──
+  const [versions, setVersions] = useState<MyVersion[]>(readVersions);
+  const myVersion = versions.find((v) => v.tuneId === baseTune.id) ?? null;
 
   const forcedMoves = useMemo(() => editorPicks(editor, accepted), [accepted, editor]);
   const pathway = useMemo(() => editorPathway(editor, accepted), [accepted, editor]);
@@ -205,20 +224,51 @@ export function App() {
     <ChordFactsCard chord={bareChord} entry={improvOriginal.find((e) => e.chord.id === bareChord.id)} />
   );
 
+  // The voicing dock: the chord sounding where the cursor sits (the reharm's chord when a move covers it)
+  const dockChord = useMemo(() => {
+    const at = cursorChordId ? original.find((c) => c.id === cursorChordId) : null;
+    if (!at) return null;
+    return shownChords.find((c) => c.at.bar === at.at.bar && c.at.beat === at.at.beat) ?? at;
+  }, [cursorChordId, original, shownChords]);
+
+  const [clipOpen, setClipOpen] = useState(false);
   const usedCategories = [...new Set(pathway.map((m) => m.category))];
 
   // ── playback ──
   const [tempo, setTempo] = useState(tune.tempo);
   const [loopSelection, setLoopSelection] = useState(false);
+  /** Loop one tricky bar: the bar under the chord cursor, looping alone on a tempo ladder. */
+  const [barLoop, setBarLoop] = useState<{ bar: number; ladder: Ladder; tempoBefore: number } | null>(null);
+  const trickyBar = original.find((c) => c.id === cursorChordId)?.at.bar ?? null;
   const loop = useMemo(() => {
+    if (barLoop) return { startBar: barLoop.bar, endBar: barLoop.bar };
     if (loopSelection && selected) {
       // one bar of run-up, through the bar the move resolves into
       return { startBar: Math.max(1, selected.span.from.bar - 1), endBar: selected.span.to.bar };
     }
     return { startBar: 1, endBar: bars };
-  }, [loopSelection, selected, bars]);
+  }, [barLoop, loopSelection, selected, bars]);
   const arrangement = useMemo(() => ({ tune, chords: shownChords, loop }), [tune, shownChords, loop]);
   const playback = usePlayback(arrangement, tempo);
+  const startBarLoop = (bar: number) => {
+    const ladder = startLadder(tempo);
+    setBarLoop({ bar, ladder, tempoBefore: tempo });
+    setLoopSelection(false);
+    setTempo(ladderBpm(ladder));
+    void playback.play(); // the tap is the gesture that lets audio start; a playing band jumps into the new loop
+  };
+  const stepBarLoop = (step: (l: Ladder) => Ladder) => {
+    if (!barLoop) return;
+    const ladder = step(barLoop.ladder);
+    setBarLoop({ ...barLoop, ladder });
+    setTempo(ladderBpm(ladder));
+  };
+  const stopBarLoop = () => {
+    if (!barLoop) return;
+    setTempo(barLoop.tempoBefore);
+    setBarLoop(null);
+    if (playback.status === "playing") void playback.toggle();
+  };
   // the phone on the music stand mustn't sleep mid-chorus (any mode: Study, Practice, Coach)
   useWakeLock(playback.status === "playing");
 
@@ -366,6 +416,99 @@ export function App() {
       }}
     />
   );
+  // ── the front door: a returning visit opens on "What are you working on?" (StartCard). Not on a
+  // first visit (that one is the hero demo or the one-line hint), not after a link (it already says
+  // which tune), not while the hero demo is up, and gone once you choose.
+  const [startOffer, setStartOffer] = useState(
+    () =>
+      // a returning visit = the hero demo already ran, or you kept a version. (Not the tools stage:
+      // any saved setting moves that past "new", and a remembered toggle is not a visit.)
+      (heroDone() || versions.length > 0) &&
+      !initialLink &&
+      bridge.from === undefined &&
+      bridge.mode === undefined &&
+      bridge.concept === undefined &&
+      !(heroOffer && hero),
+  );
+  const [startTunes, setStartTunes] = useState<TuneSummary[] | null>(null);
+  // "All your versions": the start card again, at the top of the page
+  const showVersions = () => {
+    setStartOffer(true);
+    window.scrollTo({ top: 0, behavior: prefersReducedMotion() ? "auto" : "smooth" });
+  };
+  useEffect(() => {
+    if (!startOffer) return;
+    let live = true;
+    fetchTunes()
+      .then((t) => live && setStartTunes(t))
+      .catch(() => {}); // the library unreachable: the card still offers the setlist and import
+    return () => {
+      live = false;
+    };
+  }, [startOffer]);
+  // the shelf needs no library: the bundled and mood tunes ship with the app
+  const [shelf, setShelf] = useState<ShelfTune[] | null>(null);
+  useEffect(() => {
+    if (!startOffer) return;
+    let live = true;
+    loadShelf()
+      .then((s) => live && setShelf(s))
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, [startOffer]);
+  const startCard = startOffer && (
+    <StartCard
+      currentId={baseTune.id}
+      currentTitle={baseTune.title}
+      versions={versions}
+      tunes={startTunes}
+      shelf={shelf}
+      onOpen={(id) => {
+        setStartOffer(false);
+        if (id !== baseTune.id) void loadTune(id).catch(() => toast("That tune couldn't be opened just now.", { tone: "warn" }));
+      }}
+      onOpenShelf={(id) => {
+        setStartOffer(false);
+        const yours = versions.some((v) => v.tuneId === id);
+        if (id === baseTune.id) {
+          if (!yours) edit({ type: "dial", level: SHELF_LEVEL });
+          return;
+        }
+        openAtLevel.current = { id, level: SHELF_LEVEL };
+        void loadTune(id).catch(() => {
+          openAtLevel.current = null;
+          toast("That tune couldn't be opened just now.", { tone: "warn" });
+        });
+      }}
+      onSetlist={() => {
+        setStartOffer(false);
+        openDrawer("setlist");
+      }}
+      onImport={() => {
+        setStartOffer(false);
+        setLibraryOpen(true);
+      }}
+      onTyped={async (chart) => {
+        const { imported } = await importChart(chart);
+        await loadTune(imported[0].id);
+        setStartOffer(false);
+        toast(`${imported[0].title} is on the stand: ${imported[0].bars} bars, chords only.`);
+      }}
+      onDismiss={() => setStartOffer(false)}
+    />
+  );
+  const keepMine = () => {
+    setVersions(keepVersion({ tuneId: baseTune.id, title: baseTune.title, level, picks: forced, kept, moves: pathway.length, savedAt: Date.now(), ...(mood ? { mood } : {}) }));
+    toast(`Kept your version of ${baseTune.title}. It comes back next time you open it.`);
+  };
+  /** Same Tune, New Mood: a pick shows that mood's chords exactly (the dial back to as written); null = as written. */
+  const pickMood = (m: MoodId | null) => {
+    setMood(m);
+    if (m) edit({ type: "dial", level: 0 });
+    setView("reharm");
+  };
   const narrow = useNarrow();
   // two bars a line on a phone, and on a tablet in portrait where the moves take the right-hand third
   const squeezed = useSqueezed();
@@ -392,6 +535,7 @@ export function App() {
   const [mode, setMode] = useAppMode(bridge, initialLink);
   const [xrayOpen, setXrayOpen] = useState(false);
   const [passportOpen, setPassportOpen] = useState(false);
+  const [handcamOpen, setHandcamOpen] = useState(false);
   // drawer opens from a click are tallied (this browser only) alongside the folded panels
   const openDrawer = (name: "setlist" | "progress" | "xray") => {
     countOpen(`drawer.${name}`);
@@ -438,11 +582,33 @@ export function App() {
 
   // A new tune resets everything that belonged to the old one. A key change doesn't: move
   // ids are positional, so your picks, the selected move and the loop all carry across keys.
+  // A tune you kept a version of comes back as you left it, unless a link is about to set the stand.
+  const pendingLinkRef = useRef(pendingLink);
+  pendingLinkRef.current = pendingLink;
+  const firstTune = useRef(true);
+  /** Set by the tune shelf just before it loads a tune: open it at this level (unless it's yours). */
+  const openAtLevel = useRef<{ id: string; level: number } | null>(null);
   useEffect(() => {
     edit({ type: "newTune" });
     setTempo(baseTune.tempo);
     setLoopSelection(false);
-  }, [baseTune, edit]);
+    setBarLoop(null);
+    const mine = pendingLinkRef.current ? null : readVersions().find((v) => v.tuneId === baseTune.id);
+    const shelfLevel = openAtLevel.current?.id === baseTune.id ? openAtLevel.current.level : null;
+    openAtLevel.current = null;
+    if (mine) {
+      edit(versionEdit(mine));
+      if (mine.mood) setMood(mine.mood);
+      if (!firstTune.current) toast(`Your version of ${baseTune.title} is back on the stand.`);
+    } else if (shelfLevel !== null) {
+      // opened from the tune shelf: the dial at the level whose moves the shelf named
+      edit({ type: "dial", level: shelfLevel });
+    } else if (isMoodTuneId(baseTune.id)) {
+      // a mood tune opens as written, so the mood row is the one change a newcomer hears
+      edit({ type: "dial", level: 0 });
+    }
+    firstTune.current = false;
+  }, [baseTune, edit, setMood]);
 
   // The opening link (applied once its tune is on the stand: called after the resets above so its
   // state lands last), the address bar that follows the reharm, and Share.
@@ -461,16 +627,19 @@ export function App() {
     showInKey,
     edit,
     play: () => void playback.play(),
+    mood,
+    setMood,
   });
   // ── Study shortcuts (Practice Mode has its own) ──
   const [helpOpen, setHelpOpen] = useState(false);
   const qwertyKeys = useQwerty();
   const touchFirst = useTouchFirst();
+  const todaysReharm = useTodaysReharm();
   const byPosition = useMemo(
     () => [...pathway].sort((a, b) => a.span.from.bar - b.span.from.bar || a.span.from.beat - b.span.from.beat),
     [pathway],
   );
-  useStudyKeys(mode === "study" && !libraryOpen && !passportOpen && !xrayOpen && !playPrompt && !helpOpen, {
+  useStudyKeys(mode === "study" && !libraryOpen && !passportOpen && !xrayOpen && !handcamOpen && !playPrompt && !helpOpen, {
     toggle: () => void playback.toggle(),
     step: (dir) => {
       if (byPosition.length === 0) return;
@@ -492,7 +661,8 @@ export function App() {
   const playPromptView = playPrompt && (
     <PlayPrompt
       title={tune.title}
-      detail={[level === 0 ? "As written" : `Level ${level}`, `in ${prettyNote(tune.key.tonic)}${tune.key.mode === "minor" ? " minor" : ""}`, `${tempo} bpm`].join(" · ")}
+      // a mood swaps the chords at level 0, so it is named instead of "As written"
+      detail={[mood && moodInfo(mood).label, level > 0 ? `Level ${level}` : !mood && "As written", `in ${prettyNote(tune.key.tonic)}${tune.key.mode === "minor" ? " minor" : ""}`, `${tempo} bpm`].filter(Boolean).join(" · ")}
       onPlay={playFromLink}
       onClose={closePlayPrompt}
     />
@@ -643,6 +813,7 @@ export function App() {
           }}
           onClose={() => setLibraryOpen(false)}
           onDeleted={(id, title) => {
+            setVersions(forgetVersion(id));
             if (id === baseTune.id) backToReference(`Deleted “${title}”, which was on the stand, so here's ${referenceTune.title}.`);
           }}
         />
@@ -666,6 +837,11 @@ export function App() {
         />
         </PanelBoundary>
       )}
+      {handcamOpen && (
+        <PanelBoundary onClose={() => setHandcamOpen(false)}>
+          <HandsCamPage midiStatus={midi.status} onConnectMidi={() => void midi.connect()} onClose={() => setHandcamOpen(false)} />
+        </PanelBoundary>
+      )}
       </Suspense>
 
       <main className="mx-auto w-full max-w-[1440px] flex-1 px-3 py-4 sm:px-4 sm:py-5 md:px-8 md:py-8">
@@ -678,7 +854,7 @@ export function App() {
               <h1 className="ink-wobble font-marker text-3xl font-bold uppercase leading-none tracking-wide md:text-5xl" style={{ viewTransitionName: "tune-title" }}>
                 {tune.title}
               </h1>
-              <p className="mt-2 text-sm text-ink-soft md:text-base">
+              <p className="mt-2 text-base text-ink-soft">
                 {[tune.composer, `${prettyNote(tune.key.tonic)} ${tune.key.mode}`, `${tune.meter.join("/")} ${FEEL[tune.feel]}`, `${bars} bars`]
                   .filter(Boolean)
                   .join(" · ")}
@@ -693,14 +869,14 @@ export function App() {
 
         {/* the demo is a portfolio link: one line says what this is, before any control (one hint per view) */}
         {/* a first visit opens on one move heard A/B; the demo's one-line hint waits until it's closed */}
-        {heroCard || (DEMO && <FirstRunHint screen="study" text={DEMO_STUDY_HINT} className="-mt-3 mb-3 text-base" />)}
+        {heroCard || startCard || (DEMO && <FirstRunHint screen="study" text={DEMO_STUDY_HINT} className="-mt-3 mb-3 text-base" />)}
 
         {/* ── toolbar ── */}
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-3">
             {DEMO && (
               <span
-                className="-rotate-2 rounded border-2 border-dashed px-2 font-marker text-sm"
+                className="-rotate-2 rounded border-2 border-dashed px-2 font-marker text-sm max-sm:hidden"
                 style={{ borderColor: pen.red, color: pen.red }}
                 title="No account and no server: your practice is saved in this browser, and the setlist is a fixed demo library."
               >
@@ -711,7 +887,7 @@ export function App() {
               type="button"
               onClick={() => openDrawer("setlist")}
               onPointerEnter={() => void LibraryDrawer.preload().catch(() => {})}
-              className="cursor-pointer rounded-full border-2 border-ink px-3 py-0.5 font-marker hover:-rotate-1 hover:bg-paper-shade"
+              className="cursor-pointer lg:hidden rounded-full border-2 border-ink px-3 py-0.5 font-marker hover:-rotate-1 hover:bg-paper-shade"
             >
               📚 Setlist
             </button>
@@ -719,18 +895,62 @@ export function App() {
               type="button"
               onClick={() => openDrawer("progress")}
               onPointerEnter={() => void PracticeDashboard.preload().catch(() => {})}
-              className="cursor-pointer rounded-full border-2 border-ink px-3 py-0.5 font-marker hover:-rotate-1 hover:bg-paper-shade"
+              className="cursor-pointer lg:hidden rounded-full border-2 border-ink px-3 py-0.5 font-marker hover:-rotate-1 hover:bg-paper-shade"
             >
               📒 Progress
             </button>
-            <TodaysReharmPill />
-            <DailyPill status={daily} />
+            {/* a calm first screen: Today's reharm and Daily wait in More tools; on a wide screen the side rail has the setlist and progress */}
             {/* Study and Coach as tabs; the rest, and the occasional tools, wait behind "More tools" (v1-focus item 2) */}
             <ModeSwitch
               mode="study"
               onMode={setMode}
               more={(close) => (
                 <>
+                  {versions.length > 0 && (
+                    <MoreItem
+                      icon="📌"
+                      label={`Your versions (${versions.length})`}
+                      hint="Every tune you've kept as your version, on the start card"
+                      onClick={() => {
+                        close();
+                        showVersions();
+                      }}
+                    />
+                  )}
+                  {/* Today's reharm and Daily live here, not in the toolbar, so the first screen stays calm */}
+                  <div>
+                    {todaysReharm && (
+                      <MoreItem
+                        icon="☀"
+                        label="Today's reharm"
+                        hint={`${todaysReharm.moveTitle} on ${todaysReharm.tuneTitle}, ready to play`}
+                        onClick={() => {
+                          close();
+                          window.location.assign(`${window.location.pathname}${todaysReharm.search}`);
+                        }}
+                      />
+                    )}
+                    <MoreItem
+                      icon="📅"
+                      label="Reharm Daily"
+                      hint="Today's puzzles"
+                      onClick={() => {
+                        close();
+                        window.location.assign(DAILY_HUB_URL);
+                      }}
+                    />
+                  </div>
+                  {weekTune && (
+                    <MoreItem
+                      icon="🎬"
+                      label="Tune of the week"
+                      hint={`${weekTune.note}, from the newest video. Opens ready to play.`}
+                      onClick={() => {
+                        close();
+                        window.location.assign(`${window.location.pathname}?week`);
+                      }}
+                    />
+                  )}
                   <MoreItem
                     icon="🔬"
                     label="Engine X-ray & Proof"
@@ -740,6 +960,17 @@ export function App() {
                       openDrawer("xray");
                     }}
                     onPointerEnter={() => void EngineXRay.preload().catch(() => {})}
+                  />
+                  <MoreItem
+                    icon="🎥"
+                    label="Harmonic X-Ray (beta)"
+                    hint="Film your hands: live chord names and voice-leading lines, recorded as a 9:16 clip"
+                    onClick={() => {
+                      close();
+                      countOpen("drawer.handcam");
+                      setHandcamOpen(true);
+                    }}
+                    onPointerEnter={() => void HandsCamPage.preload().catch(() => {})}
                   />
                   <MoreItem
                     icon="🌡"
@@ -759,6 +990,15 @@ export function App() {
                     onClick={() => {
                       close();
                       void shareLink();
+                    }}
+                  />
+                  <MoreItem
+                    icon="🎧"
+                    label="Before & after clip"
+                    hint="Record a few bars as written, then your version, as a short audio clip to save or send"
+                    onClick={() => {
+                      close();
+                      setClipOpen(true);
                     }}
                   />
                   {!touchFirst && (
@@ -813,6 +1053,8 @@ export function App() {
           </div>
         </div>
 
+        {clipOpen && <ClipCard tune={tune} before={original} after={realized} bars={bars} onClose={() => setClipOpen(false)} />}
+
         <div className="grid grid-cols-1 items-start gap-6 md:grid-cols-[minmax(0,1fr)_320px] lg:grid-cols-[minmax(0,1fr)_420px]">
           {/* ── left: the living lead sheet ── */}
           <section aria-labelledby="lead-sheet-h">
@@ -821,6 +1063,17 @@ export function App() {
                 <h2 id="lead-sheet-h" className="ink-wobble font-marker text-2xl font-bold uppercase md:text-3xl">
                   Lead sheet
                 </h2>
+                {moodTune && (
+                  <MoodRow
+                    mood={mood}
+                    onPick={pickMood}
+                    changed={moodChanged.size}
+                    onPlay={() => void playback.toggle()}
+                    playing={playback.status === "playing"}
+                    onKeep={keepMine}
+                    kept={!!myVersion && matchesVersion(myVersion, { level, picks: forced, kept, mood })}
+                  />
+                )}
                 <div className="mt-3">
                   <TransportBar
                     status={playback.status}
@@ -850,12 +1103,28 @@ export function App() {
                       onSelect={setSelectedId}
                       showWashes={view === "reharm"}
                       playhead={playback.position}
-                      loopBars={playback.status === "playing" || loopSelection ? loop : null}
+                      loopBars={playback.status === "playing" || loopSelection || barLoop ? loop : null}
                       lastBar={sheetLastBar}
                       activeChordId={cursorChordId}
                       onChord={goToChord}
+                      marked={moodChanged}
                     />
                   </div>
+                  {dockChord && <VoicingDock chord={dockChord} narrow={narrow} onClose={() => setChordCursor(null)} />}
+                  {barLoop ? (
+                    <BarLadder bar={barLoop.bar} ladder={barLoop.ladder} onNailed={() => stepBarLoop(nailed)} onSlower={() => stepBarLoop(slower)} onStop={stopBarLoop} />
+                  ) : (
+                    trickyBar !== null && (
+                      <button
+                        type="button"
+                        data-loop-bar
+                        onClick={() => startBarLoop(trickyBar)}
+                        className="mt-2 cursor-pointer font-marker text-sm text-ink-soft underline decoration-dotted hover:text-ink pointer-coarse:min-h-10"
+                      >
+                        🐢 Loop bar {trickyBar} slowly, then speed up
+                      </button>
+                    )
+                  )}
                   {foldable(fold) && !forcedOpen(fold) && (
                     <button
                       type="button"
@@ -893,11 +1162,12 @@ export function App() {
                       <button
                         type="button"
                         data-add-melody
+                        // a phone shows the panel's own "Add the melody" right below, so one is enough
                         onClick={() => {
                           setMelodyOpen(true);
                           requestAnimationFrame(() => document.getElementById("melody-panel")?.scrollIntoView({ block: "nearest", behavior: prefersReducedMotion() ? "auto" : "smooth" }));
                         }}
-                        className="cursor-pointer rounded-full border-2 border-ink bg-paper-light px-3 py-0.5 font-marker text-sm text-ink hover:-rotate-1 hover:bg-paper-shade"
+                        className="cursor-pointer rounded-full border-2 border-ink bg-paper-light px-3 py-0.5 font-marker text-sm text-ink hover:-rotate-1 hover:bg-paper-shade max-sm:hidden"
                       >
                         🎵 {tune.melodyCoverage === "none" ? "Add the melody" : "Finish the melody"}
                       </button>
@@ -1032,6 +1302,27 @@ export function App() {
                 own={own}
               />
             ))}
+
+            {/* keep it after reading the moves, so the first move stays in the first viewport */}
+            <div>
+              <MyVersionBar
+                version={myVersion}
+                matches={!!myVersion && matchesVersion(myVersion, { level, picks: forced, kept, mood })}
+                empty={level === 0 && forced.length === 0 && kept.length === 0 && !mood}
+                onKeep={keepMine}
+                onRestore={() => {
+                  if (!myVersion) return;
+                  edit(versionEdit(myVersion));
+                  setMood(myVersion.mood ?? null);
+                }}
+                onForget={() => {
+                  setVersions(forgetVersion(baseTune.id));
+                  toast(`Forgot your version of ${baseTune.title}.`);
+                }}
+                total={versions.length}
+                onShowAll={showVersions}
+              />
+            </div>
 
             <RejectedMoves rejected={rejected} open={rejectedOpen} onToggle={setRejectedOpen} />
           </aside>

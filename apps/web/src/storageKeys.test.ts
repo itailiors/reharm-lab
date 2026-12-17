@@ -17,6 +17,7 @@ const KEYS = [
   "reharm.channelVolumes",
   "reharm.countIn",
   "reharm.explain",
+  "reharm.handcam", // Harmonic X-Ray keyboard calibration
   "reharm.hero",
   "reharm.improvOctaves",
   "reharm.improvView",
@@ -40,6 +41,7 @@ const KEYS = [
   "reharm.theme",
   "reharm.tune",
   "reharm.tune.title",
+  "reharm.versions",
   "reharm.voicingStyle",
   "reharm.voicings",
   "reharm:v1:history", // Reharm Daily's own key, read only

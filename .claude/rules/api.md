@@ -8,7 +8,7 @@ paths:
 - **Explain endpoint.** `/api/explain` recomputes the move and sends Claude only `buildFacts(tune, move)`. Claude writes prose only (`{summary, deepDive, recreateRule}`, Zod structured output), keeping the facts' spelling.
   - Model `claude-opus-5-5` (env `EXPLAIN_MODEL`), `output_config {effort: "medium", format}`, `betas ["server-side-fallback-2026-07-01"]`, `fallbacks: "default"`, `cache_control` on the system prompt.
   - Bump `PROMPT_VERSION` when the prompt changes. A transposed id `base@Key` is transposed server-side.
-- **Chord reader.** `POST /api/read-chart` takes a page's raw bytes (PDF, PNG, JPEG, GIF, WebP; 10 MB) and returns `{title, tonic, minor, meter, bars, unsure, notes}` for `LeadSheetImport` to fill (`readChart.ts`).
+- **Chord reader.** `POST /api/read-chart` takes a page's raw bytes (PDF, PNG, JPEG, GIF, WebP; 10 MB) and returns `{title, tonic, minor, meter, bars, unsure, notes}` for Type the changes (`TypeChanges.tsx`, via `pageText()`) to fill (`readChart.ts`). Chords are checked with that box's own `parseTypedChord`.
   - The model transcribes printed bars with their repeat signs and endings; `playingOrder()` writes the repeats out, and `tidyBar()` fixes font spellings. The model never decides the form or fills in a chord from memory.
   - Haiku 5.5 first. Sonnet 5.5 (with `fallbacks: "default"`) when the image is under 600 px wide, a chord can't be parsed, or Haiku marks more than 2 bars unsure.
   - The page is never stored or logged; logs carry token counts only.
