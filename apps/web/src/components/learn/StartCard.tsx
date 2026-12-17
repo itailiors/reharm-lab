@@ -1,8 +1,9 @@
 import { useState } from "react";
-import type { TuneSummary, TypedChart } from "@reharm/theory-core";
+import { BUNDLED_TUNES, type ShelfTune, type TuneSummary, type TypedChart } from "@reharm/theory-core";
 import { SketchBox } from "../../design/rough";
 import { paper, seedOf } from "../../design/tokens";
 import { weekStreak, type MyVersion } from "../../library/myVersions";
+import { TuneShelf } from "./TuneShelf";
 import { TypeChanges } from "./TypeChanges";
 
 interface Props {
@@ -13,7 +14,11 @@ interface Props {
   versions: readonly MyVersion[];
   /** The library's tunes, or null while they load (or if the library can't be reached). */
   tunes: readonly TuneSummary[] | null;
+  /** The tune shelf, easy to advanced, or null while it loads. */
+  shelf: readonly ShelfTune[] | null;
   onOpen: (id: string) => void;
+  /** Open a tune from the shelf: at the dial level whose moves the shelf names. */
+  onOpenShelf: (id: string) => void;
   onSetlist: () => void;
   onImport: () => void;
   /** Save changes typed on the card and put the tune on the stand (rejects with a readable message). */
@@ -23,19 +28,22 @@ interface Props {
 
 const MAX_VERSIONS_SHOWN = 4;
 const MAX_TUNES_SHOWN = 6;
+const BUNDLED_IDS = new Set(BUNDLED_TUNES.map((t) => t.id));
 
 /**
  * The front door (vision: "What Reharm Lab should be"): a returning visit starts from the tune
- * you're working on. Your kept versions come first, then a few tunes from the library, then the
- * setlist, the iReal import and typing the changes yourself. Staying on the tune that's already up
- * just closes the card.
+ * you're working on. Your kept versions come first, then the tune shelf (next tune, easy to
+ * advanced), then a few of your own tunes from the library, then the setlist, the iReal import and
+ * typing the changes yourself. Staying on the tune that's already up just closes the card.
  */
-export function StartCard({ currentId, currentTitle, versions, tunes, onOpen, onSetlist, onImport, onTyped, onDismiss }: Props) {
+export function StartCard({ currentId, currentTitle, versions, tunes, shelf, onOpen, onOpenShelf, onSetlist, onImport, onTyped, onDismiss }: Props) {
   const [allMine, setAllMine] = useState(false);
   const [typing, setTyping] = useState(false);
   const mine = allMine ? versions : versions.slice(0, MAX_VERSIONS_SHOWN);
   const mineIds = new Set(versions.map((v) => v.tuneId));
-  const others = (tunes ?? []).filter((t) => !mineIds.has(t.id)).slice(0, MAX_TUNES_SHOWN);
+  // The shelf offers the bundled tunes (it loads a moment later; leaving them out from the start
+  // keeps this row from jumping): the library row is for the rest, your own tunes.
+  const others = (tunes ?? []).filter((t) => !mineIds.has(t.id) && !BUNDLED_IDS.has(t.id)).slice(0, MAX_TUNES_SHOWN);
 
   const streak = weekStreak(versions, Date.now());
   const chip = "tap-lg cursor-pointer rounded-full border-2 border-ink px-3 font-marker hover:-rotate-1 hover:bg-paper-shade";
@@ -78,9 +86,11 @@ export function StartCard({ currentId, currentTitle, versions, tunes, onOpen, on
           </div>
         )}
 
+        {shelf && shelf.length > 0 && <TuneShelf shelf={shelf} kept={mineIds} onOpen={onOpenShelf} chip={chip} />}
+
         {others.length > 0 && (
           <div className="mt-3">
-            <h3 className="font-hand text-sm text-ink-soft">{mine.length > 0 ? "Or start another" : "Start with one of these"}</h3>
+            <h3 className="font-hand text-sm text-ink-soft">From your library</h3>
             <ul className="mt-1 flex flex-wrap gap-2">
               {others.map((t) => (
                 <li key={t.id}>
