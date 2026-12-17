@@ -88,6 +88,9 @@ export function TuneShelf({ shelf, kept, onOpen, chip }: Props) {
                         data-shelf-tune={t.id}
                         data-kept={kept.has(t.id) || undefined}
                         onClick={() => onOpen(t.id)}
+                        aria-label={[t.title, t.id === next?.id && "next", kept.has(t.id) && "made yours"]
+                          .filter(Boolean)
+                          .join(", ")}
                         title={t.teaches.length > 0 ? `Teaches ${words(t.teaches)}` : undefined}
                         className={chip}
                       >
@@ -102,8 +105,6 @@ export function TuneShelf({ shelf, kept, onOpen, chip }: Props) {
                           </span>
                         )}
                         {t.title}
-                        {t.id === next?.id && <span className="sr-only">, next</span>}
-                        {kept.has(t.id) && <span className="sr-only">, made yours</span>}
                       </button>
                     </li>
                   ))}
