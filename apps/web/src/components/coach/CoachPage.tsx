@@ -1,5 +1,6 @@
 import {
   atLeastFamiliar,
+  coachMoveList,
   chroma,
   unmetChain,
   unmetDescent,
@@ -283,15 +284,8 @@ export function CoachPage({ tune, accepted, pathway, initial, midi, onMode, onPr
   /** The passport aside shows the passport as given: in a fresh demo that's the sample notebook, labelled as one. */
   const sampleShown = DEMO && !!progress?.sample;
 
-  const inReharm = new Set(pathway.map((m) => m.id));
-  const groups = useMemo(() => {
-    const rest = accepted.filter((m) => !inReharm.has(m.id)).sort((a, b) => a.spanBeats.start - b.spanBeats.start || a.level - b.level);
-    return [
-      { title: "In your reharm", moves: pathway },
-      { title: "Also found in this tune", moves: rest },
-    ].filter((g) => g.moves.length);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [accepted, pathway]);
+  // theory-core folds a move the form repeats (same rule, same chords, same target) into one row
+  const groups = useMemo(() => coachMoveList(accepted, pathway), [accepted, pathway]);
 
   // each rule's category wash on the rail, from its canonical progression (as the Coach drills it)
   const categoryOf = useMemo(() => new Map(RULES.map((r) => [r.id, conceptDrillSteps(r.id, "C").move!.category])), []);
@@ -361,11 +355,11 @@ export function CoachPage({ tune, accepted, pathway, initial, midi, onMode, onPr
   );
 
   // ‹ Prev / Next ›: step through the list on the left without scrolling to it (on a phone it's far below)
-  const stepList: { id: string; pick: () => void }[] =
+  const stepList: { id: string; ids?: string[]; pick: () => void }[] =
     scope === "concept"
       ? order.map((id) => ({ id, pick: () => setRuleId(id) }))
-      : groups.flatMap((g) => g.moves).map((m) => ({ id: m.id, pick: () => (setMoveId(m.id), setRuleId(m.ruleId)) }));
-  const stepIdx = stepList.findIndex((s) => s.id === (scope === "concept" ? activeRuleId : move.id));
+      : groups.flatMap((g) => g.entries).map(({ move: m, moveIds }) => ({ id: m.id, ids: moveIds, pick: () => (setMoveId(m.id), setRuleId(m.ruleId)) }));
+  const stepIdx = stepList.findIndex((s) => (scope === "concept" ? s.id === activeRuleId : (s.ids ?? [s.id]).includes(move.id)));
   const stepTo = (d: -1 | 1) => stepList[stepIdx + d]?.pick();
 
   // the Changes game's and the Voicings tab's reviews are played in their own tabs, not drilled here
@@ -543,9 +537,9 @@ export function CoachPage({ tune, accepted, pathway, initial, midi, onMode, onPr
               <section key={g.title} className="space-y-1.5">
                 <h3 className="font-marker text-sm uppercase tracking-wider text-ink-soft">{g.title}</h3>
                 <ol className="space-y-1">
-                  {g.moves.map((m) => {
+                  {g.entries.map(({ move: m, moveIds, bars }) => {
                     const clean = cleanFor(m.ruleId).length;
-                    const on = m.id === move.id;
+                    const on = moveIds.includes(move.id);
                     return (
                       <li key={m.id}>
                         <button
@@ -567,7 +561,7 @@ export function CoachPage({ tune, accepted, pathway, initial, midi, onMode, onPr
                             <span className="block truncate font-marker text-[15px]">{m.title}</span>
                             <MoveRoute move={m} />
                             <span className="text-xs text-ink-soft">
-                              bar {m.span.from.bar} · L{m.level}
+                              {bars.length > 1 ? `bars ${bars.join(", ")}` : `bar ${bars[0]}`} · L{m.level}
                               {clean > 0 && <span style={{ color: pen.red }}> · {clean}/12 clean</span>}
                             </span>
                           </span>
