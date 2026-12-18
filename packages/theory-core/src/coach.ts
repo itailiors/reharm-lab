@@ -625,3 +625,59 @@ export function diffVoiceLeading(prevPlayed: number[], played: number[], prevSte
     : `One voice jumped ${maxLeap} semitones. Look for a closer inversion (the engine's moves ${ideal} semitones in total).`;
   return { moves, maxLeap, total, ideal, smooth, comment };
 }
+
+/** One row of the Coach's move list: a drill, with every bar of the tune where it happens. */
+export interface CoachEntry {
+  /** The move the row drills: its first placement (in the reharm, if one is there). */
+  move: ReharmMove;
+  /** Every placement this row stands for, in order (`move` first). */
+  moveIds: string[];
+  /** The bars those placements start on, ascending and distinct. */
+  bars: number[];
+}
+
+export interface CoachGroup {
+  title: "In your reharm" | "Also found in this tune";
+  entries: CoachEntry[];
+}
+
+/**
+ * Two placements are the same drill when the same rule plays the same chords into the same target
+ * (e.g. A♭9 → Gm7 for D7 in bar 8 and again in bar 11 of a blues). What it replaced doesn't count:
+ * the drill plays the new chords and the resolution, so D7 and D7(♭9) struck out are one exercise.
+ */
+export function coachMoveKey(m: ReharmMove): string {
+  return `${m.ruleId}|${m.chords.map((c) => `${symbol(c)}:${c.beats}`).join(" ")}|${m.targetSymbol ?? ""}`;
+}
+
+/**
+ * The Coach's "What to drill" list: the reharm's moves first, then the rest of the accepted moves by
+ * position. A move that repeats elsewhere in the form is one row with all its bars, never two rows
+ * (a repeat in the "Also found" list folds into the reharm's row).
+ */
+export function coachMoveList(accepted: readonly ReharmMove[], pathway: readonly ReharmMove[]): CoachGroup[] {
+  const inReharm = new Set(pathway.map((m) => m.id));
+  const rest = accepted.filter((m) => !inReharm.has(m.id)).sort((a, b) => a.spanBeats.start - b.spanBeats.start || a.level - b.level);
+  const byKey = new Map<string, CoachEntry>();
+  const fold = (moves: readonly ReharmMove[]) => {
+    const fresh: CoachEntry[] = [];
+    for (const m of moves) {
+      const k = coachMoveKey(m);
+      const seen = byKey.get(k);
+      if (seen) {
+        seen.moveIds.push(m.id);
+        if (!seen.bars.includes(m.span.from.bar)) seen.bars = [...seen.bars, m.span.from.bar].sort((a, b) => a - b);
+        continue;
+      }
+      const entry: CoachEntry = { move: m, moveIds: [m.id], bars: [m.span.from.bar] };
+      byKey.set(k, entry);
+      fresh.push(entry);
+    }
+    return fresh;
+  };
+  const groups: CoachGroup[] = [
+    { title: "In your reharm", entries: fold(pathway) },
+    { title: "Also found in this tune", entries: fold(rest) },
+  ];
+  return groups.filter((g) => g.entries.length);
+}
