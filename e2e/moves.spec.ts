@@ -78,7 +78,7 @@ test("a first visit has two tabs, Study and Coach; the other tools wait under Mo
   // the heatmap panel joins Study after the first reharm you hear; until then it's a More tools item
   await expect(page.getByRole("button", { name: /Solo over it/ })).toHaveCount(0);
   await page.getByRole("button", { name: /More tools/ }).click();
-  const menu = page.getByRole("group", { name: "More tools" });
+  const menu = page.getByRole("dialog", { name: "More tools" });
   for (const tool of [/^Practice/, /^Voicings/, /^Changes/, /^Engine X-ray/, /^Solo heatmap/]) await expect(menu.getByRole("button", { name: tool })).toBeVisible();
   await menu.getByRole("button", { name: /^Solo heatmap/ }).click();
   const solo = page.getByRole("button", { name: /Solo over it/ });

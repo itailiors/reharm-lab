@@ -38,7 +38,7 @@ import { VoicingDock } from "./components/voicing/VoicingDock";
 import { ClipCard } from "./share/ClipCard";
 import { HiddenLineSlot } from "./components/line/HiddenLineSlot"; // [hidden-line]
 import { LevelDial, PedalLink } from "./components/LevelDial";
-import { MoreItem } from "./components/MoreMenu";
+import { MoreGroup, MoreItem } from "./components/MoreMenu";
 import { PrintSheet } from "./print/PrintSheet";
 import { usePrint } from "./print/usePrint";
 import { markReharmHeard, useMoreToolsStage } from "./learn/moreTools";
@@ -964,19 +964,49 @@ export function App() {
               onMode={setMode}
               more={(close) => (
                 <>
-                  {versions.length > 0 && (
+                  {/* right under Pages, so Share and Print show on a phone without a scroll */}
+                  <MoreGroup title="Keep and send">
                     <MoreItem
-                      icon="📌"
-                      label={`Your versions (${versions.length})`}
-                      hint="Every tune you've kept as your version, on the start card"
+                      icon="🔗"
+                      label="Share"
+                      hint="Copy a link to this reharm (tune, key, dial and your picks). It opens ready to play."
                       onClick={() => {
                         close();
-                        showVersions();
+                        void shareLink();
                       }}
                     />
-                  )}
+                    <MoreItem
+                      icon="🖨"
+                      label="Print or save as PDF"
+                      hint="The whole tune on paper: your reharm, the chords it replaced, and a line per move"
+                      onClick={() => {
+                        close();
+                        printSheet.print();
+                      }}
+                    />
+                    <MoreItem
+                      icon="🎧"
+                      label="Before & after clip"
+                      hint="Record a few bars as written, then your version, as a short audio clip to save or send"
+                      onClick={() => {
+                        close();
+                        setClipOpen(true);
+                      }}
+                    />
+                  </MoreGroup>
                   {/* Today's reharm and Daily live here, not in the toolbar, so the first screen stays calm */}
-                  <div>
+                  <MoreGroup title="Tunes to open">
+                    {versions.length > 0 && (
+                      <MoreItem
+                        icon="📌"
+                        label={`Your versions (${versions.length})`}
+                        hint="Every tune you've kept as your version, on the start card"
+                        onClick={() => {
+                          close();
+                          showVersions();
+                        }}
+                      />
+                    )}
                     {todaysReharm && (
                       <MoreItem
                         icon="☀"
@@ -997,93 +1027,70 @@ export function App() {
                         window.location.assign(DAILY_HUB_URL);
                       }}
                     />
-                  </div>
-                  {weekTune && (
+                    {weekTune && (
+                      <MoreItem
+                        icon="🎬"
+                        label="Tune of the week"
+                        hint={`${weekTune.note}, from the newest video. Opens ready to play.`}
+                        onClick={() => {
+                          close();
+                          window.location.assign(`${window.location.pathname}?week`);
+                        }}
+                      />
+                    )}
+                  </MoreGroup>
+                  <MoreGroup title="Look inside">
                     <MoreItem
-                      icon="🎬"
-                      label="Tune of the week"
-                      hint={`${weekTune.note}, from the newest video. Opens ready to play.`}
+                      icon="🔬"
+                      label="Engine X-ray & Proof"
+                      hint="How the engine decided, bar by bar, and its proofs run live"
                       onClick={() => {
                         close();
-                        window.location.assign(`${window.location.pathname}?week`);
+                        openDrawer("xray");
+                      }}
+                      onPointerEnter={() => void EngineXRay.preload().catch(() => {})}
+                    />
+                    <MoreItem
+                      icon="🎥"
+                      label="Harmonic X-Ray (beta)"
+                      hint="Film your hands: live chord names and voice-leading lines, recorded as a 9:16 clip"
+                      onClick={() => {
+                        close();
+                        countOpen("drawer.handcam");
+                        setHandcamOpen(true);
+                      }}
+                      onPointerEnter={() => void HandsCamPage.preload().catch(() => {})}
+                    />
+                    <MoreItem
+                      icon="🌡"
+                      label="Solo heatmap"
+                      hint="Which notes work over each chord, and what you played"
+                      onClick={() => {
+                        close();
+                        setSoloShown(true);
+                        setSoloOpen(true);
+                        requestAnimationFrame(() => document.getElementById("solo-panel")?.scrollIntoView({ block: "nearest", behavior: prefersReducedMotion() ? "auto" : "smooth" }));
                       }}
                     />
-                  )}
-                  <MoreItem
-                    icon="🔬"
-                    label="Engine X-ray & Proof"
-                    hint="How the engine decided, bar by bar, and its proofs run live"
-                    onClick={() => {
-                      close();
-                      openDrawer("xray");
-                    }}
-                    onPointerEnter={() => void EngineXRay.preload().catch(() => {})}
-                  />
-                  <MoreItem
-                    icon="🎥"
-                    label="Harmonic X-Ray (beta)"
-                    hint="Film your hands: live chord names and voice-leading lines, recorded as a 9:16 clip"
-                    onClick={() => {
-                      close();
-                      countOpen("drawer.handcam");
-                      setHandcamOpen(true);
-                    }}
-                    onPointerEnter={() => void HandsCamPage.preload().catch(() => {})}
-                  />
-                  <MoreItem
-                    icon="🌡"
-                    label="Solo heatmap"
-                    hint="Which notes work over each chord, and what you played"
-                    onClick={() => {
-                      close();
-                      setSoloShown(true);
-                      setSoloOpen(true);
-                      requestAnimationFrame(() => document.getElementById("solo-panel")?.scrollIntoView({ block: "nearest", behavior: prefersReducedMotion() ? "auto" : "smooth" }));
-                    }}
-                  />
-                  <MoreItem
-                    icon="🔗"
-                    label="Share"
-                    hint="Copy a link to this reharm (tune, key, dial and your picks). It opens ready to play."
-                    onClick={() => {
-                      close();
-                      void shareLink();
-                    }}
-                  />
-                  <MoreItem
-                    icon="🖨"
-                    label="Print or save as PDF"
-                    hint="The whole tune on paper: your reharm, the chords it replaced, and a line per move"
-                    onClick={() => {
-                      close();
-                      printSheet.print();
-                    }}
-                  />
-                  <MoreItem
-                    icon="🎧"
-                    label="Before & after clip"
-                    hint="Record a few bars as written, then your version, as a short audio clip to save or send"
-                    onClick={() => {
-                      close();
-                      setClipOpen(true);
-                    }}
-                  />
+                  </MoreGroup>
+                  {/* the desktop extras: shortcuts and the pedal (phones in practice have neither keys nor MIDI) */}
                   {!touchFirst && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        close();
-                        setHelpOpen(true);
-                      }}
-                      className="cursor-pointer rounded-full border-2 border-dashed border-ink-faint px-2.5 py-0.5 font-marker text-sm text-ink-soft hover:border-ink hover:text-ink"
-                      title="Keyboard shortcuts"
-                      aria-label="Keyboard shortcuts"
-                    >
-                      ⌨ <Kbd k="?" />
-                    </button>
+                    <div className="flex flex-wrap items-center gap-2 border-t-2 border-dashed border-ink-faint pt-3">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          close();
+                          setHelpOpen(true);
+                        }}
+                        className="cursor-pointer rounded-full border-2 border-dashed border-ink-faint px-2.5 py-0.5 font-marker text-sm text-ink-soft hover:border-ink hover:text-ink"
+                        title="Keyboard shortcuts"
+                        aria-label="Keyboard shortcuts"
+                      >
+                        ⌨ <Kbd k="?" />
+                      </button>
+                      <PedalLink />
+                    </div>
                   )}
-                  {/* a pedal needs MIDI: phones in practice have none, so it's a desktop-only tool */}
-                  {!touchFirst && <PedalLink />}
                 </>
               )}
             />

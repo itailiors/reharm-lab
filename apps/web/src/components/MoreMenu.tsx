@@ -1,68 +1,66 @@
-import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { pen } from "../design/tokens";
 
 /**
  * "⋯ More tools": the tabs a first visit doesn't need yet (Practice, Voicings, Changes) and the
- * page's occasional tools (Engine X-ray, the solo heatmap, Share, shortcuts, the pedal link),
- * folded behind one pill so the first view leads with the tune, the dial and the moves (P6
- * persona review: 45 controls above the fold; v1-focus item 2). A popover like ⚙: Esc or a click
- * outside closes it and focus goes back to the pill; picking an item closes it too. `dot` marks
- * it once, after the first reharm you heard, until it's opened.
+ * page's occasional tools (Engine X-ray, the solo heatmap, Share, Print, shortcuts, the pedal
+ * link), folded behind one pill so the first view leads with the tune, the dial and the moves (P6
+ * persona review: 45 controls above the fold; v1-focus item 2). The pill opens a drawer from the
+ * left with the tools under short headings (`MoreGroup`), Itai's phone notes (#92). Esc, ✕ or a
+ * click on the page behind closes it and focus goes back to the pill; picking an item closes it
+ * too. `dot` marks the pill once, after the first reharm you heard, until it's opened.
  */
 export function MoreMenu({ children, dot = false, onOpen }: { children: (close: () => void) => ReactNode; dot?: boolean; onOpen?: () => void }) {
   const [open, setOpen] = useState(false);
   const id = useId();
-  const root = useRef<HTMLDivElement>(null);
   const button = useRef<HTMLButtonElement>(null);
-
-  useEffect(() => {
-    if (!open) return;
-    const onDown = (e: PointerEvent) => {
-      if (!root.current?.contains(e.target as Node)) setOpen(false);
-    };
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key !== "Escape") return;
-      e.stopPropagation();
-      setOpen(false);
-      button.current?.focus();
-    };
-    document.addEventListener("pointerdown", onDown);
-    document.addEventListener("keydown", onKey, true);
-    return () => {
-      document.removeEventListener("pointerdown", onDown);
-      document.removeEventListener("keydown", onKey, true);
-    };
-  }, [open]);
-
-  // The pill can sit mid-row on a phone: slide the panel left so it never runs off the screen.
   const panel = useRef<HTMLDivElement>(null);
-  const [shift, setShift] = useState(0);
-  useLayoutEffect(() => {
-    if (!open || !panel.current) return setShift(0);
-    const r = panel.current.getBoundingClientRect();
-    const over = r.right - shift - (document.documentElement.clientWidth - 8);
-    setShift(Math.max(0, over));
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- measured once per open
-  }, [open]);
-  // a rotated phone or a narrower window would leave the old offset: close instead (width only,
-  // since a phone's address bar sliding away resizes the height on every scroll)
+  const closeButton = useRef<HTMLButtonElement>(null);
+
+  const close = (refocus = true) => {
+    setOpen(false);
+    if (refocus) button.current?.focus();
+  };
+
   useEffect(() => {
     if (!open) return;
-    const width = window.innerWidth;
-    const onResize = () => {
-      if (window.innerWidth !== width) setOpen(false);
+    closeButton.current?.focus();
+    const onKey = (e: KeyboardEvent) => {
+      // modal: no key reaches the page's shortcuts behind it (Space on ✕ mustn't start the band);
+      // the default action stays, so Space and Enter still press the focused button
+      e.stopPropagation();
+      if (e.key === "Escape") {
+        setOpen(false);
+        button.current?.focus();
+        return;
+      }
+      // modal: Tab wraps inside the drawer
+      if (e.key !== "Tab" || !panel.current) return;
+      const items = panel.current.querySelectorAll<HTMLElement>("button:not([disabled]), a[href], input, select");
+      const first = items[0];
+      const last = items[items.length - 1];
+      if (!first || !last) return;
+      if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
+      }
     };
-    window.addEventListener("resize", onResize);
-    return () => window.removeEventListener("resize", onResize);
+    document.addEventListener("keydown", onKey, true);
+    return () => document.removeEventListener("keydown", onKey, true);
   }, [open]);
 
   return (
-    <div ref={root} className="relative shrink-0">
+    <div className="relative shrink-0">
       <button
         ref={button}
         type="button"
         aria-expanded={open}
-        aria-controls={id}
+        aria-controls={open ? id : undefined}
+        aria-haspopup="dialog"
         onClick={() => {
           if (!open) onOpen?.();
           setOpen(!open);
@@ -80,22 +78,54 @@ export function MoreMenu({ children, dot = false, onOpen }: { children: (close: 
           </span>
         )}
       </button>
-      <div
-        ref={panel}
-        id={id}
-        hidden={!open}
-        style={shift ? { transform: `translateX(-${shift}px)` } : undefined}
-        role="group"
-        aria-label="More tools"
-        className="absolute left-0 top-full z-40 mt-2 flex w-max max-w-[min(20rem,calc(100vw-2rem))] flex-col items-start gap-2 rounded-lg border-2 border-ink bg-paper-light p-3 shadow-[3px_3px_0_var(--color-ink)]"
-      >
-        {open && children(() => setOpen(false))}
-      </div>
+      {open &&
+        createPortal(
+          // a portal, so no transformed header can trap the fixed drawer inside itself
+          <div className="fixed inset-0 z-50 flex bg-ink/20" onClick={() => close()}>
+            <div
+              ref={panel}
+              id={id}
+              role="dialog"
+              aria-modal="true"
+              aria-label="More tools"
+              onClick={(e) => e.stopPropagation()}
+              className="more-drawer flex h-full w-[min(20rem,calc(100vw-3rem))] flex-col gap-3 overflow-y-auto overscroll-contain border-r-2 border-ink bg-paper-light p-4"
+            >
+              <header className="flex items-center justify-between gap-3">
+                <h2 className="font-marker text-xl font-bold uppercase">More tools</h2>
+                <button
+                  ref={closeButton}
+                  type="button"
+                  onClick={() => close()}
+                  aria-label="Close"
+                  className="tap-lg cursor-pointer font-marker text-2xl leading-none hover:rotate-6"
+                >
+                  ✕
+                </button>
+              </header>
+              {children(() => close(false))}
+            </div>
+          </div>,
+          document.body,
+        )}
     </div>
   );
 }
 
-/** A tool in the More tools menu: a pill with a short line of what it's for. */
+/** A heading and its tools inside the More tools drawer. */
+export function MoreGroup({ title, children }: { title: string; children: ReactNode }) {
+  const id = useId();
+  return (
+    <section aria-labelledby={id} className="flex flex-col gap-1 border-t-2 border-dashed border-ink-faint pt-2">
+      <h3 id={id} className="px-2 font-marker text-sm font-bold uppercase text-ink-soft">
+        {title}
+      </h3>
+      {children}
+    </section>
+  );
+}
+
+/** A tool in the More tools drawer: a row with a short line of what it's for. */
 export function MoreItem({ icon, label, hint, onClick, onPointerEnter }: { icon: string; label: string; hint: string; onClick: () => void; onPointerEnter?: () => void }) {
   return (
     <button
