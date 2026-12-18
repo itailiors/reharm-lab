@@ -19,6 +19,7 @@ import { roadOf } from "./roadModel";
 import { useChangesGame } from "./useChangesGame";
 import { levelFor, useChangesProgress, type ChangesProgress } from "./useChangesProgress";
 import { oneOf, readObject, writeJson } from "../../storage";
+import { MIDI_HELP, MIDI_LABEL } from "../../midi/midiLabels";
 
 /*
  * The Changes tab: harmony games with sound. Its first game is "Make the Changes": you're on a
@@ -151,10 +152,11 @@ export function ChangesPage({ midi, onMode, review = null }: Props) {
             <button
               type="button"
               onClick={midi.connect}
-              disabled={midi.status === "connected" || midi.status === "requesting"}
+              disabled={midi.status === "connected" || midi.status === "requesting" || midi.status === "unsupported"}
+            title={MIDI_HELP[midi.status]}
               className="cursor-pointer rounded-full border-2 border-dashed border-ink-soft px-3 py-0.5 font-marker text-sm hover:bg-paper-shade disabled:cursor-default"
             >
-              🎹 {midi.status === "connected" ? "MIDI connected" : midi.status === "requesting" ? "Connecting…" : "Connect MIDI"}
+              🎹 {MIDI_LABEL[midi.status]}
             </button>
           )}
           {midi.status === "connected" && <MidiMonitorToggle compact />}

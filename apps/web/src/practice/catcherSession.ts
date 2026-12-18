@@ -21,9 +21,16 @@ export interface CatcherSetup {
   loop: { start: number; end: number };
   /** Move ids the band is playing (the reharm pathway): never caught. */
   active: Iterable<string>;
+  /**
+   * A strike this soon (in beats) after the last one that still holds all its notes is the same
+   * chord arriving hand by hand or rolled: it replaces the partial strike, at the partial's beat.
+   * The strike grouper reports the left hand alone once its 45 ms settle passes, and a partial
+   * that spells no chord would veto the move. 0 (the default) never merges.
+   */
+  rollBeats?: number;
 }
 
-export function createCatcherSession({ tune, moves, loop, active }: CatcherSetup): CatcherSession {
+export function createCatcherSession({ tune, moves, loop, active, rollBeats = 0 }: CatcherSetup): CatcherSession {
   const activeIds = [...active];
   const endOf = new Map(moves.map((m) => [m.id, m.spanBeats.end]));
   const seam = loop.end - ANTICIPATION_BEATS;
@@ -51,7 +58,12 @@ export function createCatcherSession({ tune, moves, loop, active }: CatcherSetup
   const step = (beat: number, s?: Strike) => {
     const closing = rollover(beat);
     last = beat;
-    if (s) pass.push(s);
+    if (s) {
+      const prev = pass[pass.length - 1];
+      const rolled = prev && s.beat >= prev.beat && s.beat - prev.beat <= rollBeats && prev.notes.every((n) => s.notes.includes(n));
+      if (rolled) pass[pass.length - 1] = { beat: prev.beat, notes: s.notes };
+      else pass.push(s);
+    }
     // a strike in the last eighth before the seam belongs to the next pass: leave it out of this one
     return [...closing, ...confirm(beat, pass.filter((x) => x.beat < seam))];
   };

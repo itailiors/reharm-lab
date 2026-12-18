@@ -236,7 +236,7 @@ export function useMidi(onNote?: (e: MidiNoteEvent) => void) {
       };
       attach();
     } catch (err) {
-      // The pill already says "MIDI access denied"; keep the production console empty.
+      // The pill already says "MIDI blocked by the browser"; keep the production console empty.
       debug("[MIDI] access denied", err);
       setStatus("denied");
     }

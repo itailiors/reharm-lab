@@ -38,6 +38,8 @@ const catchText = (c: Catch) => `🕵️ Caught: ${c.title} · bar ${c.bar}, in 
 /** The settle window `useChordStrikes` waits before a strike is reported: the strike began this long before. */
 const SETTLE_MS = 45;
 const TICK_MS = 250;
+/** Notes of one chord can arrive this far apart (hands not quite together, a roll) and still be one strike. */
+const ROLL_MS = 150;
 
 export function useHarmonyCatcher(opts: {
   tune: Tune;
@@ -62,9 +64,9 @@ export function useHarmonyCatcher(opts: {
   const session = useRef<CatcherSession | null>(null);
   useEffect(() => {
     session.current = listening
-      ? createCatcherSession({ tune, moves, loop: { start: (loop.startBar - 1) * bpb, end: loop.endBar * bpb }, active: activeKey ? activeKey.split("|") : [] })
+      ? createCatcherSession({ tune, moves, loop: { start: (loop.startBar - 1) * bpb, end: loop.endBar * bpb }, active: activeKey ? activeKey.split("|") : [], rollBeats: (ROLL_MS / 1000) * (tempo / 60) })
       : null;
-  }, [listening, tune, moves, loop.startBar, loop.endBar, bpb, activeKey]);
+  }, [listening, tune, moves, loop.startBar, loop.endBar, bpb, activeKey, tempo]);
 
   const announce = (caught: Catch[]) =>
     caught.forEach((c) => {
