@@ -32,6 +32,8 @@ interface ReaderOptions {
   /** Origins allowed to call it from a browser, such as https://itailiors.github.io. */
   origins: string[];
   quota: QuotaOptions;
+  /** Whether the usage file is on a mounted volume (`onVolume`); false shows as "ephemeral" in /health. */
+  usageOnVolume?: boolean | null;
   /** Tests pass a stub client. */
   deps?: Pick<ReadDeps, "client">;
 }
@@ -91,6 +93,9 @@ export async function createApp(opts: AppOptions) {
       model: opts.demo ? null : MODEL,
       anthropicKey: opts.demo && !readerOn ? "unused" : process.env.ANTHROPIC_API_KEY ? "set" : "missing",
       reader: readerOn ? "on" : "off",
+      // the monthly budget's file. Anything but "saved" on a host means a restart or redeploy resets the cap:
+      // "not saved" (can't write it) or "ephemeral" (written to the container's own disk, no volume mounted)
+      readerUsage: readerOn ? (quota.usage === "saved" && reader.usageOnVolume === false ? "ephemeral" : quota.usage) : undefined,
       tunes: repo ? repo.countTunes() : 1,
       demoExplanations: opts.demo ? (demoFile ? `${Object.keys(demoFile.explanations).length} (${demoFile.source})` : "engine text only") : undefined,
     }),

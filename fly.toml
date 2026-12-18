@@ -1,0 +1,43 @@
+# Fly.io config for the hosted chord reader (docs/deploy-reader.md). Deploy from the repo root: fly deploy
+# `app` must be unique on Fly: change it if the name is taken, then use the new URL for VITE_READER_URL.
+app = "reharm-reader"
+primary_region = "fra"
+
+[build]
+  dockerfile = "apps/api/Dockerfile"
+
+[env]
+  # Who may call the reader from a browser (comma-separated). The image already sets DEMO_MODE,
+  # READ_CHART_PUBLIC and READ_USAGE_FILE=/data/read-usage.json.
+  READ_CHART_ORIGINS = "https://itailiors.github.io"
+  READ_MONTHLY_USD = "5"
+  READ_PAGES_PER_VISITOR_DAY = "30"
+
+# The month's spend survives restarts and deploys only on this volume. Without it the $ cap resets.
+[mounts]
+  source = "reader_data"
+  destination = "/data"
+  initial_size = "1gb"
+
+[http_service]
+  internal_port = 8787
+  force_https = true
+  # sleeps when idle (no compute billed while stopped) and wakes on the next request
+  auto_stop_machines = "stop"
+  auto_start_machines = true
+  min_machines_running = 0
+  [http_service.concurrency]
+    type = "requests"
+    soft_limit = 10
+    hard_limit = 20
+
+  [[http_service.checks]]
+    method = "GET"
+    path = "/api/health"
+    interval = "60s"
+    timeout = "5s"
+    grace_period = "15s"
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "512mb"
