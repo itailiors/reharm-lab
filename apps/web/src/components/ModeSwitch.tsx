@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { markMoreToolsSeen, useMoreToolsStage } from "../learn/moreTools";
-import { MoreItem, MoreMenu } from "./MoreMenu";
+import { MoreGroup, MoreItem, MoreMenu } from "./MoreMenu";
 import { SettingsMenu } from "./SettingsMenu";
 import { onTabListKey } from "./tabKeys";
 
@@ -36,8 +36,8 @@ const TABS: readonly AppMode[] = ["study", "coach"];
 const MORE: readonly AppMode[] = ["practice", "voicings", "changes"];
 
 /**
- * Study and Coach as tabs, then "⋯ More tools" (Practice, Voicings, Changes, plus whatever the
- * page adds in `more`: Study's X-ray, heatmap and Share), then the ⚙ settings menu. On a page
+ * Study and Coach as tabs, then "⋯ More tools" (Pages: Practice, Voicings, Changes, plus the
+ * groups the page adds in `more`: Study's X-ray, heatmap, Share, Print), then the ⚙ settings menu. On a page
  * from More tools, that page shows as a third tab, so you can see where you are.
  */
 export function ModeSwitch({ mode, onMode, more }: { mode: AppMode; onMode: (m: AppMode) => void; more?: (close: () => void) => ReactNode }) {
@@ -49,19 +49,21 @@ export function ModeSwitch({ mode, onMode, more }: { mode: AppMode; onMode: (m: 
       <MoreMenu dot={stage === "heard"} onOpen={markMoreToolsSeen}>
         {(close) => (
           <>
-            {MORE.filter((m) => m !== mode).map((m) => (
-              <MoreItem
-                key={m}
-                icon={MODES[m].icon}
-                label={MODES[m].label}
-                hint={MODES[m].hint}
-                onClick={() => {
-                  close();
-                  onMode(m);
-                }}
-              />
-            ))}
-            {more && <div className="flex w-full flex-col items-start gap-2 border-t-2 border-dashed border-ink-faint pt-2">{more(close)}</div>}
+            <MoreGroup title="Pages">
+              {MORE.filter((m) => m !== mode).map((m) => (
+                <MoreItem
+                  key={m}
+                  icon={MODES[m].icon}
+                  label={MODES[m].label}
+                  hint={MODES[m].hint}
+                  onClick={() => {
+                    close();
+                    onMode(m);
+                  }}
+                />
+              ))}
+            </MoreGroup>
+            {more?.(close)}
           </>
         )}
       </MoreMenu>

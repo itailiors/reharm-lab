@@ -58,11 +58,26 @@ test("first viewport: one line says what the demo is; on a phone one tap reaches
   }
   await expect(card.getByRole("heading", { level: 3 })).toBeInViewport();
   await expect(card.getByRole("button", { name: /^▶?\s*Before$/ })).toBeInViewport();
-  // the other tabs and the occasional tools wait behind "⋯ More tools"
-  await page.getByRole("button", { name: /More tools/ }).click();
-  await expect(page.getByRole("group", { name: "More tools" }).getByRole("button", { name: /Share/ })).toBeVisible();
+  // the other tabs and the occasional tools wait behind "⋯ More tools", a drawer from the left with the tools under headings
+  const pill = page.getByRole("button", { name: /More tools/ });
+  await pill.click();
+  const drawer = page.getByRole("dialog", { name: "More tools" });
+  for (const group of ["Pages", "Tunes to open", "Look inside", "Keep and send"]) await expect(drawer.getByRole("heading", { name: group })).toBeVisible();
+  await expect(drawer.getByRole("region", { name: "Keep and send" }).getByRole("button", { name: /Share/ })).toBeVisible();
+  // it slides in from the left edge and settles there
+  await expect.poll(async () => (await drawer.boundingBox())?.x).toBe(0);
+  // it's modal: the page's own keys (↑ turns the dial) don't reach the page behind it
+  const level = page.getByRole("radio", { checked: true }).first();
+  const before = await level.textContent();
+  await page.keyboard.press("ArrowUp");
+  await expect(level).toHaveText(before ?? "");
   await page.keyboard.press("Escape");
-  await expect(page.getByRole("group", { name: "More tools" })).toBeHidden();
+  await expect(drawer).toBeHidden();
+  await expect(pill).toBeFocused();
+  // a tap on the page beside it closes it too
+  await pill.click();
+  await page.mouse.click((page.viewportSize()?.width ?? 400) - 10, 300);
+  await expect(drawer).toBeHidden();
 });
 
 test("on a phone the lead sheet folds to bars 1–4; a move past bar 4 unfolds it. Desktops never fold", async ({ page }) => {

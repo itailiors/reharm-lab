@@ -4,7 +4,7 @@ test("More tools opens the before-and-after clip card, which names the bars it w
   await page.goto("/?tune=i-got-rhythm&level=3");
   await expect(page.getByRole("heading", { level: 1, name: "I Got Rhythm" })).toBeVisible();
   await page.getByRole("button", { name: /More tools/ }).click();
-  await page.getByRole("group", { name: "More tools" }).getByRole("button", { name: /^🎧 ?Before & after clip|Before & after clip/ }).click();
+  await page.getByRole("dialog", { name: "More tools" }).getByRole("button", { name: /^🎧 ?Before & after clip|Before & after clip/ }).click();
   const card = page.locator("[data-clip-card]");
   await expect(card).toBeVisible();
   await expect(card).toContainText(/Bars \d+–\d+, first as written, then your version/);

@@ -8,7 +8,7 @@ test("Print or save as PDF puts the whole reharmed tune on the page, alone, and 
     window.print = () => window.dispatchEvent(new Event("beforeprint"));
   });
   await page.getByRole("button", { name: /More tools/ }).click();
-  await page.getByRole("group", { name: "More tools" }).getByRole("button", { name: /Print or save as PDF/ }).click();
+  await page.getByRole("dialog", { name: "More tools" }).getByRole("button", { name: /Print or save as PDF/ }).click();
 
   const sheet = page.locator(".print-sheet");
   await expect(sheet).toHaveCount(1);

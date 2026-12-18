@@ -224,8 +224,24 @@ html {
   transition: transform 70ms linear;
 }
 
+/* ⋯ More tools: the drawer slides in from the left edge */
+@keyframes more-drawer-in {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: none;
+  }
+}
+.more-drawer {
+  animation: more-drawer-in 220ms ease-out;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-ink-in {
+    animation: none;
+  }
+  .more-drawer {
     animation: none;
   }
   /* no growing/shrinking: the blot just appears on the beat */
