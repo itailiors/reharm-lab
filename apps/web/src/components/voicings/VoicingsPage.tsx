@@ -54,6 +54,7 @@ import { oneOf, readObject, writeJson } from "../../storage";
 import { DrillRibbon } from "./DrillRibbon";
 import { HeadSheet } from "./HeadSheet";
 import { GuideTag, HandTag, Pills } from "./VoicingsParts";
+import { MIDI_HELP, MIDI_LABEL } from "../../midi/midiLabels";
 
 /*
  * The Voicings tab: a shape library. Pick a chord (or a ii–V–I), pick a voicing family, and see
@@ -501,10 +502,11 @@ export function VoicingsPage({ midi, onMode, review = null, tune, onOpenReferenc
             <button
               type="button"
               onClick={midi.connect}
-              disabled={midi.status === "connected" || midi.status === "requesting"}
+              disabled={midi.status === "connected" || midi.status === "requesting" || midi.status === "unsupported"}
+            title={MIDI_HELP[midi.status]}
               className="cursor-pointer rounded-full border-2 border-dashed border-ink-soft px-3 py-0.5 font-marker text-sm hover:bg-paper-shade disabled:cursor-default"
             >
-              🎹 {midi.status === "connected" ? "MIDI connected" : midi.status === "requesting" ? "Connecting…" : "Connect MIDI"}
+              🎹 {MIDI_LABEL[midi.status]}
             </button>
           )}
           {midi.status === "connected" && <MidiMonitorToggle compact />}

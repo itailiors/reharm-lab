@@ -40,6 +40,7 @@ import { ImprovMode } from "./ImprovMode";
 import { useHarmonyCatcher } from "../../practice/useHarmonyCatcher";
 import { recordCatch } from "../../library/catches";
 import { chartId } from "../../library/practice";
+import { MIDI_LABEL } from "../../midi/midiLabels";
 
 interface Props {
   tune: Tune;
@@ -325,7 +326,7 @@ export function PracticeMode(p: Props) {
           {p.loopSelection && " · looping the move"}
         </span>
         <span className="relative font-marker text-sm text-ink-soft">
-          🎹 {p.midi.status === "connected" ? p.midi.devices[0] : p.midi.status === "requesting" ? "connecting…" : p.midi.status === "unsupported" && touchFirst ? "play along on your own piano" : "no MIDI"}
+          🎹 {p.midi.status === "connected" ? p.midi.devices[0] : p.midi.status === "requesting" ? "connecting…" : p.midi.status === "unsupported" && touchFirst ? "play along on your own piano" : p.midi.status === "unsupported" || p.midi.status === "denied" ? MIDI_LABEL[p.midi.status] : "no MIDI"}
           <HeldNotes />
         </span>
         {p.midi.status === "connected" ? <MidiMonitorToggle compact /> : !touchFirst && <QwertyToggle compact />}

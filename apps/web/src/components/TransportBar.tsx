@@ -11,6 +11,7 @@ import { QwertyToggle } from "./QwertyToggle";
 import { useRevealState } from "./Reveal";
 import { TrioMixer } from "./TrioMixer";
 import { VolumeMixer } from "./VolumeMixer";
+import { MIDI_HELP, MIDI_LABEL } from "../midi/midiLabels";
 
 interface Props {
   status: PlaybackStatus;
@@ -28,14 +29,6 @@ interface Props {
   countIn: { bars: CountInBars; onChange: (b: CountInBars) => void };
 }
 
-const MIDI_TEXT: Record<MidiStatus, string> = {
-  idle: "Connect MIDI",
-  unsupported: "MIDI not supported in this browser",
-  requesting: "Asking for MIDI…",
-  connected: "MIDI",
-  "no-devices": "No MIDI devices found",
-  denied: "MIDI access denied",
-};
 
 /** Play / tempo / loop / MIDI, styled as pencil marks in the lead sheet's margin. */
 export function TransportBar({ status, source, bandSource = null, onToggle, tempo, onTempo, loopSelection, onLoopSelection, canLoopSelection, midi, pulse, countIn }: Props) {
@@ -119,9 +112,9 @@ export function TransportBar({ status, source, bandSource = null, onToggle, temp
             onClick={midi.connect}
             disabled={midi.status === "unsupported" || midi.status === "requesting"}
             className="cursor-pointer rounded-full border-2 border-dashed border-ink-soft px-3 py-0.5 text-sm hover:bg-paper-shade disabled:cursor-default"
-            title={midi.devices.join(", ") || undefined}
+            title={midi.devices.join(", ") || MIDI_HELP[midi.status]}
           >
-            🎹 {MIDI_TEXT[midi.status]}
+            🎹 {midi.status === "connected" ? "MIDI" : MIDI_LABEL[midi.status]}
             {midi.status === "connected" && `: ${midi.devices[0]}${midi.devices.length > 1 ? ` +${midi.devices.length - 1}` : ""}`}
             <HeldNotes />
           </button>

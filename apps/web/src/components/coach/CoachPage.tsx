@@ -44,6 +44,7 @@ import { DueDot } from "../learn/PathChip";
 import { useEscapeCapture } from "../learn/useEscapeCapture";
 import { onTabListKey } from "../tabKeys";
 import { countOpen } from "../../usage/panelOpens";
+import { MIDI_HELP, MIDI_LABEL } from "../../midi/midiLabels";
 
 /** Phones (spec §A "Layout"): the rail becomes a "Your path ▾" sheet plus a row of Next up chips. */
 const PHONE = "(max-width: 767.98px)";
@@ -386,10 +387,11 @@ export function CoachPage({ tune, accepted, pathway, initial, midi, onMode, onPr
           <button
             type="button"
             onClick={midi.connect}
-            disabled={midi.status === "connected" || midi.status === "requesting"}
+            disabled={midi.status === "connected" || midi.status === "requesting" || midi.status === "unsupported"}
+            title={MIDI_HELP[midi.status]}
             className="ml-auto cursor-pointer rounded-full border-2 border-dashed border-ink-soft px-3 py-0.5 font-marker text-sm hover:bg-paper-shade disabled:cursor-default"
           >
-            🎹 {midi.status === "connected" ? "MIDI connected" : midi.status === "requesting" ? "Connecting…" : "Connect MIDI"}
+            🎹 {MIDI_LABEL[midi.status]}
           </button>
         )}
         {midi.status === "connected" && <MidiMonitorToggle compact />}

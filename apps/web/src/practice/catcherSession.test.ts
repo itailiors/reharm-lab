@@ -78,4 +78,29 @@ describe("catcherSession: live Harmony Catcher bookkeeping", () => {
     }
     expect(heard).toEqual([backdoor.id, backdoor.id, backdoor.id]);
   });
+  it("a chord played hand by hand (the left hand's shell first, the right hand 60 ms later) still catches", () => {
+    // useChordStrikes reports the left hand alone once its 45 ms settle passes, then the whole chord:
+    // the partial strike spells no chord, and it used to veto the move
+    const rollBeats = 0.15 * (120 / 60); // 150 ms at 120 bpm
+    const s = createCatcherSession({ tune, moves, loop: whole, active: [], rollBeats });
+    const heard: string[] = [];
+    for (const x of chorus(backdoor)) {
+      heard.push(...s.strike(x.beat, x.notes.slice(0, 2)).map((c) => c.moveId));
+      heard.push(...s.strike(x.beat + 0.12, x.notes).map((c) => c.moveId));
+    }
+    heard.push(...s.tick(total - 0.6).map((c) => c.moveId));
+    expect(heard).toEqual([backdoor.id]);
+  });
+
+  it("a new chord that merely shares notes with the last one is a new strike, not a roll", () => {
+    const s = createCatcherSession({ tune, moves, loop: whole, active: [], rollBeats: 0.3 });
+    const heard: string[] = [];
+    for (const x of chorus(backdoor)) {
+      heard.push(...s.strike(x.beat, x.notes).map((c) => c.moveId));
+      // the same chord again a beat later (comping a Charleston): two strikes, both fit
+      heard.push(...s.strike(x.beat + 1, x.notes).map((c) => c.moveId));
+    }
+    heard.push(...s.tick(total - 0.6).map((c) => c.moveId));
+    expect(heard).toEqual([backdoor.id]);
+  });
 });
