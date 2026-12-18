@@ -4,7 +4,7 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { createApp } from "../src/app";
 import type { ReadClient } from "../src/readChart";
-import { callCostUsd, ReadQuota, RESERVE_USD } from "../src/readQuota";
+import { callCostUsd, onVolume, ReadQuota, RESERVE_USD } from "../src/readQuota";
 
 const DAY = 24 * 60 * 60 * 1000;
 const at = (iso: string) => () => Date.parse(iso);
@@ -55,6 +55,29 @@ describe("ReadQuota", () => {
     expect(JSON.parse(readFileSync(usageFile, "utf8"))).toEqual({ month: "2026-12", usd: 1 });
     expect(new ReadQuota({ perVisitorPerDay: 100, monthlyUsd: 1, usageFile, now: at("2026-12-20T00:00:00Z") }).take("a")).toMatchObject({ reason: "monthly" });
     expect(new ReadQuota({ perVisitorPerDay: 100, monthlyUsd: 1, usageFile, now: at("2027-01-02T00:00:00Z") }).take("a")).toBeNull();
+  });
+
+  it("writes the spend file at start and says whether it could", () => {
+    const dir = mkdtempSync(path.join(tmpdir(), "reharm-quota-"));
+    const usageFile = path.join(dir, "data", "usage.json");
+    const q = new ReadQuota({ perVisitorPerDay: 100, monthlyUsd: 5, usageFile, now: at("2026-12-14T00:00:00Z") });
+    expect(q.usage).toBe("saved");
+    expect(JSON.parse(readFileSync(usageFile, "utf8"))).toEqual({ month: "2026-12", usd: 0 });
+    // a path under a file can't be created: the cap would reset on restart, and the status says so
+    const blocked = new ReadQuota({ perVisitorPerDay: 100, monthlyUsd: 5, usageFile: path.join(usageFile, "x.json") });
+    expect(blocked.usage).toBe("not saved");
+    expect(new ReadQuota({ perVisitorPerDay: 100, monthlyUsd: 5 }).usage).toBe("memory");
+  });
+
+  it("tells a volume from the container's own disk", () => {
+    // /proc/self/mountinfo lines: the 5th field is the mount point
+    const line = (point: string) => `1 2 0:1 / ${point} rw - overlay overlay rw`;
+    const container = [line("/"), line("/proc"), line("/dev")].join("\n");
+    expect(onVolume("/data/read-usage.json", container)).toBe(false);
+    expect(onVolume("/data/read-usage.json", `${container}\n${line("/data")}`)).toBe(true);
+    expect(onVolume("/data/sub/read-usage.json", `${container}\n${line("/data")}`)).toBe(true);
+    expect(onVolume("/database/read-usage.json", `${container}\n${line("/data")}`)).toBe(false);
+    expect(onVolume("/data/x.json", "")).toBeNull();
   });
 
   it("prices calls by model, and an unknown one high", () => {

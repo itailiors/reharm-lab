@@ -10,6 +10,7 @@ try {
 
 const { createApp } = await import("./app");
 const { MODEL } = await import("./explain");
+const { onVolume } = await import("./readQuota");
 
 // DEMO_MODE=true (hosting) or --demo (local, works in every shell)
 const demo = process.env.DEMO_MODE === "true" || process.argv.includes("--demo");
@@ -17,16 +18,23 @@ const demo = process.env.DEMO_MODE === "true" || process.argv.includes("--demo")
 // the static demo calls), to the origins in READ_CHART_ORIGINS (comma-separated).
 const num = (v: string | undefined, fallback: number) => (v && Number.isFinite(Number(v)) && Number(v) >= 0 ? Number(v) : fallback);
 const readerPublic = process.env.READ_CHART_PUBLIC === "true";
+// the month's spend survives a restart; next to the database, never inside it
+const usageFile = process.env.READ_USAGE_FILE || fileURLToPath(new URL("../data/read-usage.json", import.meta.url));
+// a hosted reader must keep it on a volume: on the container's own disk a redeploy resets the cap
+const usageOnVolume = readerPublic ? onVolume(usageFile) : null;
+if (usageOnVolume === false) {
+  console.warn(`[read-chart] WARNING: ${usageFile} is not on a mounted volume, so a redeploy resets the monthly cap. Mount a volume there.`);
+}
 const { app, dbFile } = await createApp({
   demo,
   reader: {
     public: readerPublic,
+    usageOnVolume,
     origins: (process.env.READ_CHART_ORIGINS ?? "https://itailiors.github.io").split(",").map((o) => o.trim()).filter(Boolean),
     quota: {
       perVisitorPerDay: num(process.env.READ_PAGES_PER_VISITOR_DAY, 30),
       monthlyUsd: num(process.env.READ_MONTHLY_USD, 5),
-      // the month's spend survives a restart; next to the database, never inside it
-      usageFile: process.env.READ_USAGE_FILE || fileURLToPath(new URL("../data/read-usage.json", import.meta.url)),
+      usageFile,
     },
   },
 });

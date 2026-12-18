@@ -30,6 +30,28 @@ export function callCostUsd(model: string, usage: { input_tokens: number; output
   return (usage.input_tokens * inp + usage.output_tokens * out) / 1_000_000;
 }
 
+/**
+ * Whether `file` sits on a mounted volume rather than the container's own disk, from Linux's
+ * /proc/self/mountinfo: the deepest mount point above it must not be "/". A container's own disk is
+ * writable too, but a redeploy wipes it, and the monthly cap with it. null when it can't be told
+ * (not Linux): then nothing is claimed either way.
+ */
+export function onVolume(file: string, mountinfo?: string): boolean | null {
+  let info = mountinfo;
+  if (info === undefined) {
+    try {
+      info = readFileSync("/proc/self/mountinfo", "utf8");
+    } catch {
+      return null;
+    }
+  }
+  const dir = path.posix.resolve(path.posix.dirname(file));
+  const points = info.split("\n").map((l) => l.split(" ")[4]).filter((m): m is string => !!m);
+  const under = points.filter((m) => m === "/" || dir === m || dir.startsWith(`${m}/`));
+  if (!under.length) return null;
+  return under.reduce((a, b) => (b.length > a.length ? b : a)) !== "/";
+}
+
 export type QuotaRefusal = { reason: "visitor" | "monthly"; message: string };
 
 /**
@@ -44,6 +66,8 @@ export class ReadQuota {
   /** Pages being read right now; each holds RESERVE_USD of the budget. */
   private inFlight = 0;
   private readonly now: () => number;
+  /** Whether the month's spend could be written to `usageFile` (checked at start, then on every spend). */
+  private saved = false;
 
   constructor(private readonly opts: QuotaOptions) {
     this.now = opts.now ?? Date.now;
@@ -55,6 +79,26 @@ export class ReadQuota {
       } catch {
         // no file yet, or an unreadable one: start the month at zero
       }
+      // write it now, so a path that can't be written (a missing or read-only volume) shows at start and in
+      // /api/health instead of silently forgetting the month's spend at the next restart
+      this.save();
+    }
+  }
+
+  /** Where the month's spend lives: "saved" (the file is writable), "not saved" (it isn't), or "memory" (no file). */
+  get usage(): "saved" | "not saved" | "memory" {
+    return !this.opts.usageFile ? "memory" : this.saved ? "saved" : "not saved";
+  }
+
+  private save() {
+    if (!this.opts.usageFile) return;
+    try {
+      mkdirSync(path.dirname(this.opts.usageFile), { recursive: true });
+      writeFileSync(this.opts.usageFile, JSON.stringify(this.spend));
+      this.saved = true;
+    } catch (err) {
+      this.saved = false;
+      console.error("[read-chart] couldn't save the month's spend", err instanceof Error ? err.message : err);
     }
   }
 
@@ -95,12 +139,6 @@ export class ReadQuota {
   spent(usd: number) {
     if (this.spend.month !== this.month()) this.spend = { month: this.month(), usd: 0 };
     this.spend.usd += usd;
-    if (!this.opts.usageFile) return;
-    try {
-      mkdirSync(path.dirname(this.opts.usageFile), { recursive: true });
-      writeFileSync(this.opts.usageFile, JSON.stringify(this.spend));
-    } catch (err) {
-      console.error("[read-chart] couldn't save the month's spend", err instanceof Error ? err.message : err);
-    }
+    this.save();
   }
 }

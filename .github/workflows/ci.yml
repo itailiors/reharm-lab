@@ -50,8 +50,13 @@ jobs:
       - name: Build web app
         run: npm run build
 
+      # Without the hosted reader: the e2e suite runs on this build and must never send a page to it
       - name: Build read-only demo
         run: npm run build:demo
+
+      # The hosted reader's image (apps/api/Dockerfile) still builds; nothing is pushed or deployed.
+      - name: Build chord reader image
+        run: docker build -f apps/api/Dockerfile -t reharm-reader .
 
       # End-to-end golden paths against the demo just built (never the API, so no database)
       - name: Cache Playwright's Chromium
@@ -88,6 +93,15 @@ jobs:
           name: reharm-lab-demo
           path: apps/web/dist-demo
           retention-days: 14
+
+      # The published demo calls the hosted chord reader when the repo variable VITE_READER_URL is set
+      # (Settings → Secrets and variables → Actions → Variables; docs/deploy-reader.md). Rebuilt only for
+      # Pages, after the e2e suite passed on the build without it. Unset, the demo offers no reading.
+      - name: Rebuild demo with the hosted chord reader
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.VITE_READER_URL != ''
+        run: npm run build:demo
+        env:
+          VITE_READER_URL: ${{ vars.VITE_READER_URL }}
 
       # Only main is published; branches and PRs stop at the checks above.
       - name: Package demo for GitHub Pages

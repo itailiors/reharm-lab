@@ -14,6 +14,7 @@ paths:
   - The page is never stored or logged; logs carry token counts only.
   - Limits (`readQuota.ts`): `READ_PAGES_PER_VISITOR_DAY` (30, in memory) and `READ_MONTHLY_USD` ($5, estimated from token usage, kept in `READ_USAGE_FILE`, default `data/read-usage.json`).
   - Off in `--demo` unless `READ_CHART_PUBLIC=true`, which also turns on CORS for `READ_CHART_ORIGINS` (default `https://itailiors.github.io`). The per-visitor limit trusts `x-forwarded-for`, so the monthly cap and the Console spending limit are the real stops.
+  - Hosting: `apps/api/Dockerfile` + `fly.toml`, steps in `docs/deploy-reader.md`. The usage file is written at start; `/api/health` `readerUsage` is `saved` only on a mounted volume (`ephemeral` = a redeploy resets the cap, `not saved` = unwritable).
   - Test it on a scratch database. Test pages are copyrighted: never commit them. The scored set and runner are in the handoff.
 - **Database:** SQLite through Drizzle on **sql.js** (never native drivers).
   - `persist()` writes only to the file passed to `openDb()`.

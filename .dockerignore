@@ -1,0 +1,15 @@
+# Only apps/api, packages/theory-core and the root manifests go into the reader image (apps/api/Dockerfile).
+**/node_modules
+**/dist
+**/dist-demo
+**/.env
+**/.env.*
+apps/api/data
+**/*.sqlite
+.git
+.claude
+e2e
+videos
+docs
+apps/web/src
+apps/web/public
