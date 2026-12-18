@@ -125,9 +125,21 @@ const finished = (tx: IDBTransaction) =>
     tx.onabort = () => reject(tx.error ?? new Error("transaction aborted"));
   });
 
-function openDb(): Promise<IDBDatabase> {
+/**
+ * How long opening IndexedDB may take before the store gives up on it. A normal open answers in
+ * milliseconds; some browsers never answer at all (WebKit's open that hangs until another call,
+ * a stuck profile), and without a limit every read of the passport waited forever on it.
+ */
+const OPEN_TIMEOUT_MS = 2500;
+
+export function openDb(factory: IDBFactory = indexedDB, timeoutMs = OPEN_TIMEOUT_MS): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
-    const req = indexedDB.open(DB_NAME, DB_VERSION);
+    let settled = false;
+    const timer = setTimeout(() => {
+      settled = true;
+      reject(new Error(`IndexedDB didn't open within ${timeoutMs} ms`));
+    }, timeoutMs);
+    const req = factory.open(DB_NAME, DB_VERSION);
     req.onupgradeneeded = () => {
       const db = req.result;
       if (!db.objectStoreNames.contains(REVIEWS)) db.createObjectStore(REVIEWS, { keyPath: ["ruleId", "keyTonic"] });
@@ -137,12 +149,21 @@ function openDb(): Promise<IDBDatabase> {
     };
     req.onsuccess = () => {
       const db = req.result;
+      // it answered after we'd moved on to memory: don't hold a connection nobody uses
+      if (settled) return db.close();
+      settled = true;
+      clearTimeout(timer);
       // a newer build opening in another tab asks for an upgrade: step aside rather than block it
       db.onversionchange = () => db.close();
       resolve(db);
     };
-    req.onerror = () => reject(req.error);
-    req.onblocked = () => reject(new Error("IndexedDB upgrade blocked by another tab"));
+    const fail = (err: unknown) => {
+      settled = true;
+      clearTimeout(timer);
+      reject(err);
+    };
+    req.onerror = () => fail(req.error);
+    req.onblocked = () => fail(new Error("IndexedDB upgrade blocked by another tab"));
   });
 }
 
