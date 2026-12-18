@@ -263,6 +263,12 @@ function tokenize(music: string, warnings: Set<string>): RawBar[] {
       i++;
       continue;
     }
+    if (c === "(") {
+      // a standalone alternate chord, e.g. "Ab7#9(Abo) (Ao)": printed small above the bar, not played
+      const end = music.indexOf(")", i);
+      i = end === -1 ? music.length : end + 1;
+      continue;
+    }
     if (c === " " || c === ",") {
       if (c === " ") cur.spaces++;
       i++;
@@ -320,7 +326,12 @@ function tokenize(music: string, warnings: Set<string>): RawBar[] {
   return bars;
 }
 
-/** Unroll { } repeats with N1/N2 endings into the order the band plays them. */
+/**
+ * Unroll { } repeats with N1/N2/N3 endings into the order the band plays them.
+ * Each } sends the band back to the last { (or the start, or the last }) once, or once per
+ * further ending (N2, N3) that follows it. Real charts are messy (a { closed by ], a } with
+ * no {, endings without a closing }), so the walk is bounded and never loops.
+ */
 function expandRepeats(bars: RawBar[]): RawBar[] {
   const endingOf: (number | null)[] = [];
   let current: number | null = null;
@@ -330,34 +341,53 @@ function expandRepeats(bars: RawBar[]): RawBar[] {
     endingOf[i] = current;
     if (b.repeatEnd && current !== null) current = null;
   });
+  /** Is there an ending numbered `n` after bar i, before the next new repeat starts? */
+  const endingAhead = (i: number, n: number) => {
+    for (let j = i + 1; j < bars.length; j++) {
+      if (bars[j].ending === n) return true;
+      if (bars[j].repeatStart && !bars[j].ending) return false;
+    }
+    return false;
+  };
 
   const out: RawBar[] = [];
-  let i = 0;
+  const jumps = new Map<number, number>();
   let start = 0;
   let pass = 1;
-  let jumpedFrom = -1;
-  let guard = 0;
-  while (i < bars.length && guard++ < 10000) {
+  let furthest = -1;
+  let i = 0;
+  while (i < bars.length && out.length < MAX_BARS) {
     const b = bars[i];
-    if (pass === 2 && i > jumpedFrom && endingOf[i] === null) pass = 1;
-    if (b.repeatStart && pass === 1) start = i;
+    if (i > furthest) {
+      // new ground: a fresh { or the end of the endings starts a new first pass
+      if (b.repeatStart) start = i;
+      if (endingOf[i] === null && (b.repeatStart || pass > 1)) pass = 1;
+      furthest = i;
+    }
     const e = endingOf[i];
     if (e !== null && e !== pass) {
       i++;
       continue;
     }
     out.push(b);
-    if (b.repeatEnd && pass === 1) {
-      pass = 2;
-      jumpedFrom = i;
-      i = start;
-      continue;
+    if (b.repeatEnd) {
+      const taken = jumps.get(i) ?? 0;
+      const again = e === null ? taken === 0 && pass === 1 : endingAhead(i, pass + 1);
+      if (again) {
+        jumps.set(i, taken + 1);
+        pass++;
+        i = start;
+        continue;
+      }
+      start = i + 1;
     }
-    if (b.repeatEnd && pass === 2) pass = 1;
     i++;
   }
   return out;
 }
+
+/** Longest form the importer will write out (a guard against broken road maps). */
+const MAX_BARS = 1000;
 
 /** How the beats of a bar are shared between n chords (iReal charts don't say; this is the usual reading). */
 export function splitBar(n: number, beats: number): number[] {
@@ -508,7 +538,9 @@ function buildSong(fields: { title: string; composer: string; style: string; key
 
 /** Parse an irealb:// or irealbook:// link (single song or playlist). */
 export function parseIRealUrl(input: string): IRealImport {
-  const m = /(irealb(?:ook)?):\/\/([^"'\s<>]*)/.exec(input.trim());
+  // iReal escapes ' as %27, but links copied from elsewhere often carry a bare ' ("Ain't"); only a
+  // trailing quote is the link's own wrapper (href='irealb://...')
+  const m = /(irealb(?:ook)?):\/\/([^"\s<>]*?)'?(?=["\s<>]|$)/.exec(input.trim());
   if (!m) throw new IRealParseError("That doesn't look like an iReal Pro link. It should start with irealb:// or irealbook://.");
   let payload: string;
   try {
@@ -545,5 +577,5 @@ export function parseIRealUrl(input: string): IRealImport {
 export function toIRealUrl(s: { title: string; composer: string; style: string; key: string; bpm?: number; music: string }): string {
   // iReal never leaves the composer empty ("Composer" = unknown); an empty one would create "===", the song separator
   const fields = [s.title, s.composer.trim() || "Composer", "", s.style, s.key, "", MUSIC_PREFIX + scramble(s.music), "", String(s.bpm ?? 0), "3"];
-  return "irealb://" + encodeURIComponent(fields.join("="));
+  return "irealb://" + encodeURIComponent(fields.join("=")).replace(/'/g, "%27");
 }

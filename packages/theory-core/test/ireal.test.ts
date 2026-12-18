@@ -154,6 +154,61 @@ describe("iReal Pro links → Tune", () => {
   });
 });
 
+// Failures found by running ~1,960 public iReal playlists (jazz, pop, blues, country) through the importer.
+// The charts below are made up; each one reproduces the shape that broke.
+describe("iReal Pro links from the wild", () => {
+  const song = (title: string, music: string, key = "C") => ["" + title, "Lior Itai", "", "Medium Swing", key, "", "1r34LbKcu7" + scramble(music), "", "0", "3"].join("=");
+
+  it("keeps a bare apostrophe in the title (Ain't, D'Rivera), and in a single-quoted href", () => {
+    const raw = "irealb://" + encodeURIComponent(song("Ain't No Test", "[T44C^7 |D-7 G7 Z")).replace(/%27/g, "'");
+    expect(parseIRealUrl(raw).songs[0].tune.title).toBe("Ain't No Test");
+    expect(parseIRealUrl(`<a href='${raw}'>x</a>`).songs[0].tune.title).toBe("Ain't No Test");
+    const two = "irealb://" + encodeURIComponent([song("Don't One", "[T44C^7 Z"), song("Can't Two", "[T44F^7 Z"), "Set"].join("===")).replace(/%27/g, "'");
+    expect(parseIRealUrl(two).songs.map((x) => x.tune.title)).toEqual(["Don't One", "Can't Two"]);
+  });
+
+  it("our own export escapes the apostrophe, so it round-trips", () => {
+    const url = toIRealUrl({ title: "Ain't It", composer: "D'Lior Itai", style: "Ballad", key: "F", music: "[T44F^7 Z" });
+    expect(url).not.toContain("'");
+    expect(parseIRealUrl(url).songs[0].tune.title).toBe("Ain't It");
+  });
+
+  it("skips standalone alternate chords in parentheses (printed small, not played)", () => {
+    const url = toIRealUrl({ title: "Alt", composer: "", style: "Ballad", key: "C", music: "[T44C^7 (D-7) (Eb-7) (E-7)|A7#9 Ab7#9(Abo) (Ao) |D-7(Db7) G7 Z" });
+    const t = parseIRealUrl(url).songs[0].tune;
+    expect(byBar(t)).toEqual({ 1: ["Cmaj7:4"], 2: ["A7(#9):2", "Ab7(#9):2"], 3: ["Dm7:2", "G7:2"] });
+  });
+
+  it("three endings: N1, N2 and N3 each get their own pass", () => {
+    const url = toIRealUrl({ title: "Three", composer: "", style: "Medium Swing", key: "C", music: "{T44C^7 |N1D-7 }|N2E-7 }|N3F^7 Z" });
+    const t = parseIRealUrl(url).songs[0].tune;
+    expect(t.harmony.map((c) => symbol(c))).toEqual(["Cmaj7", "Dm7", "Cmaj7", "Em7", "Cmaj7", "Fmaj7"]);
+  });
+
+  it("a { closed by ] and a later } with endings never loops (it hung on a real pop chart)", () => {
+    const music = "[T44C |x {F |x ][*AG |x |N1A- |x }N2D- |x {*BE- |x |N1F }N2G Z";
+    const url = toIRealUrl({ title: "Loop", composer: "", style: "Pop", key: "C", music });
+    const t = parseIRealUrl(url).songs[0].tune;
+    expect(t.harmony.map((c) => symbol(c)).join(" ")).toBe("C C F F G G Am Am F F G G Dm Dm Em Em F Em Em G");
+    expect(bars(t)).toBeLessThan(40);
+  });
+
+  it("a } with no { repeats from the start; a second } repeats from the first", () => {
+    const url = toIRealUrl({ title: "Bare", composer: "", style: "Pop", key: "C", music: "[T44C |F }[G |A- }" });
+    const t = parseIRealUrl(url).songs[0].tune;
+    expect(t.harmony.map((c) => symbol(c)).join(" ")).toBe("C F C F G Am G Am");
+  });
+
+  it("5/4, empty bars, slash chords, codas and segno", () => {
+    const music = "[T54*AC^7 D-7/G |   |S E-7 A7 |D-7 G7/B Q Z Y[QC^7/E   Z";
+    const url = toIRealUrl({ title: "Five", composer: "", style: "Medium Swing", key: "C", music });
+    const { tune: t, warnings } = parseIRealUrl(url).songs[0];
+    expect(t.meter).toEqual([5, 4]);
+    expect(byBar(t)).toEqual({ 1: ["Cmaj7:3", "Dm7/G:7"], 3: ["Em7:3", "A7:2"], 4: ["Dm7:3", "G7/B:2"], 5: ["Cmaj7/E:5"] });
+    expect(warnings.some((w) => /segno\/coda/.test(w))).toBe(true);
+  });
+});
+
 describe("splitBar", () => {
   it("always fills the bar exactly", () => {
     fc.assert(
