@@ -51,9 +51,9 @@ Owner key: C = Claude can do and verify it alone; I = needs Itai.
    - Every mode works at about 400 px.
    - Deep links work under `/reharm-lab/`.
    - The OG preview renders (paste the link into a card validator).
-8. **Hardware checks** (I, at the piano)
+8. ~~**Hardware checks** (I, at the piano)~~ Done (2026-12-19).
    - ~~iOS/Safari audio unlock, the sustain and expression pedals, the Coach with a real MIDI keyboard~~: done (Itai tested them over the past two weeks while building).
-   - Still to test in depth: Harmony Catcher with a real keyboard, real iReal imports, and Firefox (no Web MIDI: is the fallback message clear?).
+   - ~~Harmony Catcher with a real keyboard, real iReal imports, and Firefox (no Web MIDI: is the fallback message clear?)~~: done. #101 fixed what a machine could find; Itai then passed `docs/plans/hardware-checklist.md` on his setup.
 
 ## P1: before announcing widely
 9. **Self-host the samples on Pages.** It's free, and it removes the dependency on three other people's Pages sites. Only for sources whose licences allow redistribution (follows from 1).
