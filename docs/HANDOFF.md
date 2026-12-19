@@ -1,53 +1,59 @@
-# Handoff (2026-12-18, More tools drawer + Duet backlog)
+# Handoff (2026-12-18, launch blockers)
 
 ## Goal
-Duet backlog (Claude Docs "What Reharm Lab should be", ids NNQ6hL5n7h2aK5VQHaJV3Q and UQxwagmnzCokZWNUAHnJ5e) plus the upload-first headline (`docs/plans/upload-first.md`).
+Launch Reharm Lab free in the next few days (no Buy Me a Coffee yet: feedback over tips), posting one subreddit at a time,
+starting with r/jazzpiano. Post drafts and the subreddit plan go in App-Marketing-HQ, not here.
 
 ## Done
-- On main: #76, #78 to #95 (X-Ray, start card, moods, voicing dock, typed changes, tune shelf, phone pass, chord reader, Bring a tune, Print/PDF).
-- This PR: ⋯ More tools is a modal drawer from the left (Itai's #92 phone notes), with tools under headings (`MoreGroup`):
-  Pages, then on Study: Keep and send, Tunes to open, Look inside, plus a desktop row (⌨, pedal). Esc, ✕ or a tap on the veil
-  closes it; keys stop at the drawer, so Study/Practice shortcuts don't fire behind it. e2e: `learn.spec.ts`.
+- On main: #76 to #97 (X-Ray, start card, moods, voicing dock, typed changes, tune shelf, phone pass, chord reader, Bring a tune,
+  Print/PDF, More tools drawer).
+- Launch blockers, run as 4 cloud sessions (tag `launch-blockers`), all merged on green CI:
+  - #99 demo Progress page hang: IndexedDB open that never answers now times out after 2.5 s and falls back to the in-memory
+    store; the passport shows the labelled sample notebook. e2e `progress.spec.ts` (desktop + phone).
+  - #98 duplicate tritone sub: real (Co-op Blues bars 8 and 11, Sunny Side, I Got Rhythm A sections). `coachMoveList` in
+    theory-core folds same rule + same new chords + same target into one row ("bars 8, 11 · L2"); Gospel turnaround vs
+    tritone sub at bar 10 stays two rows on purpose. Test sweeps all bundled, mood and daily tunes at L1-L4.
+  - #100 reader hosting prep: Fly.io (free plan, machine sleeps, 1 GB volume keeps the $5 cap). `apps/api/Dockerfile`,
+    `fly.toml`, `docs/deploy-reader.md`; `/api/health` says `readerUsage: "ephemeral"` when the usage file isn't on a volume.
+    CI e2e still runs without the reader; main's Pages build uses `VITE_READER_URL` when the repo variable is set.
+  - #101 hardware prep: iReal importer fixed on 1,967 public charts (bare `'` cut links, alternate chords read as played,
+    `{`...`]` and N3 endings hung it); every 🎹 button says "No MIDI in this browser" / "MIDI blocked by the browser";
+    Harmony Catcher takes hands up to 150 ms apart as one chord. Itai's checklist: `docs/plans/hardware-checklist.md`.
 
 ## In progress
-- Nothing.
+- Itai is hosting the reader on Fly (2026-12-19): `fly launch` rewrote `fly.toml` locally (same settings, comments
+  stripped, `[[mounts]]`); it is uncommitted and not in this PR. Commit it with the next change if it deploys cleanly.
 
 ## Next 3 steps
-1. The demo Progress page that loaded forever: reproduce it in the demo build first, on its own branch.
-2. Itai picks a host for the reader (Node 22, writable `READ_USAGE_FILE`, key, `DEMO_MODE=true`,
-   `READ_CHART_PUBLIC=true`) and a Console spending limit; then build Pages with `VITE_READER_URL`.
-3. Duet 10 (Ask line), 12 (path ribbon), 7 (sound pass), 14 (more mood tunes).
+1. Itai: host the reader (`docs/deploy-reader.md`: Console key with a monthly limit, `fly deploy` with the volume,
+   check `/api/health` shows `"readerUsage": "saved"`, set repo variable `VITE_READER_URL`, re-run CI on main).
+2. Itai: the 12-step `docs/plans/hardware-checklist.md` (real keyboard, real iReal export, real Firefox).
+3. Make the Tally feedback link visible outside the ⚙ menu (e.g. after the first reharm), then record the share clip and post.
 
 ## Also open
-- More tools, fresh-viewer notes (ask Itai first): "Engine X-ray & Proof" vs "Harmonic X-Ray" read as one feature;
-  "Today's reharm" vs "Reharm Daily" are easy to mix up; the grey item descriptions are hard to read on a phone; no "you are here".
-  Not tried on a real phone or in the dark theme. Focus goes to body after Share (as before).
-- Export, later: MusicXML and MIDI of the voicings (Itai chose Print/PDF only this round).
-- Print: at L4 the move names pile up (the lead sheet's label packing, same on screen); move summaries repeat for
-  Constant structure. Not tried in a real Safari/iPad/phone print dialog, on US Letter, or with a mood on.
-- Melody files (MusicXML/MIDI) and "Read the notes" still live inside the melody panel, reached through the melody chip.
-- MVP P0 8 hardware checks, then v1.0.0 and launch; check the duplicate tritone sub in the Coach list first.
-- Fresh-viewer notes not fixed: dock caption on a 6 chord; the ⚙ alone on its row on a phone; "Stay on X" and
-  "Whole setlist" don't say what they do.
+- From the sessions, not fixed: demo notebook error says "start the API" (wrong in the demo); "Your vocabulary" tab shows
+  "Counting your catches…" forever if its load fails; opening More tools from the Voicings page flaked in e2e (buttons
+  re-render); at L4 many "Constant structure" Coach rows share a title.
+- iReal, not fixed: codas and D.S./D.C. import in written order (with a note); mixed meters read in the first meter;
+  tunes opening on N.C. bars start their harmony late.
+- More tools, fresh-viewer notes (ask Itai first): the two X-ray names read as one feature; "Today's reharm" vs
+  "Reharm Daily"; grey descriptions hard to read on a phone; no "you are here".
+- Print: L4 move names pile up; not tried in a real Safari/iPad/phone print dialog or on US Letter.
+- Duet 10 (Ask line), 12 (path ribbon), 7 (sound pass), 14 (more mood tunes); MusicXML/MIDI export later.
 
 ## Decisions and why
-- More tools is modal (veil, focus in, keys stopped): a drawer that let Space reach the page started the band instead of closing.
-- Keep and send sits right under Pages, so Share and Print show on a phone without a scroll.
-- Print/PDF ships free now (Itai, 2026-12-18); it uses the browser's Save as PDF and mounts its sheet only while printing.
-- Photo/PDF is the filled Bring-a-tune chip, not iReal: upload-first is the headline.
-- Code, not the model, writes repeats out; the key comes from Type the changes' own guess, not the reader's tonic.
+- Launch free with no tip jar: the reader is the only cost and is capped at $5/month in code; a coffee link from an unknown
+  account reads as selling on r/jazzpiano. Add tips once people come back or ask to pay.
+- Fly.io for the reader: the only free option compared whose disk survives a redeploy (Render free and Cloudflare
+  Containers wipe it, which silently resets the cap).
+- Coach dedupe lives in theory-core, not a UI filter.
 
 ## Gotchas
+- Cloud sessions' e2e shows ~10 failures from the blocked analytics host (gc.zgo.at console errors); GitHub CI is the check.
 - e2e opens More tools as `getByRole("dialog", { name: "More tools" })`; the drawer slides in, so poll positions.
-- The print sheet is `display: none` on screen: tests emulate print media before role queries (`print.spec.ts`).
-- Headless print() opens nothing: tests stub it to dispatch `beforeprint`.
-- Chord-reader test pages (never commit): `%TEMP%\claude\f59da15d970c1629\ce15ca8d-…\scratchpad\blind\page1-9.png`.
-  Temp API on a scratch DB: `.claude/rules/api.md`.
-- `npm run knip` crashes on Windows; CI runs it. Run vitest through `npm test`, not a root `npx vitest`, which sweeps in e2e specs.
-- Local e2e: a throwaway config (repo config + installed Chrome `executablePath`, trace off) against `dist-demo` on 4175.
-  Under full parallel load one Coach spec flakes (a different one each run); it passes alone.
-- `vite preview` children can outlive a stopped background task: free the port by PID afterwards.
-- The demo opens on Co-op Blues, an original: no melody chip there. Tests use `?tune=i-got-rhythm`, then `/`.
-- Never import `@reharm/theory-core/subsheet` statically in the web app.
-- First-run hints are capped at 22 words (`chipText.test.ts`, `e2e/learn.spec.ts`).
+- The print sheet is `display: none` on screen: tests emulate print media first; headless print() is stubbed.
+- `npm run knip` crashes on Windows; CI runs it. Run vitest through `npm test`, not a root `npx vitest`.
+- Local e2e: a throwaway config (installed Chrome `executablePath`, trace off) against `dist-demo` on 4175.
+- The demo opens on Co-op Blues, an original: no melody chip. Tests use `?tune=i-got-rhythm`, then `/`.
+- Never import `@reharm/theory-core/subsheet` statically in the web app. First-run hints max 22 words.
 - Fetch before merging: other Claude sessions update main often.
